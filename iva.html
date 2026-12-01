@@ -8363,6 +8363,14 @@ function dFrame(dt){const playing=canPlay()&&!modalOpen(),w=gameState.weapons[ga
   const m=GAME.missions.active,s=m?.steps[m.i],drilling=m?.def.id==='banka'&&m.i===3;if(body&&drilling&&Input.actions.interact){body.userData.rightArm.rotation.x=-1.3;body.userData.leftArm.rotation.x=-1.2;body.userData.rightFore.rotation.x=-.3+Math.sin(D.clock*45)*.05;}D.drillMesh.visible=!!drilling&&Input.actions.interact;if(D.drillMesh.visible){scene.add(D.drillMesh);D.drillMesh.position.set(-445,1.4,-70.6);D.drillMesh.rotation.z=D.clock*25;}D.status.innerHTML=`<b>${'★'.repeat(gameState.wanted)}${'☆'.repeat(5-gameState.wanted)}</b> ${gameState.wanted?(D.seen?'Görülüyorsun':'Gizlen • '+Math.ceil(gameState.wantedTimer)+' sn'):''}<br>${cEsc(w.name)} ${w.magSize?`${w.mag}/${w.magSize} · Cephane ${gameState[dAmmoKey(w)]}`:''}${D.reload?' · Şarjör '+Math.round(D.reload.t/D.reload.duration*100)+'%':''}${D.prison?'<br>Ceza: '+D.prison.days+' gün • Anahtar '+(D.prison.key?'var':'yok'):''}${D.parachute?'<br>'+(D.parachute.open?'Paraşüt açık':'SERBEST DÜŞÜŞ — P ile aç')+' • '+Math.round(osmanPos.y)+' m':''}${drilling?'<br>Kasa delme <progress max="100" value="'+D.drill+'"></progress>':''}${m?.def.stageD?'<br>'+cEsc(typeof s?.text==='function'?s.text():s?.text||'Görev hazırlanıyor'):''}`;
   const meter=document.getElementById('d-dig-meter');if(meter){const good=Math.sin(performance.now()/450)>.15;meter.textContent=good?'● ŞİMDİ KAZ':'● BEKLE';meter.style.color=good?'#4ade80':'#fb7185';}
   D.controls.querySelector('[data-action="parachute"]').textContent=GAME.flight?'Uçaktan atla':D.parachute?'Paraşüt aç':'Paraşüt';
+  // [E] Bağlama göre düğmeler: yalnız dokunmatikte ve gerektiğinde görünür
+  {const touch=window.matchMedia?.('(pointer: coarse)').matches||'ontouchstart' in window;
+   const show=(sel,on)=>{const b=D.controls.querySelector(sel);if(b)b.style.display=on?'':'none';};
+   show('[data-action="reload"]',touch&&!!w.magSize&&!gameState.inVehicle);
+   show('[data-action="scope"]',touch&&w.id==='sniper'&&w.owned&&!gameState.inVehicle);
+   show('[data-action="parachute"]',touch&&(!!GAME.flight||!!D.parachute));
+   show('[data-hold="interact"]',touch&&(!!D.prison||!!drilling));
+   if(!touch||![...D.controls.children].some(b=>b.style.display!=='none'))D.controls.hidden=true;}
 }
 function dTick(dt){D.clock+=dt;dPhysicsTick(dt);dPrisonTick(dt);if(D.reload){const r=D.reload,w=gameState.weapons.find(w=>w.id===r.id);if(w!==gameState.weapons[gameState.currentWeaponIdx])D.reload=null;else if((r.t+=dt)>=r.duration){w.mag=Math.min(w.magSize,gameState[dAmmoKey(w)]);D.reload=null;tone(720,.08,.07,'square');}}
   if(D.autoReload>0){D.autoReload-=dt;if(D.autoReload<=0)dReload();}if(Input.actions.attack&&!onBField()&&['smg','rifle'].includes(gameState.weapons[gameState.currentWeaponIdx].id))performAttack();
@@ -8492,6 +8500,16 @@ function eArrival(place){
   // Daire içi/çatı özel noktaları kendi yürünebilir katında kalır.
   const p={id:place.id,name:place.name,icon:place.icon,x:place.x,y:place.y,z:place.z,yaw:place.yaw};
   const door=place.entrance||(!p.y?doors.filter(d=>d.y===0&&Math.abs(d.x-p.x)<5&&Math.abs(d.frontZ-p.z)<9).sort((a,b)=>Math.hypot(a.x-p.x,a.frontZ-p.z)-Math.hypot(b.x-p.x,b.frontZ-p.z))[0]:null);
+  if(!door&&p.y){
+    // [E] Üst kat (daire) varışı: aynı kattaki en yakın kapının 3–4 m önü, kapıya bakarak
+    const fd=doors.filter(d=>Math.abs((d.y||0)-p.y)<1.2&&Math.hypot(d.x-p.x,d.frontZ-p.z)<8).sort((a,b)=>Math.hypot(a.x-p.x,a.frontZ-p.z)-Math.hypot(b.x-p.x,b.frontZ-p.z))[0];
+    if(fd){const sg=Math.sign(p.z-fd.frontZ)||1;
+      for(const distance of [3.5,3,4,2.5])for(const dx of [0,1,-1]){
+        const x=fd.x+dx,z=fd.frontZ+sg*Math.sqrt(distance*distance-dx*dx);
+        if(colliders.some(c=>c.maxY>p.y+.3&&c.minY<p.y+1.9&&x>c.minX-.4&&x<c.maxX+.4&&z>c.minZ-.4&&z<c.maxZ+.4))continue;
+        return {...p,x,z,y:fd.y||p.y,yaw:Math.atan2(x-fd.x,z-fd.frontZ)};
+      }}
+  }
   if(!door)return p;
   for(const distance of [7,8,6])for(const dx of [0,1.5,-1.5,3,-3]){
     const x=door.x+dx,z=door.frontZ+Math.sqrt(distance*distance-dx*dx);

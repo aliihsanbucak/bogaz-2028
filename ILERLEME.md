@@ -22,3 +22,12 @@ Aşamalar:
 - Kan parçacıkları kare/pikselli; yumuşak damla görünümü.
 - Spor salonu ağırlık sehpasında karakter sehpanın altına gömülüyor (poz/konum).
 - Osman'ın Dairesi duvarlarında deniz/su dokusu görünüyor — materyal önbelleği/birleştirmede yanlış eşleşme.
+- [x] E — Görsel cila: renkli cepheler + gece pencereleri, eşyalı daireler, gece ışığı/ton eşleme, sehpa pozları, yumuşak kan/kıvılcım sprite'ı, menteşe sekmesi, NPC çeşitliliği. Codex limit nedeniyle yarıda kaldı; daire varışı ve bağlama göre düğmeler Claude tarafından tamamlandı.
+
+## Açık kalanlar (sonraki promptlar için)
+- Yeni yumuşak kan sprite'ı ekran görüntüsünde doğrulanamadı (NPC kadraja girmedi); oyunda gözle kontrol et.
+- Gerçek telefonda FPS ölçülmedi; yalnız telefon boyutunda emülasyonla test edildi.
+- Menü müziği ve ses efektleri kulakla kontrol edilmedi.
+
+## Test yardımcıları (tarayıcı konsolu)
+`GAME.places()`, `GAME.teleport('stadyum')`, `GAME.testC.help()`, `GAME.testD.help()`, `GAME.give('money',5000)`, `GAME.skipDays(3)`
