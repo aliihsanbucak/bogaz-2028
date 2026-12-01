@@ -13,7 +13,7 @@ Aşamalar:
 - [x] A — Temel: hatalar, mobil uyum, optimizasyon, gölgeler, yeni isim, yıl 2028, ana menü + yaş + müzik + ses ayarı, tek can, ölme efekti, susuzluk, isabet bölgesi + kan
 - [x] B — Dünya: büyük şehir, gerçek mekanlar, apartman/ev içi, kapı animasyonu, AVM, spor salonu, stadyum + futbol, okul, evlendirme dairesi, banka, hapishane, tarla, parkur, tırmanma
 - [x] C — Yaşam: yemek pişirme/yeme, kilo/güç, diş fırçası, mont, TV haberleri, bilgisayar, laptop, telefon kamerası + sosyal medya, ev/hizmet satın alma, meslekler, evlilik/çocuk/boşanma, karakter yaratma
-- [ ] D — Aksiyon: silahlar, silah satıcısı, banka soygunu, polis/teşkilat kovalaması, hapisten kaçış, uçak + paraşüt, bisiklet, araba yükseltme, Furkan / Komiser Ahmet / Başkan / kötü hocalar, fizik, görevler
+- [x] D — Aksiyon: silahlar, silah satıcısı, banka soygunu, polis/teşkilat kovalaması, hapisten kaçış, uçak + paraşüt, bisiklet, araba yükseltme, Furkan / Komiser Ahmet / Başkan / kötü hocalar, fizik, görevler
 
 ## Sonraki görsel cila (E) için notlar
 - Yeni ilçe binaları tek renk soluk gri; renk/doku çeşitliliği, tabelalar, pencereler.
