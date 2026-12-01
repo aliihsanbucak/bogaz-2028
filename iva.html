@@ -1282,7 +1282,7 @@ function createHumanCharacter(cfg = {}) {
     add(headGroup, sph(), new THREE.MeshStandardMaterial({ color: sc.clone().multiplyScalar(0.75) }), s * 0.205, -0.005, -0.005, 0.012, 0.03, 0.02);
   });
 
-  const eyeColor = [0x3b2314, 0x2b1b10, 0x2d4a6b, 0x3f5a3a][(Math.random() * 4) | 0];
+  const eyeColor = cfg.eyeColor ?? [0x3b2314, 0x2b1b10, 0x2d4a6b, 0x3f5a3a][(Math.random() * 4) | 0];
   const mkEye = (s) => {
     const eg = new THREE.Group();
     eg.position.set(s * 0.085, 0.04, 0.185);
@@ -2872,6 +2872,7 @@ function openMakeupStudioModal() {
 }
 function applyMakeupStudio() {
   if (!spendMoney(1200)) return;
+  if(gameState.life?.created){gameState.life.energy=100;gameState.life.makeup=true;cSave();}
   gameState.hp = Math.min(gameState.maxHp, gameState.hp + 15);
   gameState.stamina = 100;
   showToast("💄 Makeup Studio: Makyajın hazır! Gece vardiyasına hazırsın. (+15 Can, Enerji %100)", "emerald");
@@ -3435,6 +3436,8 @@ function arrestOsman() {
 
 function triggerOsmanDeath(reasonText) {
   if (gameState.isDead) return;
+  // ===== [C] TEK CAN: ÖLÜM KAYDI GERİ YÜKLENEMEZ =====
+  cDeleteSave();
   const job = gameState.occupation || (GAME.missions && GAME.missions.active ? GAME.missions.active.def.title : 'Serbest çalışan');
   resetTransientStates();
   gameState.hp = 0; gameState.isDead = true; gameState.phase = 'dead'; gameState.deathTime = 0;
@@ -3534,6 +3537,7 @@ function startMeleeAnim(style, dur) {
 }
 
 function performAttack() {
+  if (gameState.life?.carryingLaptop || GAME.C?.animation || GAME.C?.panel) return;
   if (!canPlay() || GAME.flight || gameState.armTimer > 0 || gameState.attackCooldown > 0 || gameState.inVehicle || gameState.isDead || gameState.isSitting) return;
   const weapon = gameState.weapons[gameState.currentWeaponIdx];
   gameState.attackCooldown = weapon.cooldown;
@@ -3699,6 +3703,8 @@ function applyOutfitPreset(id) {
   if (!p) return;
   if (p.price > 0 && gameState.currentOutfitId !== id && !spendMoney(p.price)) return;
   gameState.currentOutfitId = id;
+  // ===== [C] KIYAFET MA?AZASI SE??M? KALICI =====
+  if(gameState.life?.created){gameState.life.profile.clothes='#'+p.shirt.toString(16).padStart(6,'0');gameState.life.profile.pants='#'+p.pants.toString(16).padStart(6,'0');cSave();}
   document.getElementById('hud-outfit-name').textContent = p.name;
 
   const mesh = (typeof getActiveMesh === 'function') ? getActiveMesh() : osmanMesh;
@@ -3753,6 +3759,8 @@ function applyBarberLook(hairStyle, hairColor, beardStyle) {
   if (hairStyle) gameState.currentHairStyle = hairStyle;
   if (hairColor) gameState.currentHairColor = hairColor;
   if (beardStyle) gameState.currentBeardStyle = beardStyle;
+  // ===== [C] BERBER SE??MLER? KALICI =====
+  if(gameState.life?.created){Object.assign(gameState.life.profile,{hair:gameState.currentHairStyle,hairColor:gameState.currentHairColor,beard:gameState.currentBeardStyle});cSave();}
 
   const _bm = (typeof getActiveMesh === 'function') ? getActiveMesh() : osmanMesh;
   if (_bm && _bm.userData && _bm.userData.headGroup) {
@@ -3826,6 +3834,7 @@ function openGunShopModal() {
 }
 
 function equipWeaponById(id) {
+  if (gameState.life?.carryingLaptop && id !== 'fist') return showToast('Önce laptopu çantana koy.','amber');
   const idx = gameState.weapons.findIndex(x => x.id === id);
   if (idx >= 0 && gameState.weapons[idx].owned) {
     gameState.currentWeaponIdx = idx;
@@ -3868,6 +3877,7 @@ function buyRocketPack() {
 
 // Tam sayfa kurulumu dünya, görevler, araçlar ve koleksiyonları da sıfırlar.
 function resetGameFull() {
+  cDeleteSave();
   resetTransientStates();
   saveSetting('bogaz2028-age', null);
   gameState.age = null; gameState.bloodFx = false;
@@ -5035,6 +5045,7 @@ function simulateWorld(dt, now) {
   }
 
   for (const npc of npcs) {
+    if (gameState.life?.family.spouse === String(npcs.indexOf(npc))) continue;
     if (Math.hypot(npc.mesh.position.x-osmanPos.x,npc.mesh.position.z-osmanPos.z) > 100) continue;
     if (npc.knockedDown) {
       npc.knockdownTimer -= dt;
@@ -6557,13 +6568,13 @@ function later(fn, ms) {
   GAME.timers.add(timer); return timer;
 }
 function canPlay() { return gameState.phase === 'playing' && !gameState.isDead && !gameState.hospitalTimer; }
-function modalOpen() { return ['settings-modal','context-modal','tuning-modal','help-modal','age-modal','phone-ui','menu-drawer'].some(id => !document.getElementById(id).classList.contains('hidden')); }
+function modalOpen() { return !!GAME.C?.panel || ['settings-modal','context-modal','tuning-modal','help-modal','age-modal','phone-ui','menu-drawer'].some(id => !document.getElementById(id).classList.contains('hidden')); }
 function toggleDrawer() { Input.clear(); document.getElementById('menu-drawer').classList.toggle('hidden'); }
 function openHelp() { Input.clear(); document.getElementById('help-modal').classList.remove('hidden'); }
 function requestPlay() {
   initAudio();
   if (!GAME.ready || gameState.phase !== 'menu') return;
-  const age = readSetting('bogaz2028-age',null);
+  const age = gameState.life?.created ? gameState.life.age : readSetting('bogaz2028-age',null);
   if (Number.isInteger(age) && age >= 1 && age <= 120) beginLife(age);
   else { document.getElementById('age-modal').classList.remove('hidden'); document.getElementById('age-input').focus(); }
 }
@@ -6574,6 +6585,8 @@ function acceptAge() {
 }
 function beginLife(age) {
   if (gameState.phase !== 'menu') return;
+  // ===== [C] YAŞTAN SONRA KARAKTER / KAYITLI YAŞAM =====
+  if (!gameState.life?.created) { cOpenCreator(age); return; }
   gameState.age = age; gameState.bloodFx = age >= 18; gameState.phase = 'playing'; camera.rotation.z=0;
   document.getElementById('age-modal').classList.add('hidden'); document.getElementById('main-menu').classList.add('hidden');
   document.body.classList.remove('menu-open'); Input.clear(); lastTime = performance.now();
@@ -6608,6 +6621,8 @@ const Input = window.Input = {
 function setTouchKey(k,v) { Input.press(k,v,'touch'); }
 function isActionDown(action) { return !!Input.actions[action]; }
 function dispatchAction(action, down) {
+  // ===== [C] MODAL VE ANİMASYON GİRDİ ÖNCELİĞİ =====
+  if (cHandleAction(action, down)) return;
   // ===== [B] BASILI TUTULAN ŞUT VE BAĞLAMSAL PARKUR =====
   if (GAME.B && handleBAction(action,down)) return;
   if (!down) { if(action==='block') setBlock(false); if(action==='weapon') weaponWheelClose(); return; }
@@ -6629,6 +6644,9 @@ function dispatchAction(action, down) {
 }
 window.addEventListener('keydown', e => {
   initAudio();
+  // ===== [C] MODAL İÇİNDE E VE ESC, DÜNYA GİRDİ ENGELİNDEN ÖNCE =====
+  if (GAME.C?.panel && e.code==='Escape') {e.preventDefault();if(!e.repeat)cClose();return;}
+  if (GAME.C?.panel && e.code===keybinds.interact.code && !/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')) {e.preventDefault();if(!e.repeat)cHandleAction('interact',true);return;}
   if (listeningAction) {
     e.preventDefault(); if(e.repeat) return;
     if(e.code==='Escape') { listeningAction=null; renderKeybindList(); return; }
@@ -6807,7 +6825,7 @@ function stepSimulation(now) {
   } else if(!modalOpen() && !document.hidden) {
     const handled=GAME.beforeWorld?.(realDt);
     if(!handled) { simulateWorld(realDt,now); for(const update of updaters){if(gameState.isDead)break;update(realDt,now);} }
-    else if(!GAME.cut){gameState.livedMinutes+=realDt*2;gameState.timeMinutes=(gameState.timeMinutes+realDt*2)%1440;survivalTick(realDt);}
+    else if(!GAME.cut){gameState.livedMinutes+=realDt*2;gameState.timeMinutes=(gameState.timeMinutes+realDt*2)%1440;survivalTick(realDt);if(GAME.C?.initialized)cLifeTick(realDt);}
     tickParticles(realDt);
   }
   updateCharMeshesVisibility();
@@ -6815,6 +6833,8 @@ function stepSimulation(now) {
   document.getElementById('touch-actions').classList.toggle('hidden',!!GAME.flight);
   document.getElementById('flight-actions').classList.toggle('hidden',!GAME.flight);
   if(GAME.ready) optimizeFrame(realDt);
+  // ===== [C] ÖNİZLEME VE MODAL MİNİ OYUNLAR AYNI KARE DÖNGÜSÜNDE =====
+  if (GAME.C?.initialized) cFrame(realDt, elapsed);
   if(renderer&&scene) { if(GAME.ready) enforceBBudget(); renderer.render(scene,camera); } else renderFallback2D();
   GAME.frames++;GAME.fpsTime+=elapsed;
   if(GAME.fpsTime>=.5){
@@ -7156,7 +7176,7 @@ function finishStageAWorld() {
   if(GAME.ready)return;
   installWaterPoints();buildEffectPools();
   // ===== [B] DÜNYAYI A BİRLEŞTİRMESİNDEN ÖNCE KUR =====
-  buildStageB();
+  buildStageB();buildStageC();
   GAME.humans=[];scene.traverse(o=>{if(o.userData.headGroup)GAME.humans.push(o);});
   batchStaticWorld();GAME.refreshWetMaterials?.();
   GAME.cullPoint=new THREE.Vector3();
@@ -7676,14 +7696,15 @@ function handleBAction(action,down){
   return false;
 }
 function stepBPlayer(dt){
+  if (GAME.C?.animation) return false;
   const m=B.motion,p=osmanPos;m.land=Math.max(0,m.land-dt);m.kick=Math.max(0,(m.kick||0)-dt);
-  const oldX=p.x,oldZ=p.z,fx=-Math.sin(gameState.yaw),fz=-Math.cos(gameState.yaw),sprint=Input.actions.sprint&&gameState.stamina>5&&!gameState.isBlocking;
+  const oldX=p.x,oldZ=p.z,fx=-Math.sin(gameState.yaw),fz=-Math.cos(gameState.yaw),sprint=Input.actions.sprint&&gameState.stamina>5&&!gameState.isBlocking&&!gameState.life?.carryingLaptop;
   if(m.mode==='climb'){
     m.t+=dt;const c=m.climb;
     if(m.jumpRequested){m.jumpRequested=false;m.mode='walljump';m.t=0;m.dx=(c.x-c.tx);m.dz=(c.z-c.tz);const len=Math.hypot(m.dx,m.dz)||1;m.dx/=len;m.dz/=len;osmanVel.y=7;}
     else if(Input.actions.backward){m.mode='walk';p.z+=.8;}
     else{
-      p.y=Math.min(c.top,p.y+2.8*dt);osmanVel.y=0;
+      p.y=Math.min(c.top,p.y+2.8*dt*(1+(gameState.life?.strength||0)/200));osmanVel.y=0;
       if(p.y>=c.top-.6){m.mode='mantle';m.t=0;m.from={...p};m.to={x:c.tx,y:c.top,z:c.tz};}return true;
     }
   }
@@ -7695,7 +7716,7 @@ function stepBPlayer(dt){
   let mx=(Input.actions.forward?fx:0)-(Input.actions.backward?fx:0)+(Input.actions.right?Math.cos(gameState.yaw):0)-(Input.actions.left?Math.cos(gameState.yaw):0);
   let mz=(Input.actions.forward?fz:0)-(Input.actions.backward?fz:0)+(Input.actions.right?-Math.sin(gameState.yaw):0)-(Input.actions.left?-Math.sin(gameState.yaw):0);
   const len=Math.hypot(mx,mz);if(len){mx/=len;mz/=len;m.dx=mx;m.dz=mz;}
-  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1);
+  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor():1);
   m.speed+=(target-m.speed)*(1-Math.exp(-dt*10));
   if(m.jumpRequested){
     m.jumpRequested=false;const c=bFacingClimb();
@@ -7835,9 +7856,448 @@ GAME.resetters.push(()=>{
   Object.assign(B.motion,{mode:'walk',speed:0,actualSpeed:0,jumpRequested:false,windup:0,land:0,apex:0});B.activeCourse=null;B.harvest=null;
   B.football.active=false;B.football.charge=null;B.football.score=[0,0];B.football.remaining=180;
   if(B.football.ball){resetBBall();updateBScore();}if(B.sickle)B.sickle.visible=false;if(B.hud)B.hud.style.display='none';
-  B.inventory.ekin=B.inventory.elma=0;
+  if(!gameState.life?.created)B.inventory.ekin=B.inventory.elma=0;
   for(const d of doors){d.open=false;d.from=0;d.targetRot=0;d.elapsed=.4;updateDoorB(d,0);}
 });
+
+// ===== [C] YAŞAM KAYDI, ORTAK SAYFA VE GÜN TAKVİMİ =====
+const C = GAME.C = {initialized:false,panel:null,animation:null,preview:null,saveClock:0,scan:0,tv:[],familyMeshes:[],furniture:new Map(),photoMode:false,frontCamera:false,dead:false};
+const C_SAVE='bogaz2028-life-v1';
+const cClamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const cEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cDefaults(){return {version:1,created:false,age:18,profile:{name:'Deniz',gender:'neutral',skin:'#d9a577',hair:'classic',hairColor:'#171717',eyes:'#3f5a3a',height:175,clothes:'#2563eb'},weight:72,strength:10,hunger:85,energy:100,education:0,studyDay:-1,day:0,brushes:0,toothache:false,coat:false,coatWorn:false,makeup:false,laptop:false,carryingLaptop:false,inventory:{ekin:0,elma:0,sebze:3,et:1,yumurta:2,makarna:2,ekmek:3},meals:[],homes:[],furniture:{},cleanliness:100,carCleanliness:100,carCondition:100,photos:[],posts:[],followers:0,nextPhoto:1,news:['Başkan yeni park açtı.'],job:{id:null,xp:0,minutes:0,paidHours:0,shift:false,task:null},relations:{},family:{spouse:null,marriedDay:null,babyDue:null,child:null,custody:'player'},core:null};}
+gameState.life=cDefaults();
+function cDeleteSave(){C.dead=true;try{localStorage.removeItem(C_SAVE);}catch(e){console.warn('[C] Kayıt silinemedi',e);}}
+function cSave(){
+  const l=gameState.life;if(!l?.created||C.dead||gameState.isDead)return false;
+  l.core={money:gameState.money,bank:gameState.bank,hp:gameState.hp,stamina:gameState.stamina,thirst:gameState.thirst,livedMinutes:gameState.livedMinutes,timeMinutes:gameState.timeMinutes,position:{...osmanPos},yaw:gameState.yaw,activeChar:gameState.activeChar,weapons:gameState.weapons.filter(w=>w.owned).map(w=>w.id),ammo:gameState.ammoCount,rockets:gameState.rocketCount,grenades:gameState.grenadeCount,openedCrates:[...gameState.openedCrates]};
+  try{localStorage.setItem(C_SAVE,JSON.stringify(l));C.saveError=null;return true;}catch(e){C.saveError=String(e);if(!C.warnedSave){showToast('Kayıt alanı kullanılamıyor. Fotoğrafları azaltmayı dene.','amber');C.warnedSave=true;}return false;}
+}
+function cLoad(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(C_SAVE)||'null');if(!saved||saved.version!==1||!saved.created||!saved.core||saved.core.hp<=0)return false;
+    const d=cDefaults();gameState.life={...d,...saved,profile:{...d.profile,...saved.profile},inventory:{...d.inventory,...saved.inventory},job:{...d.job,...saved.job},family:{...d.family,...saved.family}};
+    const l=gameState.life;l.photos=(l.photos||[]).slice(-20);l.posts=(l.posts||[]).slice(-40);l.weight=cClamp(Number(l.weight)||72,40,180);l.strength=cClamp(Number(l.strength)||0,0,100);
+    B.inventory=l.inventory;gameState.inventory=l.inventory;const s=l.core;
+    for(const k of ['money','bank','hp','stamina','thirst','livedMinutes','timeMinutes','yaw'])if(Number.isFinite(s[k]))gameState[k]=s[k];
+    if(s.position&&['x','y','z'].every(k=>Number.isFinite(s.position[k])))Object.assign(osmanPos,s.position);
+    gameState.activeChar=CHARACTERS[s.activeChar]?s.activeChar:'osman';gameState.weapons.forEach(w=>w.owned=(s.weapons||['fist']).includes(w.id));gameState.currentWeaponIdx=0;
+    gameState.ammoCount=s.ammo||0;gameState.rocketCount=s.rockets||0;gameState.grenadeCount=s.grenades||0;gameState.openedCrates=new Set(s.openedCrates||[]);gameState.occupation=C_JOBS[l.job.id]?.name||'Serbest çalışan';
+    l.job.shift=false;l.job.task=null;C.dead=false;cApplyProfile();cSyncHomes();syncActiveFromOsmanPos();return true;
+  }catch(e){console.warn('[C] Geçersiz yaşam kaydı; yeni hayat kullanılacak.',e);gameState.life=cDefaults();return false;}
+}
+function cNews(text){const l=gameState.life;l.news.unshift(text);l.news=l.news.slice(0,20);cSave();}
+function cDay(){return Math.floor((1350+gameState.livedMinutes)/1440);}
+function cAdvanceDays(){
+  const l=gameState.life;while(l.day<cDay()){
+    l.day++;if(l.brushes<2)l.toothache=true;l.brushes=0;l.cleanliness=Math.max(0,l.cleanliness-9);
+    if(l.family.babyDue!==null&&l.day>=l.family.babyDue&&l.family.spouse){l.family.child={name:'Umut',born:l.day,hunger:90,grade:60,school:false,attended:0};l.family.babyDue=null;cNews('Ailenin bebeği Umut dünyaya geldi!');}
+    const child=l.family.child;if(child){const age=l.day-child.born;child.hunger=Math.max(0,child.hunger-18);if(age>=5){const attends=child.school&&child.hunger>20;child.grade=cClamp(child.grade+(attends?3:-6),0,100);if(attends)child.attended++;}}
+    for(const post of l.posts){post.likes+=2+Math.floor(l.followers/8);if(post.comments.length<5)post.comments.push(['Harika bir kare!','Boğaz bugün çok güzel.','Yeni fotoğraflarını bekliyoruz.'][l.day%3]);}l.followers+=l.posts.length?2:0;
+    cNews(l.day%2?'Futbol maçı sonucu: Boğazspor 2–1 kazandı.':'Başkan mahallede yeni park açtı.');
+  }
+}
+function cSkipDays(n=1){if(!gameState.life.created||gameState.isDead)return false;n=Number(n);if(!Number.isInteger(n)||n<0||n>365)throw Error('Gün 0–365 arası tam sayı olmalı.');gameState.livedMinutes+=n*1440;cAdvanceDays();cSave();return gameState.life.day;}
+function cBtn(label,action,disabled=false){return `<button type="button" data-c="${cEsc(action)}" ${disabled?'disabled':''}>${cEsc(label)}</button>`;}
+function cPanel(title,html,kind='page'){
+  cClose(false);Input.clear();if(document.pointerLockElement)document.exitPointerLock();document.getElementById('phone-ui').classList.add('hidden');document.getElementById('menu-drawer').classList.add('hidden');
+  C.panel=kind;C.dialog.hidden=false;C.dialog.innerHTML=`<section role="dialog" aria-modal="true" aria-label="${cEsc(title)}"><header><h2>${cEsc(title)}</h2>${cBtn('✕ Kapat · Esc','close')}</header><main>${html}</main><footer>Seçenekler: Tab / Enter veya dokun • Ana işlem: E</footer></section>`;
+  C.dialog.querySelector('button')?.focus();
+}
+function cClose(cancel=true){
+  if(C.preview){disposeObject(C.preview.body);C.preview.renderer.dispose();C.preview=null;}
+  if(cancel&&C.animation)cFinishAnimation(false);
+  if(C.photoMode){C.photoMode=false;if(C.cameraBefore){camera.position.copy(C.cameraBefore.p);camera.quaternion.copy(C.cameraBefore.q);C.cameraBefore=null;}}
+  if(C.watching){gameState.isSitting=false;if(C.watchingCamera)gameState.cameraMode=C.watchingCamera;C.watching=null;C.watchingCamera=null;}
+  if(C.dialog){C.dialog.hidden=true;C.dialog.innerHTML='';}C.panel=null;Input.clear();
+}
+function cHandleAction(action,down){
+  if(!C.initialized)return false;
+  if(C.panel){if(down&&action==='settings')cClose();else if(down&&action==='interact'){if(C.animation?.kind==='cook')cTakeMeal();else if(C.photoMode)cCapture();else {const focused=document.activeElement;const target=C.dialog.contains(focused)&&focused.matches('button[data-c]:not([data-c=close])')?focused:C.dialog.querySelector('[data-primary],main button:not(:disabled)');target?.click();}}return true;}
+  if(C.animation){if(down&&action==='settings')cFinishAnimation(false);return true;}
+  if(gameState.life.carryingLaptop&&['weapon','wheel','attack','race'].includes(action))return true;return false;
+}
+function cRunFactor(){const l=gameState.life;return cClamp((1+l.strength/400)*(1-Math.max(0,l.weight-85)/180),.55,1.25);}
+function cCapacity(){return 12+Math.floor(gameState.life.strength/3);}
+function cLoadWeight(){const l=gameState.life;return Object.values(l.inventory).reduce((a,b)=>a+b,0)+l.meals.length+(l.carryingLaptop?3:0);}
+function cPay(amount){if(!Number.isFinite(amount)||amount<0)return false;return spendMoney(amount);}
+
+// ===== [C] KARAKTER YARATMA: CANLI DÖNEN 3D ÖNİZLEME =====
+function cOpenCreator(age){
+  gameState.age=age;gameState.life.age=age;document.getElementById('age-modal').classList.add('hidden');const p=gameState.life.profile;
+  cPanel('Yeni hayat • Karakterin',`<div class="c-creator"><div id="c-preview"></div><form id="c-character"><label>İsim<input name="name" maxlength="32" required value="${cEsc(p.name)}"></label><label>Cinsiyet görünümü<select name="gender"><option value="neutral">Nötr</option><option value="female">Kadın</option><option value="male">Erkek</option></select></label><label>Ten rengi<input type="color" name="skin" value="${p.skin}"></label><label>Saç modeli<select name="hair">${HAIR_STYLES.map(h=>`<option value="${h.id}">${h.label}</option>`).join('')}</select></label><label>Saç rengi<input type="color" name="hairColor" value="${p.hairColor}"></label><label>Göz rengi<input type="color" name="eyes" value="${p.eyes}"></label><label>Boy (cm)<input type="number" name="height" min="145" max="205" value="${p.height}"></label><label>Başlangıç kilosu (kg)<input type="number" name="weight" min="40" max="180" value="${gameState.life.weight}"></label><label>Kıyafet rengi<input type="color" name="clothes" value="${p.clothes}"></label><button type="submit" data-primary>Hayata başla</button></form></div>`,'creator');
+  const form=document.getElementById('c-character');form.gender.value=p.gender;form.hair.value=p.hair;
+  const ps=new THREE.Scene();ps.background=new THREE.Color('#102237');ps.add(new THREE.HemisphereLight(0xffffff,0x334155,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(2,3,4);ps.add(light);
+  const pc=new THREE.PerspectiveCamera(35,1,.1,20);pc.position.set(0,1.1,4.4);pc.lookAt(0,1,0);const pr=new THREE.WebGLRenderer({antialias:true,alpha:false});pr.setPixelRatio(Math.min(devicePixelRatio,1.5));pr.setSize(260,300);document.getElementById('c-preview').appendChild(pr.domElement);C.preview={scene:ps,camera:pc,renderer:pr,body:null};
+  const update=()=>{const data=Object.fromEntries(new FormData(form));gameState.life.profile={...p,...data,height:cClamp(Number(data.height)||175,145,205),name:data.name.trim().slice(0,32)||'Deniz'};delete gameState.life.profile.weight;gameState.life.weight=cClamp(Number(data.weight)||72,40,180);if(C.preview.body)disposeObject(C.preview.body);C.preview.body=cCreateBody();ps.add(C.preview.body);};
+  form.oninput=update;form.onsubmit=e=>{e.preventDefault();if(!form.reportValidity())return;update();gameState.life.created=true;C.dead=false;cApplyProfile();cClose(false);beginLife(age);cSave();};update();
+}
+function cCreateBody(){
+  const l=gameState.life,p=l.profile;const body=createHumanCharacter({shirtColor:parseInt(p.clothes.slice(1),16),pantsColor:parseInt((p.pants||'#0f172a').slice(1),16),skinColor:parseInt(p.skin.slice(1),16),hairColor:parseInt(p.hairColor.slice(1),16),eyeColor:parseInt(p.eyes.slice(1),16)});
+  if(p.beard&&p.beard!=='none'){const beard=cMesh('SphereGeometry',[1,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2],parseInt(p.hairColor.slice(1),16),body.userData.headGroup,0,-.13,.045);beard.scale.set(.175,p.beard==='full'?.15:.1,.17);beard.userData.barberExtra=true;}
+  const h=body.userData.hairParts;h.forEach((m,i)=>{if(p.hair==='buzz')m.scale.y*=.55;if(p.hair==='pompadour'&&i===0)m.scale.y*=1.4;if(p.hair==='messy'){m.rotation.z=(i%2?1:-1)*.14;m.scale.y*=1.12;}});
+  body.scale.set((p.gender==='female'?.94:p.gender==='male'?1.04:1)*(1+Math.max(-25,l.weight-72)/240),p.height/175,1+(l.weight-72)/400);body.userData.cProfile=true;body.userData.gender=p.gender;if(l.makeup)body.traverse(o=>{if(o.userData.fix){o.scale.set(...o.userData.fix.s);o.position.set(...o.userData.fix.p);}});return body;
+}
+function cApplyProfile(){
+  if(!scene||!osmanMesh)return;const old=getActiveMesh(),body=cCreateBody();body.position.copy(old.position);body.rotation.copy(old.rotation);scene.add(body);
+  if(GAME.humans){const i=GAME.humans.indexOf(old);if(i>=0)GAME.humans.splice(i,1);GAME.humans.push(body);}disposeObject(old);
+  const active=getActiveChar();active.mesh=body;active.name=gameState.life.profile.name;if(gameState.activeChar==='osman')osmanMesh=body;else zehraMesh=body;
+  gameState.currentHairStyle=gameState.life.profile.hair;gameState.currentHairColor=gameState.life.profile.hairColor;gameState.currentBeardStyle=gameState.life.profile.beard||'none';
+  for(const arm of [fpLeftArm,fpRightArm])arm?.traverse(o=>{if(o.isMesh&&o.parent===arm){if(o.geometry.type==='BoxGeometry')o.material.color.set(gameState.life.profile.clothes);if(o.geometry.type==='SphereGeometry')o.material.color.set(gameState.life.profile.skin);}});
+  cBodyShape();updateCharMeshesVisibility();
+}
+function cBodyShape(){
+  const l=gameState.life,body=getActiveMesh();if(!body)return;const u=body.userData,g=l.profile.gender;
+  body.scale.set((g==='female'?.94:g==='male'?1.04:1)*(1+Math.max(-25,l.weight-72)/240),l.profile.height/175,1+(l.weight-72)/400);
+  for(const a of [u.leftArm,u.rightArm])a?.scale.set(1+l.strength/400,1,1+l.strength/500);
+  body.traverse(o=>{if(o.userData.cloth==='shirt'&&o.material&&!Array.isArray(o.material))o.material.color.set(l.job.shift?C_JOBS[l.job.id]?.color||l.profile.clothes:l.profile.clothes);});
+  if(!u.cCoat){u.cCoat=new THREE.Mesh(cachedGeometry('BoxGeometry',[.76,.87,.5]),cachedMaterial({color:0x334155}));u.cCoat.position.y=1.12;body.add(u.cCoat);}
+  u.cCoat.visible=l.coatWorn;
+  if(!u.cLaptop){u.cLaptop=new THREE.Mesh(cachedGeometry('BoxGeometry',[.48,.035,.34]),cachedMaterial({color:0x64748b}));body.add(u.cLaptop);}
+  u.cLaptop.visible=l.carryingLaptop;u.cLaptop.position.set(.42,.9,.22);u.cLaptop.rotation.z=.3;
+  if(!C.fpLaptop){C.fpLaptop=cMesh('BoxGeometry',[.38,.025,.28],0x64748b,camera,.22,-.28,-.55);}
+  C.fpLaptop.visible=l.carryingLaptop&&gameState.cameraMode==='first'&&!gameState.isDead&&!C.photoMode;
+  if(l.carryingLaptop){u.rightArm.rotation.x=-1;gameState.currentWeaponIdx=0;if(fpGunMesh)fpGunMesh.visible=false;}
+  gameState.weapons.find(w=>w.id==='fist').damage=24+l.strength*.48;
+}
+
+// ===== [C] VÜCUT, MUTFAK, HİJYEN VE SPOR ANİMASYONLARI =====
+const C_RECIPES={menemen:{label:'Menemen',items:{sebze:1,yumurta:1},food:42},makarna:{label:'Makarna',items:{makarna:1},food:36},kofte:{label:'Köfte',items:{et:1,ekin:1},food:55},corba:{label:'Çorba',items:{sebze:1,ekin:1},food:40}};
+function cMesh(type,args,color,parent,x=0,y=0,z=0){const m=new THREE.Mesh(cachedGeometry(type,args),cachedMaterial({color}));m.position.set(x,y,z);m.userData.dynamic=true;parent.add(m);return m;}
+function cSound(kind='bite'){
+  initAudio();if(!audioCtx||!AudioSystem.effects)return;const t=audioCtx.currentTime,g=audioCtx.createGain();g.connect(AudioSystem.effects);g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+  const o=audioCtx.createOscillator();o.type=kind==='sizzle'||kind==='applause'?'sawtooth':'triangle';o.frequency.setValueAtTime(kind==='shutter'?1200:kind==='brush'?550:kind==='applause'?110:180,t);o.frequency.exponentialRampToValueAtTime(55,t+.2);o.connect(g);o.start(t);o.stop(t+.23);o.onended=()=>{o.disconnect();g.disconnect();};
+}
+function cAnimate(kind,duration,done,data={}){
+  if(C.animation||!canPlay()||gameState.inVehicle||GAME.flight||GAME.cut)return false;
+  Input.clear();const props=new THREE.Group();props.userData.dynamic=true;scene.add(props);const body=getActiveMesh();
+  C.animation={kind,t:0,duration,done,props,camera:gameState.cameraMode,origin:{...osmanPos},...data};gameState.cameraMode='third';gameState.isSitting=false;B.motion.speed=0;
+  if(kind==='cook'){
+    const s=data.station;props.position.set(s.x,s.y-.05,s.z-1.2);cMesh('CylinderGeometry',[.36,.3,.1,20],0x1e293b,props);cMesh('BoxGeometry',[.5,.05,.08],0x475569,props,.48,.02,0);C.animation.food=cMesh('CylinderGeometry',[.29,.29,.05,16],0xefb348,props,0,.08,0);C.animation.spoon=cMesh('BoxGeometry',[.06,.06,.65],0xcbd5e1,props,0,.25,0);
+  }else{body.add(props);props.position.set(.18,1.55,.32);if(kind==='brush'){cMesh('BoxGeometry',[.03,.03,.32],0x38bdf8,props);cMesh('BoxGeometry',[.07,.06,.12],0xffffff,props,0,0,.13);}else if(kind==='eat'){C.animation.food=cMesh('SphereGeometry',[.14,10,8],0xfbbf24,props);}else if(kind==='water')cMesh('CylinderGeometry',[.08,.065,.18,12],0x7dd3fc,props);}
+  return true;
+}
+function cFinishAnimation(success=true){
+  const a=C.animation;if(!a)return;C.animation=null;disposeObject(a.props);gameState.cameraMode=a.camera;const body=getActiveMesh();if(body){body.rotation.z=0;body.position.set(osmanPos.x,osmanPos.y,osmanPos.z);for(const part of ['leftArm','rightArm','leftFore','rightFore','leftLeg','rightLeg'])body.userData[part]?.rotation.set(0,0,0);}
+  if(success)a.done?.(a);else{if(a.kind==='cook')showToast('Pişirme iptal edildi; kullanılan malzeme tüketildi.','amber');if(C.panel==='activity'||C.panel==='cooking')cClose(false);}cSave();
+}
+function cExercise(type='weights',station){
+  if(gameState.life.energy<12)return showToast('Bir set için en az 12 enerji gerekli.','amber');
+  const machines={weights:[-352,-70],treadmill:[-340,-70],pullup:[-327,-70],bag:[-317,-69]};if(!machines[type])return false;
+  cClose();const [x,z]=machines[type];Object.assign(osmanPos,{x,y:type==='treadmill'?.5:0,z});gameState.yaw=0;
+  return cAnimate('exercise',7,()=>{const l=gameState.life;const gain=2.8*(1-l.strength/115);l.strength=cClamp(l.strength+gain,0,100);l.weight=Math.max(40,l.weight-.12);l.energy=Math.max(0,l.energy-12);l.hunger=Math.max(0,l.hunger-4);cBodyShape();showToast(`Set bitti • Güç +${gain.toFixed(1)} • Enerji −12`,'emerald');cNews('Spor salonunda yeni bir antrenman tamamlandı.');},{exercise:type,station});
+}
+function cInventory(){const l=gameState.life;cPanel('Yiyecek çantası',`<p>Tokluk ${Math.round(l.hunger)}% • Taşıma ${cLoadWeight()} / ${cCapacity()} kg</p><div class="c-grid">${Object.entries(l.inventory).map(([k,v])=>`<article>${cEsc(k)} × ${v}${['elma','ekmek'].includes(k)?cBtn('Ye','eat:'+k,v<1):''}</article>`).join('')}${l.meals.map((m,i)=>`<article>${cEsc(m.name)} · ${cEsc(m.quality)}${cBtn('Ye','meal:'+i)}</article>`).join('')}</div>${cBtn(l.coatWorn?'Montu çıkar':'Montu giy','coat',!l.coat)} ${cBtn(l.carryingLaptop?'Laptopu çantaya koy':'Laptopu elde taşı','carry',!l.laptop)} ${cBtn('Laptopu aç','laptop',!l.laptop)}`);}
+function cFoodShop(){const prices={sebze:35,et:90,yumurta:20,makarna:30,ekmek:15,elma:12};cPanel('Market / yemek alanı',`<p>Bakiye ₺${Math.round(gameState.money)} • Taşıma ${cLoadWeight()}/${cCapacity()} kg</p><div class="c-grid">${Object.entries(prices).map(([k,v])=>cBtn(`${k} · ₺${v}`,'buyfood:'+k)).join('')}${cBtn('Sıcak yemek · ₺80','buyfood:meal')}</div>${cBtn('Çantamdaki yiyecekler','inventory')}`);}
+function cBuyFood(item){const prices={sebze:35,et:90,yumurta:20,makarna:30,ekmek:15,elma:12,meal:80};if(!(item in prices))return false;if(cLoadWeight()+1>cCapacity())return showToast('Taşıma kapasitesi dolu. Yiyecek tüket veya güç kazan.','amber');if(!cPay(prices[item]))return false;if(item==='meal')gameState.life.meals.push({name:'Günün yemeği',quality:'pişmiş',food:42});else gameState.life.inventory[item]++;cSave();cFoodShop();return true;}
+function cEat(item){
+  const l=gameState.life;let meal,index=-1;if(typeof item==='number'){index=item;meal=l.meals[index];}else if(['ekmek','elma'].includes(item)&&l.inventory[item]>0)meal={food:item==='elma'?14:22,name:item,quality:'taze'};if(!meal)return false;
+  cClose();const started=cAnimate('eat',2.2,()=>{const over=Math.max(0,l.hunger+meal.food-100);l.hunger=Math.min(100,l.hunger+meal.food);l.weight=cClamp(l.weight+.06+over*.012,40,180);cFloating('+'+meal.food+' tokluk');cSound();cBodyShape();});if(started){if(index>=0)l.meals.splice(index,1);else l.inventory[item]--;cSave();}return started;
+}
+function cFloating(text){const el=document.createElement('div');el.className='c-float';el.textContent=text;document.body.appendChild(el);el.addEventListener('animationend',()=>el.remove(),{once:true});}
+function cKitchen(station){C.station=station||C.station;cPanel('Ocak • Malzeme ve tarif seç',`<p>Malzemeler: ${Object.entries(gameState.life.inventory).map(([k,v])=>`${cEsc(k)} ${v}`).join(' · ')}</p><p>Tarifi seç. Tava ısınırken karıştır; 4–7 saniyede E veya “Ocaktan al” ile pişmiş yemeği al.</p><div class="c-grid">${Object.entries(C_RECIPES).map(([id,r])=>cBtn(`${r.label} (${Object.entries(r.items).map(([k,v])=>v+' '+k).join(', ')})`,'cook:'+id)).join('')}</div>`);}
+function cCook(id){
+  const r=C_RECIPES[id],l=gameState.life;if(!r||!C.station)return false;if(Object.entries(r.items).some(([k,v])=>(l.inventory[k]||0)<v))return showToast('Malzeme eksik. Marketten al veya tarladan biç.','amber');
+  cClose();cPanel('Tava ocakta • '+r.label,`<div class="c-cook-window">3D karakter ocağın başında karıştırıyor.</div><p id="c-cook-status">Isınıyor…</p><progress id="c-cook-meter" max="10" value="0"></progress><p>0–4 sn: çiğ • 4–7 sn: pişmiş • 7+ sn: yanık</p>${cBtn('Ocaktan al · E','take')}`,'cooking');
+  const ok=cAnimate('cook',10,()=>cTakeMeal(),{recipe:id,station:C.station});if(ok){for(const [k,v] of Object.entries(r.items))l.inventory[k]-=v;cSave();}return ok;
+}
+function cTakeMeal(){const a=C.animation;if(a?.kind!=='cook')return false;const r=C_RECIPES[a.recipe],quality=a.t<4?'çiğ':a.t<=7?'pişmiş':'yanık',food=Math.round(r.food*(quality==='pişmiş'?1:quality==='çiğ'?.35:.12));gameState.life.meals.push({name:r.label,quality,food});a.done=null;cFinishAnimation(true);cClose(false);showToast(r.label+' hazır: '+quality,'emerald');if(quality==='pişmiş'&&gameState.life.job.id==='chef'&&gameState.life.job.shift)cCompleteJob();cSave();return quality;}
+function cBrush(){if(gameState.life.brushes>=2)return showToast('Bugünkü iki fırçalama tamamlandı.','blue');cClose();return cAnimate('brush',4,()=>{gameState.life.brushes++;cSound('brush');showToast(`Dişler fırçalandı (${gameState.life.brushes}/2). Ağrı varsa dişçiye git.`,'emerald');});}
+function cWater(){cClose();return cAnimate('water',1.5,()=>{gameState.thirst=Math.min(100,gameState.thirst+55);cFloating('+55 su');cSound();});}
+
+// ===== [C] EV SAHİPLİĞİ, MOBİLYA, TV VE BİLGİSAYAR =====
+function cHomeAt(x=osmanPos.x,y=osmanPos.y,z=osmanPos.z){return B.forSale.find(h=>Math.abs(x-h.x)<14&&Math.abs(z-h.z)<12&&Math.abs(y-h.y)<2.5);}
+function cOwnHere(){const h=cHomeAt();return h&&gameState.life.homes.includes(h.id)?h:null;}
+function cEstate(){cPanel('Emlak • Anahtar teslim',`<p>Bakiye ₺${Math.round(gameState.money).toLocaleString('tr-TR')}</p><div class="c-grid">${B.forSale.map(h=>`<article><h3>${cEsc(h.id)}</h3><p>1. kat • ₺${h.price.toLocaleString('tr-TR')}</p>${cBtn(gameState.life.homes.includes(h.id)?'🔑 Anahtar sende':'Satın al','home:'+h.id,gameState.life.homes.includes(h.id))}</article>`).join('')}</div>`);}
+function cBuyHome(id){const h=B.forSale.find(h=>h.id===id);if(!h||gameState.life.homes.includes(id)||!cPay(h.price))return false;gameState.life.homes.push(id);gameState.life.furniture[id]=[];cSyncHomes();cNews(gameState.life.profile.name+' yeni bir ev satın aldı.');cEstate();return true;}
+function cSyncHomes(){for(const h of B.forSale){h.forSale=!gameState.life.homes.includes(h.id);h.owner=h.forSale?null:'player';}cRestoreFurniture();}
+function cHomePanel(){const h=cOwnHere();if(!h)return cEstate();cPanel('Evim • '+h.id,`<p>🔑 Anahtar sende • Temizlik ${Math.round(gameState.life.cleanliness)}%</p>${cBtn('Uyu • Ertesi gün / enerji doldur','sleep')}${cBtn('Kitaplık ekle · ₺600','furniture:bookcase')}${cBtn('Çalışma lambası ekle · ₺300','furniture:lamp')}${cBtn('Saksı ekle · ₺150','furniture:plant')}${cBtn('Ailem','family')}`);}
+function cSleep(){if(!cOwnHere())return showToast('Kendi evinin içindeki yatakta uyuyabilirsin.','amber');cClose();return cAnimate('sleep',2,()=>{cSkipDays(1);gameState.life.energy=100;gameState.stamina=100;gameState.life.hunger=Math.max(0,gameState.life.hunger-15);gameState.thirst=Math.max(0,gameState.thirst-15);showToast('Yeni gün • Enerjin doldu.','emerald');});}
+function cAddFurniture(type){const h=cOwnHere(),prices={bookcase:600,lamp:300,plant:150};if(!h||!(type in prices))return false;const list=gameState.life.furniture[h.id]||(gameState.life.furniture[h.id]=[]);if(list.includes(type))return showToast('Bu eşya evinde zaten var.');if(!cPay(prices[type]))return false;list.push(type);cRestoreFurniture();cSave();cHomePanel();return true;}
+function cRestoreFurniture(){if(!C.initialized)return;for(const h of B.forSale)for(const type of gameState.life.furniture[h.id]||[]){const key=h.id+type;if(C.furniture.has(key))continue;const g=new THREE.Group();g.userData.dynamic=true;g.position.set(h.x-7,h.y,h.z+4);scene.add(g);if(type==='bookcase'){cMesh('BoxGeometry',[1.2,1.8,.35],0x78350f,g,0,.9,0);for(let i=0;i<5;i++)cMesh('BoxGeometry',[.12,1.4,.38],0x2563eb,g,-.4+i*.2,.9,0);}else if(type==='lamp'){cMesh('CylinderGeometry',[.05,.1,1.7,10],0x475569,g,1,.85,0);cMesh('ConeGeometry',[.4,.5,12],0xfef3c7,g,1,1.8,0);}else{cMesh('CylinderGeometry',[.25,.2,.5,10],0x9a3412,g,2,.25,0);cMesh('SphereGeometry',[.4,10,8],0x16a34a,g,2,.85,0);}C.furniture.set(key,g);}}
+function cMakeTV(x,y,z,sofa){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=288;const texture=new THREE.CanvasTexture(cv),mesh=new THREE.Mesh(cachedGeometry('PlaneGeometry',[2.8,1.55]),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));mesh.position.set(x,y,z);mesh.userData.dynamic=true;scene.add(mesh);const tv={mesh,canvas:cv,texture,channel:0,on:false,sofa};C.tv.push(tv);return tv;
+}
+function cWatch(tv){const priorCamera=gameState.cameraMode;tv.on=true;const sofa=tv.sofa||{x:tv.mesh.position.x,y:tv.mesh.position.y-1.6,z:tv.mesh.position.z+3,yaw:Math.PI};Object.assign(gameState.sitPos,sofa);Object.assign(osmanPos,{x:sofa.x,y:sofa.y,z:sofa.z});gameState.isSitting=true;gameState.cameraMode='third';cPanel('Televizyon • Boğaz 2028',`<canvas id="c-tv-screen" width="512" height="288"></canvas><div class="c-grid">${['Haberler','Spor','Çizgi film'].map((n,i)=>cBtn(n,'channel:'+i)).join('')}</div>${cBtn('TV’yi kapat','tv-off')}`,'tv');C.watching=tv;C.watchingCamera=priorCamera;gameState.isSitting=true;}
+function cTVFrame(tv,t){
+  const ctx=tv.canvas.getContext('2d');ctx.fillStyle=tv.on?['#142c4b','#14532d','#7dd3fc'][tv.channel]:'#020617';ctx.fillRect(0,0,512,288);if(tv.on){ctx.fillStyle='#fff';ctx.font='bold 22px sans-serif';ctx.fillText(['BOĞAZ HABER • 2028','BOĞAZ SPOR','MİNİK MARTI'][tv.channel],18,32);if(tv.channel===0){ctx.fillStyle='#334155';ctx.fillRect(170,130,170,95);ctx.fillStyle='#deb887';ctx.beginPath();ctx.arc(255,100,38,0,7);ctx.fill();ctx.fillStyle='#172554';ctx.fillRect(244,116,22,3+Math.sin(t*9)*2);ctx.fillStyle='#991b1b';ctx.fillRect(0,234,512,54);ctx.fillStyle='#fff';ctx.font='18px sans-serif';const text=gameState.life.news.join('   •   ');ctx.fillText(text,512-(t*40)%(ctx.measureText(text).width+512),267);}else if(tv.channel===1){ctx.fillText(`Maç: ${B.football.score.join(' – ')}`,24,75);ctx.strokeStyle='#fff';ctx.strokeRect(45,95,420,160);ctx.beginPath();ctx.arc(255,175,40,0,7);ctx.stroke();ctx.beginPath();ctx.arc(80+(t*45)%340,170+Math.sin(t)*40,10,0,7);ctx.fill();}else{ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(430,70,35,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=8;const x=120+Math.sin(t)*70,y=145+Math.cos(t)*25;ctx.beginPath();ctx.moveTo(x-45,y+Math.sin(t*5)*20);ctx.lineTo(x,y);ctx.lineTo(x+45,y+Math.sin(t*5)*20);ctx.stroke();}ctx.font='12px sans-serif';ctx.fillStyle='#fff';ctx.fillText(new Date(Date.UTC(2028,0,1+gameState.life.day)).toLocaleDateString('tr-TR',{timeZone:'UTC'}),365,24);}tv.texture.needsUpdate=true;
+  if(C.watching===tv)document.getElementById('c-tv-screen')?.getContext('2d').drawImage(tv.canvas,0,0);
+}
+function cDesktop(){cPanel('Bilgisayar • Boğaz OS 2028',`<div class="c-grid">${cBtn('🏦 İnternet bankası','bank')}${cBtn('💼 İş ilanları','jobs')}${cBtn('🏠 Emlak','estate')}${cBtn('🚘 Araba yükseltme','upgrade')}${cBtn('📷 Kare','social')}${cBtn('🎒 Çantam','inventory')}</div>`);}
+function cBank(){cPanel('İnternet bankası',`<p>Nakit: ₺${Math.round(gameState.money)} • Hesap: ₺${Math.round(gameState.bank)}</p>${cBtn('₺1000 yatır','deposit')}${cBtn('₺1000 çek','withdraw')}`);}
+function cElectronics(){cPanel('AVM • Elektronik',`${cBtn('Laptop satın al · ₺3500','buy-laptop',gameState.life.laptop)}${cBtn('Televizyon izle','mall-tv')}${cBtn('Laptopu aç','laptop',!gameState.life.laptop)}`);}
+function cCoat(){if(!gameState.life.coat)return;gameState.life.coatWorn=!gameState.life.coatWorn;cBodyShape();cSave();cInventory();}
+function cCarry(){if(!gameState.life.laptop)return false;gameState.life.carryingLaptop=!gameState.life.carryingLaptop;if(gameState.life.carryingLaptop){weaponWheelClose();gameState.currentWeaponIdx=0;updateFpWeaponVisual();}cBodyShape();cSave();cInventory();return true;}
+
+// ===== [C] TELEFON KAMERASI VE YALNIZCA OYUN İÇİ KARE =====
+function cCamera(){
+  cPanel('Kamera • Ön / arka',`<div class="c-camera-window"><span>Fotoğraf oyun ekranından alınır</span></div><div class="c-grid">${cBtn('Ön / arka kamerayı değiştir','flip')}${cBtn('📸 Çek · E','capture')}${cBtn('Fotoğraflarım / Kare','social')}</div>`,'camera');C.photoMode=true;C.cameraBefore={p:camera.position.clone(),q:camera.quaternion.clone()};cCameraPose();
+}
+function cCameraPose(){const body=getActiveMesh();if(C.frontCamera){body.visible=true;camera.position.set(osmanPos.x-Math.sin(gameState.yaw)*2.8,osmanPos.y+1.7,osmanPos.z-Math.cos(gameState.yaw)*2.8);camera.lookAt(osmanPos.x,osmanPos.y+1.45,osmanPos.z);}else{body.visible=false;camera.position.set(osmanPos.x,osmanPos.y+1.65,osmanPos.z);camera.rotation.set(gameState.pitch,gameState.yaw,0,'YXZ');}if(fpHandsGroup)fpHandsGroup.visible=false;if(C.fpLaptop)C.fpLaptop.visible=false;}
+async function cCapture(){
+  if(!C.photoMode||C.capturing)return false;C.capturing=true;
+  try{
+    cCameraPose();renderer.render(scene,camera);const raw=renderer.domElement.toDataURL('image/jpeg',.7);const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=raw;});
+    if(gameState.isDead||!gameState.life.created)return false;const cv=document.createElement('canvas');cv.width=320;cv.height=Math.max(1,Math.round(320*img.height/img.width));if(cv.height>320){cv.height=320;cv.width=Math.round(320*img.width/img.height);}cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const l=gameState.life,photo={id:l.nextPhoto++,data:cv.toDataURL('image/jpeg',.62),day:l.day};l.photos.push(photo);l.photos=l.photos.slice(-20);cSound('shutter');C.flash.style.opacity='.85';C.flashTime=.15;cSave();showToast(`Fotoğraf kaydedildi (${l.photos.length}/20).`,'emerald');return photo.id;
+  }catch(e){showToast('Fotoğraf alınamadı: tarayıcı tuval erişimini engelledi.','amber');console.warn('[C] Kamera',e);return false;}finally{C.capturing=false;}
+}
+function cSocial(){const l=gameState.life;cPanel('Kare • '+l.followers+' takipçi',`<p>Tamamen oyun içi. Fotoğraflar internete gönderilmez. En fazla 20 fotoğraf tutulur.</p><label>Açıklama<input id="c-caption" maxlength="160" placeholder="Boğaz’da bir gün…"></label><div class="c-grid">${l.photos.map(p=>`<article><img src="${p.data}" alt="Oyun fotoğrafı"><p>Gün ${p.day+1}</p>${cBtn('Paylaş','post:'+p.id)}${cBtn('Sil','deletephoto:'+p.id)}</article>`).join('')||'<p>Henüz fotoğraf yok.</p>'}</div><h3>Akış</h3>${l.posts.slice().reverse().map(p=>`<article><p>${cEsc(p.caption)}</p><p>♥ ${p.likes} · ${p.comments.map(cEsc).join(' / ')}</p></article>`).join('')}${cBtn('Kamerayı aç','camera')}`);}
+function cPost(id,caption){const l=gameState.life;if(!l.photos.some(p=>p.id===id))return false;l.posts.push({photo:id,caption:String(caption||'Boğaz’da bir gün').slice(0,160),likes:0,comments:[],day:l.day});l.posts=l.posts.slice(-40);cSave();cSocial();return true;}
+
+// ===== [C] ÜCRETLİ HİZMETLER VE TAKSİ HARİTASI =====
+const C_SERVICES={dentist:['Dişçi',250],doctor:['Doktor',350],clean:['Ev temizliği',180],wash:['Araba yıkama',100],repair:['Tamirci',500],hair:['Kuaför / makyaj salonu',120]};
+function cServices(){cPanel('Telefon • Hizmetler',`<p>Bakiye ₺${Math.round(gameState.money)}</p><div class="c-grid">${cBtn('🚕 Taksi • Haritadan seç','taxi')}${Object.entries(C_SERVICES).map(([id,[name,price]])=>cBtn(name+' · ₺'+price,'service:'+id)).join('')}</div>`);}
+function cService(id){
+  if(id==='hair'){cPanel('Kuaför • Makyaj salonu',`<p>Saç / bakım işlemi ₺120. Seçtiğin stil kalıcı kaydedilir.</p><div class="c-grid">${HAIR_STYLES.map(h=>cBtn(h.label,'hair:'+h.id)).join('')}${cBtn('Cilt bakımı · ₺120','makeup')}</div>`);return true;}
+  const spec=C_SERVICES[id];if(!spec)return false;
+  if(id==='clean'&&!gameState.life.homes.length)return showToast('Önce bir ev satın al.','amber');
+  if(['wash','repair'].includes(id)&&(!gameState.ownedCar||gameState.ownedCar.exploded))return showToast('Hizmete uygun bir araban yok.','amber');
+  if(!cPay(spec[1]))return false;const l=gameState.life;
+  if(id==='dentist')l.toothache=false;if(id==='doctor')gameState.hp=100;if(id==='clean')l.cleanliness=100;if(id==='wash')l.carCleanliness=100;
+  if(id==='repair'){l.carCondition=100;const v=gameState.ownedCar;v.damage=0;v.hp=100;v.engineHealth=100;if(v.mesh)v.mesh.rotation.z=0;if(v.smokeMesh){v.smokeMesh.material.opacity=0;v.smokeMesh.scale.set(1,1,1);}}
+  showToast(spec[0]+' tamamlandı.','emerald');cSave();cServices();return true;
+}
+function cTaxi(){const places=Object.values(B.places);cPanel('Taksi • Haritada varış noktası seç',`<p>Ücret: ₺50 + metre başına ₺1. Seçince tutarı gör, ardından yolculuğu başlat.</p><div class="c-map">${places.map(p=>`<button style="left:${cClamp((p.x+500)/650*100,3,94)}%;top:${cClamp((p.z+220)/540*100,3,94)}%" data-c="taxipick:${p.id}" title="${cEsc(p.name)}">${p.icon}<span>${cEsc(p.name)}</span></button>`).join('')}</div><label>Varış<select id="c-taxi-place">${places.map(p=>`<option value="${p.id}">${cEsc(p.name)}</option>`).join('')}</select></label>${cBtn('Ücreti göster','taxiselect')}<div id="c-taxi-quote"></div>`);}
+function cTaxiPick(id){const p=B.places[id];if(!p)return false;C.taxiQuote={id,price:50+Math.ceil(Math.hypot(p.x-osmanPos.x,p.z-osmanPos.z))};document.getElementById('c-taxi-quote').innerHTML=`<p>${cEsc(p.name)} · ₺${C.taxiQuote.price}</p>${cBtn('Taksiye bin','taxigo')}`;return C.taxiQuote;}
+function cTaxiGo(){const q=C.taxiQuote;if(!q||GAME.voyage)return false;if(!cPay(q.price))return false;cClose();GAME.teleport(q.id);C.taxiQuote=null;cSave();return true;}
+
+// ===== [C] ON MESLEK, KONUMA BAĞLI GÖREVLER VE SAATLİK MAAŞ =====
+const C_JOBS={
+  taxi:{name:'Taksici',place:'taksim',color:'#eab308',hourly:120,reward:160,steps:[['taksim','Müşteriyi al'],['hastane','Müşteriyi hastaneye bırak']]},
+  courier:{name:'Kurye',place:'telefon',color:'#f97316',hourly:105,reward:130,steps:[['telefon','Paketi teslim al'],['belediye','Paketi belediyeye teslim et']]},
+  police:{name:'Polis',place:'polis',color:'#1e3a8a',hourly:180,reward:230,strength:25,education:1,steps:[['polis','Devriye talimatını al'],['taksim','Meydanda devriye gez'],['banka','Şüpheliyi yakala']]},
+  doctor:{name:'Doktor',place:'hastane',color:'#f8fafc',hourly:240,reward:260,education:3,steps:[['hastane','Hastanın durumunu incele'],['hastane','Tedaviyi uygula']]},
+  chef:{name:'Aşçı',place:'avm',color:'#ffffff',hourly:150,reward:180,steps:[['avm','Mutfakta pişmiş yemek hazırla']]},
+  teacher:{name:'Öğretmen',place:'okul',color:'#a78bfa',hourly:175,reward:200,education:2,steps:[['okul','Dersi anlat'],['okul','Ödevleri değerlendir']]},
+  farmer:{name:'Çiftçi',place:'tarla',color:'#65a30d',hourly:100,reward:160,steps:[['tarla','Üç ekin biç'],['dukkan3','Üç ekini manava sat']]},
+  footballer:{name:'Futbolcu',place:'stadyum',color:'#dc2626',hourly:160,reward:250,strength:20,steps:[['stadyum','Maça katıl ve tamamla']]},
+  seller:{name:'Satıcı',place:'avm',color:'#0d9488',hourly:110,reward:140,steps:[['avm','Rafları düzenle'],['avm','Müşterinin siparişini kasadan geçir']]},
+  builder:{name:'İnşaat işçisi',place:'apartman1',color:'#f59e0b',hourly:145,reward:190,strength:20,steps:[['apartman1','Malzemeleri yükle'],['cati','Çatıdaki onarımı tamamla']]}
+};
+function cJobs(){const l=gameState.life,j=l.job;cPanel('İş ilanları / Mesai',`<p>Meslek: ${C_JOBS[j.id]?.name||'Serbest'} • Eğitim ${l.education}/3 • Güç ${Math.round(l.strength)}</p><p>Seviye ${1+Math.floor(j.xp/5)} • Çalışılan saat ${(j.minutes/60).toFixed(1)}</p>${j.id?cBtn(j.shift?'Mesaiyi bitir':'İş yerinde mesaiye başla',j.shift?'endshift':'shift'):''}${j.task?`<p>Görev: ${cEsc(C_JOBS[j.id].steps[j.task.step][1])}</p>${cBtn('Görevi uygula · İş yerine git','jobstep')}`:''}<div class="c-grid">${Object.entries(C_JOBS).map(([id,d])=>`<article><h3>${d.name}</h3><p>${cEsc(B.places[d.place]?.name)} • ₺${d.hourly}/saat + ₺${d.reward}/iş</p><p>Güç ${d.strength||0} · Eğitim ${d.education||0}</p>${cBtn('Başvur','job:'+id)}</article>`).join('')}</div><p>Eğitim için okulda günde bir ders tamamla.</p>`);}
+function cChooseJob(id){const d=C_JOBS[id],l=gameState.life;if(!d)return false;if(l.strength<(d.strength||0)||l.education<(d.education||0))return showToast('Güç / eğitim şartını henüz karşılamıyorsun.','amber');l.job={id,xp:0,minutes:0,paidHours:0,shift:false,task:null};gameState.occupation=d.name;cNews(l.profile.name+' '+d.name+' olarak işe başladı.');cBodyShape();cJobs();return true;}
+function cNearPlace(id,r=18){const p=B.places[id];return p&&Math.hypot(p.x-osmanPos.x,p.z-osmanPos.z)<r&&Math.abs(p.y-osmanPos.y)<3;}
+function cStartShift(){const j=gameState.life.job,d=C_JOBS[j.id];if(!d||!cNearPlace(d.place,50))return showToast('Mesaiye başlamak için iş yerine git.','amber');j.shift=true;j.task={step:0,started:gameState.livedMinutes,harvest:gameState.life.inventory.ekin};cClose();cBodyShape();cSave();showToast('Mesai başladı: '+d.steps[0][1],'blue');return true;}
+function cJobStep(){
+  const l=gameState.life,j=l.job,d=C_JOBS[j.id];if(!d||!j.shift||!j.task)return false;const [place,label]=d.steps[j.task.step];if(!cNearPlace(place,j.id==='farmer'?65:45))return showToast('Görev noktası: '+B.places[place].name,'amber');
+  if(j.id==='chef'){C.station={x:-216,y:6,z:-74};return cKitchen(C.station);}
+  if(j.id==='footballer'){cClose();startBMatch();j.task.match=true;return true;}
+  if(j.id==='farmer'&&j.task.step===0&&l.inventory.ekin-j.task.harvest<3)return showToast('Tarladaki ekinlere yaklaş ve E ile üç ekin biç.','amber');
+  if(j.id==='farmer'&&j.task.step===1&&l.inventory.ekin<3)return showToast('Satmak için üç ekin gerekli.','amber');
+  if(j.id==='taxi'&&!gameState.inVehicle)return showToast('Müşteri taşımak için bir araca bin.','amber');
+  cClose();if(j.id==='taxi'){cAdvanceJobStep();return true;}
+  return cAnimate('work',3,()=>{if(j.id==='farmer'&&j.task?.step===1)l.inventory.ekin-=3;if(j.id==='police'&&j.task?.step===2)cNews('Polis banka yakınındaki şüpheliyi yakaladı.');cAdvanceJobStep();},{work:j.id,label});
+}
+function cAdvanceJobStep(){const j=gameState.life.job,d=C_JOBS[j.id];if(!j.shift||!j.task)return;j.task.step++;if(j.id==='police'&&j.task.step===2)cNews('Banka soygunu! Devriye ekibi ??pheliyi yakalamak ?zere.');if(j.task.step>=d.steps.length)cCompleteJob();else{showToast('Sıradaki iş: '+d.steps[j.task.step][1],'blue');cSave();}}
+function cCompleteJob(){const j=gameState.life.job,d=C_JOBS[j.id];if(!j.shift||!j.task||!d)return false;const amount=Math.round(d.reward*(1+Math.floor(j.xp/5)*.15));gameState.money+=amount;j.xp++;j.task={step:0,started:gameState.livedMinutes,harvest:gameState.life.inventory.ekin};showToast('İş tamamlandı • +₺'+amount,'emerald');cSave();return amount;}
+function cStudy(){const l=gameState.life;if(!cNearPlace('okul',45))return showToast('Ders için okula git.','amber');if(l.studyDay===l.day||l.education>=3)return showToast('Bugünkü ders tamamlandı veya eğitim en üst seviyede.');cClose();return cAnimate('work',5,()=>{l.education=Math.min(3,l.education+1);l.studyDay=l.day;cNews('Okulda bir eğitim seviyesi tamamlandı.');},{work:'teacher'});}
+
+// ===== [C] İLİŞKİLER, ÜÇ GÜN KURALI, NİKÂH, ÇOCUK VE VELAYET =====
+function cRelation(id){const l=gameState.life;if(!l.relations[id]){const npc=npcs[Number(id)];l.relations[id]={name:npc?.name||'Komşu',score:0,met:l.day,proposed:false,lastChat:-999};}return l.relations[id];}
+function cTalk(id){const r=cRelation(id);C.relationId=String(id);cPanel(r.name+' • Tanışma / İlişki',`<p>İlişki ${r.score}/100 • Tanışalı ${gameState.life.day-r.met} oyun günü</p><div class="c-grid">${cBtn('Sohbet et (+12)','rel:chat')}${cBtn('Hediye ver · ₺100 (+25)','rel:gift')}${cBtn('Birlikte yemek · ₺80 (+18)','rel:dinner')}${cBtn('Evlilik teklif et','rel:propose',r.score<100)}</div><p>Nikâh için tanışmanın üzerinden en az 3 oyun günü geçmeli. Tören evlendirme dairesinde yapılır.</p>`);cSave();}
+function cRelationAction(action){
+  const id=C.relationId,r=cRelation(id),l=gameState.life;
+  if(action==='chat'){if(gameState.livedMinutes-r.lastChat<10)return showToast('Yeni sohbet için 10 oyun dakikası bekle.');r.lastChat=gameState.livedMinutes;r.score=Math.min(100,r.score+12);}
+  if(action==='gift'){if(!cPay(100))return false;r.score=Math.min(100,r.score+25);}
+  if(action==='dinner'){if(!cPay(80))return false;r.score=Math.min(100,r.score+18);l.hunger=Math.min(100,l.hunger+20);l.weight=Math.min(180,l.weight+.08);cSound();}
+  if(action==='propose'){if(l.family.spouse)return showToast('Zaten evlisin.');if(r.score<100)return false;r.proposed=true;showToast('Teklif kabul edildi. Nikâh için evlendirme dairesine gidin.','emerald');}
+  cSave();cTalk(id);return true;
+}
+function cFamily(){const l=gameState.life,f=l.family,child=f.child;cPanel('Aile / Evlendirme dairesi',`<p>Eş: ${f.spouse?cEsc(cRelation(f.spouse).name):'Bekâr'}</p>${!f.spouse?Object.entries(l.relations).filter(([,r])=>r.proposed).map(([id,r])=>`<article>${cEsc(r.name)} • ${l.day-r.met}/3 gün${cBtn('Nikâh töreni','marry:'+id)}</article>`).join(''):'<p>Eşin satın aldığın evde yaşar.</p>'+cBtn('Çocuk istiyor musunuz? Evet','baby',!!child||f.babyDue!==null)+cBtn('Şimdilik hayır','no-baby')+cBtn('Boşanma / velayet','divorce')}${f.babyDue!==null?`<p>Bebeğin gelişine ${Math.max(0,f.babyDue-l.day)} gün.</p>`:''}${child?`<article><h3>${cEsc(child.name)} • ${l.day-child.born<5?'Bebek':'Çocuk'}</h3><p>Tokluk ${child.hunger}% • Karne ${child.grade}/100 • Okula gidilen gün ${child.attended} • Velayet: ${f.custody==='player'?'Sende':'Diğer ebeveynde'}</p>${cBtn('Çocuğu besle · ₺25','feed-child')}${cBtn('Okula kaydet','school-child',l.day-child.born<5||child.school)}</article>`:''}`);}
+function cMarry(id){
+  const l=gameState.life,r=l.relations[id];if(!cNearPlace('evlendirme',30))return showToast('Tören için evlendirme dairesine gel.','amber');if(l.family.spouse||!r?.proposed||r.score<100||l.day-r.met<3)return showToast('Tanışmadan itibaren en az 3 oyun günü ve kabul edilmiş teklif gerekli.','amber');
+  cClose();return cAnimate('wedding',5,()=>{l.family.spouse=String(id);l.family.marriedDay=l.day;l.family.custody='player';cNews(l.profile.name+' ile '+r.name+' evlendi!');cFamily();});
+}
+function cBaby(){const f=gameState.life.family;if(!f.spouse||f.child||f.babyDue!==null)return false;f.babyDue=gameState.life.day+3;cSave();cFamily();return true;}
+function cDivorce(custody){const f=gameState.life.family;if(!f.spouse||!cNearPlace('evlendirme',30))return showToast('Boşanma için evlendirme dairesine gel.','amber');if(!['player','other'].includes(custody))return false;if(!cPay(1500))return false;cRelation(f.spouse).proposed=false;f.spouse=null;f.marriedDay=null;f.babyDue=null;f.custody=custody;cNews('Evlendirme dairesinde boşanma işlemi tamamlandı.');cFamily();return true;}
+function cChildSchool(){const l=gameState.life,child=l.family.child;if(!child||l.day-child.born<5)return false;if(!cNearPlace('okul',45))return showToast('Kayıt için çocukla okula gel.','amber');child.school=true;cSave();cFamily();return true;}
+function cFamilyFrame(t){
+  const l=gameState.life,f=l.family,h=B.forSale.find(h=>l.homes.includes(h.id)),key=[f.spouse,!!f.child,f.custody,f.child&&l.day-f.child.born>=5,!!h].join(':');
+  if(C.familyKey!==key){C.familyMeshes.forEach(m=>disposeObject(m));C.familyMeshes=[];C.familyKey=key;
+    if(h&&f.spouse){const mesh=createHumanCharacter({shirtColor:0xa78bfa,skinColor:0xd9a577});mesh.userData.dynamic=true;scene.add(mesh);C.familyMeshes.push(mesh);}
+    if(h&&f.child&&f.custody==='player'){const mesh=createHumanCharacter({shirtColor:0xfbbf24,skinColor:0xd9a577});mesh.userData.dynamic=true;mesh.userData.cChild=true;mesh.scale.setScalar(l.day-f.child.born<5?.32:.6);scene.add(mesh);C.familyMeshes.push(mesh);}
+  }
+  if(!h)return;C.familyMeshes.forEach((m,i)=>{const atSchool=m.userData.cChild&&f.child.school&&l.day-f.child.born>=5&&gameState.timeMinutes>=480&&gameState.timeMinutes<900;const p=atSchool?{x:-344,y:0,z:48}:{x:h.x-3+i*2,y:h.y,z:h.z+1};m.position.set(p.x,p.y,p.z);m.visible=Math.hypot(p.x-osmanPos.x,p.z-osmanPos.z)<50;animateHumanBody(m,0,false,t*1000,false,false);});
+}
+
+// ===== [C] E / DOKUNMATİK İÇİN ORTAK UYGULAMA EYLEMLERİ =====
+function cAction(action){
+  const [name,arg]=action.split(':');const l=gameState.life;
+  const simple={barber:()=>{cClose();openBarberModal();},salon:()=>{cClose();openMakeupStudioModal();},close:()=>cClose(),inventory:cInventory,food:cFoodShop,desktop:cDesktop,bank:cBank,jobs:cJobs,estate:cEstate,family:cFamily,services:cServices,camera:cCamera,social:cSocial,taxi:cTaxi,taxiselect:()=>cTaxiPick(document.getElementById('c-taxi-place').value),taxigo:cTaxiGo,coat:cCoat,carry:cCarry,brush:cBrush,water:cWater,take:cTakeMeal,shift:cStartShift,jobstep:cJobStep,sleep:cSleep,baby:cBaby,'school-child':cChildSchool,
+    'no-baby':()=>{showToast('Çocuk kararı daha sonra aile ekranından değiştirilebilir.');cClose();},
+    'feed-child':()=>{if(l.family.child&&cPay(25)){l.family.child.hunger=Math.min(100,l.family.child.hunger+35);cSave();cFamily();}},
+    endshift:()=>{l.job.shift=false;l.job.task=null;cBodyShape();cSave();cJobs();},
+    laptop:()=>{if(l.laptop)cDesktop();},
+    'buy-laptop':()=>{if(!l.laptop&&cPay(3500)){l.laptop=true;cSave();cElectronics();}},
+    'buy-coat':()=>{if(!l.coat&&cPay(650)){l.coat=true;l.coatWorn=true;cBodyShape();cSave();cInventory();}},
+    'mall-tv':()=>cWatch(C.mallTV),
+    'tv-off':()=>{if(C.watching)C.watching.on=false;cClose();},
+    flip:()=>{C.frontCamera=!C.frontCamera;cCameraPose();},capture:cCapture,
+    deposit:()=>{if(cPay(1000)){gameState.bank+=1000;cSave();cBank();}},
+    withdraw:()=>{if(gameState.bank>=1000){gameState.bank-=1000;gameState.money+=1000;cSave();cBank();}else showToast('Hesap bakiyesi yetersiz.','amber');},
+    upgrade:()=>{if(typeof GAME.carUpgradeHook==='function')GAME.carUpgradeHook(gameState.ownedCar);else cPanel('Araba yükseltme',`<p>Araba yükseltme mağazası AŞAMA D’de açılacak.</p><p>Mevcut aracını bakım hizmetinden onarabilirsin.</p>${cBtn('Tamirci · ₺500','service:repair')}`);},
+    divorce:()=>cPanel('Boşanma • ₺1500',`<p>Eş evden ayrılır. ${l.family.child?'Çocuğun velayetini seç.':'İşlemi tamamlamak için devam et.'}</p>${cBtn('Velayet bende / işlemi tamamla','custody:player')}${cBtn('Velayet diğer ebeveynde','custody:other')}`),
+    makeup:()=>{if(cPay(120)){gameState.skinFixed=true;getActiveChar().skinFixed=true;l.makeup=true;getActiveMesh().traverse(o=>{if(o.userData.fix){o.scale.set(...o.userData.fix.s);o.position.set(...o.userData.fix.p);}});cSave();showToast('Cilt bakımı tamamlandı.','emerald');}}
+  };
+  if(simple[name])return simple[name]();
+  if(name==='buyfood')return cBuyFood(arg);if(name==='eat')return cEat(arg);if(name==='meal')return cEat(Number(arg));if(name==='cook')return cCook(arg);
+  if(name==='home')return cBuyHome(arg);if(name==='furniture')return cAddFurniture(arg);if(name==='channel'&&C.watching)C.watching.channel=cClamp(Number(arg),0,2);
+  if(name==='post')return cPost(Number(arg),document.getElementById('c-caption').value);
+  if(name==='deletephoto'){l.photos=l.photos.filter(p=>p.id!==Number(arg));l.posts=l.posts.filter(p=>p.photo!==Number(arg));cSave();return cSocial();}
+  if(name==='service')return cService(arg);if(name==='taxipick')return cTaxiPick(arg);if(name==='job')return cChooseJob(arg);
+  if(name==='rel')return cRelationAction(arg);if(name==='marry')return cMarry(arg);if(name==='custody')return cDivorce(arg);
+  if(name==='hair'&&HAIR_STYLES.some(s=>s.id===arg)&&cPay(120)){l.profile.hair=arg;cApplyProfile();cSave();showToast('Yeni saç stilin hazır.','emerald');}
+}
+function cAllowed(it){const h=cHomeAt(it.x,it.y-1,it.z);if(h&&!gameState.life.homes.includes(h.id)){showToast('Bu dairenin anahtarı sende değil. Emlak ekranından satın al.','amber');return false;}return true;}
+function cInteract(x,y,z,label,action,extra={}){return bInteract(x,y,z,label,action,{stageC:true,...extra});}
+function cWireInteractions(){
+  // B iç mekânları tembel oluşturulur; yeni etkileşimler bir sonraki karede bağlanır.
+  for(const it of interactables){if(it.cWired)continue;it.cWired=true;
+    if(it.forSale)it.action=cEstate;
+    if(it.door){const h=B.forSale.find(h=>Math.abs(it.door.x-h.x-1)<.1&&it.door.y===h.y&&Math.abs(it.door.frontZ-h.z-6)<.1);if(h){const action=it.action;it.action=()=>{if(gameState.life.homes.includes(h.id))action();else{showToast('Kilitli daire • Satın almak için emlak ekranını kullan.','amber');cEstate();}};}}
+    if(it.kind==='gym'){const type=it.x<-346?'weights':it.x<-333?'treadmill':it.x<-322?'pullup':'bag';it.action=()=>cExercise(type,it);}
+    if(it.kind==='stove')it.action=()=>{if(cAllowed(it))cKitchen(it);};
+    if(it.kind==='tv'){const tv=cMakeTV(it.x,it.y+.5,it.z-1.25,{x:it.x,y:it.y-1,z:it.z+2.4,yaw:Math.PI});it.action=()=>{if(cAllowed(it))cWatch(tv);};}
+    if(it.kind==='crop'||it.kind==='apple'){const harvest=it.action;it.action=()=>{if(cLoadWeight()+(it.kind==='apple'?3:1)>cCapacity())return showToast('Ta??ma kapasitesi dolu.','amber');harvest();};}
+    if(it.stageC)continue;const label=it.label||'';
+    if(/Bilgisayar/.test(label))it.action=cDesktop;
+    if(/TV &/.test(label)){const old=tvScreens.reduce((a,t)=>!a||Math.hypot(t.mesh.position.x-it.x,t.mesh.position.z-it.z)<Math.hypot(a.mesh.position.x-it.x,a.mesh.position.z-it.z)?t:a,null);if(old){const p=old.mesh.position;const tv=cMakeTV(p.x,p.y,p.z+.09);it.action=()=>cWatch(tv);}}
+    if(/Banyo aynası/.test(label))it.action=()=>{if(cAllowed(it))cPanel('Banyo • Günlük bakım',`${cBtn('Dişlerini fırçala','brush')}${cBtn('Musluktan bir bardak su iç','water')}`);};
+    if(/👗 Giyim/.test(label))it.action=()=>cPanel('AVM • Giyim',`${cBtn('Mont satın al · ₺650','buy-coat',gameState.life.coat)}${cBtn('Montu giy / çıkar','coat',!gameState.life.coat)}`);
+    if(/💻 Elektronik/.test(label))it.action=cElectronics;
+    if(/🛒 Market|🍽 Yemek alanı|MANAV|MAHALLE FIRINI/.test(label))it.action=cFoodShop;
+    if(/Nikâh masası/.test(label))it.action=cFamily;
+    if(/Başkanlık makamı/.test(label))it.action=cJobs;
+    if(/Okul • Sınıflar/.test(label))it.action=()=>cPanel('Okul • Eğitim ve karne',`${cBtn('Günlük derse katıl','study')}${cBtn('Çocuğu okula kaydet','school-child')}${cBtn('Karne / aile','family')}`);
+    if(/Operatör ve telefon/.test(label))it.action=()=>cPanel('Telefon merkezi',`${cBtn('Kamera','camera')}${cBtn('Kare','social')}${cBtn('Hizmetler','services')}${cBtn('İş ilanları','jobs')}`);
+  }
+}
+function buildStageC(){
+  C.initialized=true;
+  const style=document.createElement('style');style.textContent=`
+    #c-dialog{position:fixed;inset:0;background:#020617b8;z-index:120;display:grid;place-items:center;color:#e2e8f0;font:15px system-ui;pointer-events:auto}#c-dialog[hidden]{display:none}
+    #c-dialog section{width:min(760px,94vw);max-height:92dvh;background:#102034;border:1px solid #475569;border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 80px #0009}#c-dialog header{display:flex;gap:15px;align-items:center;justify-content:space-between;padding:14px 20px;background:#172c44}#c-dialog h2{font-size:20px;margin:0}#c-dialog h3{font-size:16px}#c-dialog main{overflow:auto;padding:20px;overscroll-behavior:contain}#c-dialog footer{padding:9px 20px;font-size:11px;color:#94a3b8}
+    #c-dialog button,.c-phone-button{min-height:46px;border:1px solid #5281a8;border-radius:10px;background:#16486b;color:white;padding:10px 14px;cursor:pointer;margin:3px;font:inherit}#c-dialog button:hover{background:#236088}#c-dialog button:focus-visible{outline:3px solid #fbbf24}#c-dialog button:disabled{opacity:.4;cursor:not-allowed}#c-dialog header button{min-width:112px;background:#682739}#c-dialog input,#c-dialog select{min-height:44px;background:#0f172a;color:white;border:1px solid #64748b;border-radius:8px;padding:8px;width:100%}#c-dialog input[type=color]{padding:4px}#c-dialog label{display:block;margin:9px 0}#c-dialog p{margin:10px 0;line-height:1.55}#c-dialog article{padding:12px;background:#182e46;border-radius:12px;margin:8px 0}#c-dialog img,#c-tv-screen{width:100%;border-radius:8px}.c-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}.c-creator{display:grid;grid-template-columns:270px 1fr;gap:20px}#c-preview{position:sticky;top:0;align-self:start}#c-preview canvas{max-width:100%;border-radius:16px}.c-map{height:360px;background:linear-gradient(90deg,#263a39 65%,#0c7890 65%,#0c7890 75%,#314a3c 75%);position:relative;border-radius:12px}.c-map button{position:absolute;transform:translate(-50%,-50%);padding:4px!important;min-width:38px!important;min-height:38px!important}.c-map button span{display:none}.c-map button:focus span{display:block;font-size:11px}.c-camera-window,.c-cook-window{height:38dvh;border:1px dashed #94a3b8;border-radius:10px;display:flex;align-items:end;justify-content:center;background:transparent}.c-camera-window span{background:#102034;padding:5px}#c-dialog:has(.c-camera-window),#c-dialog:has(.c-cook-window){background:transparent}#c-dialog:has(.c-camera-window) section,#c-dialog:has(.c-cook-window) section{background:#10203445}#c-dialog progress{width:100%;height:24px}.c-float{position:fixed;left:50%;top:45%;color:#86efac;font:bold 26px system-ui;z-index:140;pointer-events:none;animation:c-rise 2s ease-out forwards}@keyframes c-rise{to{transform:translateY(-90px);opacity:0}}
+    #c-life-hud{position:fixed;left:12px;bottom:85px;z-index:22;background:#0f172ad9;padding:8px 12px;border-radius:12px;color:#fff;font:11px system-ui;pointer-events:none;max-width:310px;white-space:pre-line}#c-flash{position:fixed;inset:0;background:#fff;pointer-events:none;z-index:140;opacity:0}.c-phone-button{font-size:11px;padding:6px;min-height:44px}#c-phone-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+    @media(max-width:700px),(pointer:coarse){#c-dialog section{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}#c-dialog header{padding:12px;padding-top:max(12px,env(safe-area-inset-top))}#c-dialog main{flex:1;padding:14px}#c-dialog footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}.c-creator{grid-template-columns:1fr}#c-preview{position:static;text-align:center}#c-preview canvas{height:230px!important;width:200px!important}#c-life-hud{bottom:auto;top:180px;left:8px;max-width:200px;font-size:10px}#phone-ui{max-height:85dvh!important;overflow:auto}}
+  `;document.head.appendChild(style);
+  C.dialog=document.createElement('div');C.dialog.id='c-dialog';C.dialog.hidden=true;document.body.appendChild(C.dialog);C.dialog.addEventListener('click',e=>{const button=e.target.closest('[data-c]');if(button&&!button.disabled){initAudio();if(button.dataset.c==='study')cStudy();else cAction(button.dataset.c);}});
+  const foodHud=document.createElement('div');foodHud.innerHTML='<div style="display:flex;justify-content:space-between;font-size:10px"><span>TOKLUK</span><span id="c-hunger-value">85%</span></div><div style="height:4px;background:#0f172a;border-radius:4px;overflow:hidden"><div id="c-hunger-bar" style="height:100%;width:85%;background:#fbbf24"></div></div>';document.querySelector('#hud-right > div:first-child').appendChild(foodHud);
+  C.hud=document.createElement('div');C.hud.id='c-life-hud';document.body.appendChild(C.hud);C.flash=document.createElement('div');C.flash.id='c-flash';document.body.appendChild(C.flash);
+  const apps=document.createElement('div');apps.id='c-phone-apps';for(const [name,action]of [['📷 Kamera','camera'],['♥ Kare','social'],['🛎 Hizmetler','services'],['💼 İş ilanları','jobs'],['🎒 Çantam','inventory'],['👪 Aile','family'],['💻 Laptop','laptop']]){const b=document.createElement('button');b.className='c-phone-button';b.textContent=name;b.onclick=()=>cAction(action);apps.appendChild(b);}document.getElementById('phone-ui').appendChild(apps);
+  B.inventory=gameState.life.inventory;gameState.inventory=B.inventory;
+  for(const h of B.forSale){
+    cInteract(h.x+9,h.y,h.z-8.5,'🧊 Buzdolabı • Yiyecekler',()=>{if(cAllowed({x:h.x,y:h.y+1,z:h.z}))cInventory();},{radius:1.3});
+    cInteract(h.x-5,h.y,h.z-5.5,'🛏 Yatak • Evim / Uyu',()=>cHomePanel(),{radius:1.8});
+    cInteract(h.x+8,h.y,h.z+3,'🪥 Diş fırçası / Bardak',()=>{if(cAllowed({x:h.x,y:h.y+1,z:h.z}))cPanel('Banyo',`${cBtn('Diş fırçala','brush')}${cBtn('Su iç','water')}`);},{radius:1.4});
+    const desk=bBatch('C çalışma masası '+h.id,h.x,h.z,45);bBox(desk,h.x-7,h.y+.75,h.z+4,1.5,.12,.7,0x78350f);bBox(desk,h.x-7,h.y+1.2,h.z+3.8,1,.7,.1,0x1e293b);bFinish(desk);
+    cInteract(h.x-7,h.y,h.z+3,'💻 Ev bilgisayarı',()=>{if(cAllowed({x:h.x,y:h.y+1,z:h.z}))cDesktop();},{radius:1.4});
+  }
+  // Başlangıçtaki kiralık ev de mutfak ve günlük bakım sunar.
+  const kitchen=bBatch('C başlangıç mutfağı',-96,-22,50);bBox(kitchen,-92,.5,-26,2,1,1,0xe2e8f0);bCyl(kitchen,-92,1.04,-26,.36,.06,0x111827);bBox(kitchen,-98,1,-26,1.2,2,1,0xf8fafc);bBox(kitchen,-101,.8,-25,1,1.2,.6,0xcbd5e1);bFinish(kitchen);
+  cInteract(-92,0,-24.6,'🍳 Ocak • Yemek pişir',()=>cKitchen({x:-92,y:1,z:-24.8}));cInteract(-98,0,-24.5,'🧊 Buzdolabı',cInventory);cInteract(-101,0,-23.8,'🪥 Diş fırçası / Su',()=>cPanel('Banyo',`${cBtn('Diş fırçala','brush')}${cBtn('Bardakla su iç','water')}`));
+  cInteract(-39,0,-18,'🥪 Büfe • Yiyecek al',cFoodShop);
+  cInteract(-216,5,-73,'🍳 AVM mutfağı',()=>cKitchen({x:-216,y:6,z:-73}),{radius:1.4});
+  C.mallTV=cMakeTV(-217,2,-77);cInteract(-217,0,-75,'📺 AVM televizyonu',()=>cWatch(C.mallTV));
+  cInteract(-54,0,39,'🩺 Doktor / Dişçi hizmeti',cServices);cInteract(-245,0,27,'💍 Nikâh / Aile',cFamily);cInteract(-333,0,65,'🏫 Eğitim / Çocuk okulu',()=>cPanel('Okul',`${cBtn('Günlük derse katıl','study')}${cBtn('Çocuğu okula kaydet','school-child')}${cBtn('Karne','family')}`));
+  for(const id of new Set(Object.values(C_JOBS).map(j=>j.place))){const p=B.places[id];if(!p)continue;cInteract(p.x+3,p.y,p.z,'💼 Mesai / Görev',()=>{const j=gameState.life.job;if(j.shift)cJobStep();else cJobs();},{radius:3});}
+  npcs.forEach((npc,index)=>{if(!npc.mesh)return;const it={radius:2.2,label:'💬 '+npc.name+' • Tanış / Sohbet et',action:()=>cTalk(String(index)),enabled:()=>npc.hp>0&&!npc.dead&&gameState.life.family.spouse!==String(index),stageC:true,cWired:true};Object.defineProperties(it,{x:{get:()=>npc.mesh.position.x},y:{get:()=>npc.mesh.position.y+1},z:{get:()=>npc.mesh.position.z}});interactables.push(it);});
+  cWireInteractions();updaters.push(cLifeTick);cInstallTests();
+  if(cLoad()){const play=document.getElementById('play-button');play.dataset.cResume='true';showToast('Kayıtlı hayat bulundu. Oyna ile devam edebilirsin.','blue');}
+  window.addEventListener('pagehide',cSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)cSave();});
+  GAME.resetters.push(()=>{cClose();C.familyMeshes.forEach(m=>disposeObject(m));C.familyMeshes=[];C.familyKey=null;if(gameState.life){gameState.life.job.shift=false;gameState.life.job.task=null;}});
+}
+
+// ===== [C] YAŞAM GÜNCELLEYİCİSİ VE KARE ANİMASYONLARI =====
+function cLifeTick(dt){
+  const l=gameState.life;if(!l.created||gameState.isDead)return;cAdvanceDays();l.hunger=Math.max(0,l.hunger-dt*.055);l.energy=Math.max(0,l.energy-dt*(l.toothache?.17:.008));
+  const inside=B.forSale.some(h=>Math.abs(osmanPos.x-h.x)<13&&Math.abs(osmanPos.z-h.z)<12)||Math.hypot(osmanPos.x+96,osmanPos.z+22)<10;
+  l.cold=!inside&&!l.coatWorn&&(GAME.rain||gameState.timeMinutes<360||gameState.timeMinutes>1200);if(l.cold)l.energy=Math.max(0,l.energy-dt*.14);
+  if(l.hunger<=0)damageOsman(dt*1.5,'Açlık nedeniyle hayatını kaybettin.','torso',true);gameState.stamina=Math.min(gameState.stamina,l.energy);
+  const j=l.job,d=C_JOBS[j.id];if(j.shift&&d&&j.task){
+    // Mesai yalnızca iş yerinde veya o anki görev noktasında ilerler.
+    if(cNearPlace(d.place,65)||cNearPlace(d.steps[j.task.step][0],65)||j.id==='taxi'&&gameState.inVehicle){j.minutes+=dt*2;const hours=Math.floor(j.minutes/60);if(hours>j.paidHours){const amount=Math.round((hours-j.paidHours)*d.hourly*(1+Math.floor(j.xp/5)*.15));gameState.money+=amount;j.paidHours=hours;showToast('Saatlik maaş +₺'+amount,'emerald');cSave();}}
+    if(j.id==='footballer'&&j.task.match&&!B.football.active&&B.football.remaining<=0){cNews('Futbol maçı sonucu: '+B.football.score.join('–'));cCompleteJob();}
+  }
+  if(gameState.wanted>=3&&!C.crimeNews){C.crimeNews=true;cNews('Banka soygunu ihbarı! Polis şehirde alarmda.');}if(!gameState.wanted)C.crimeNews=false;
+  if(gameState.inVehicle){l.carCleanliness=Math.max(0,l.carCleanliness-dt*.02);l.carCondition=Math.max(0,l.carCondition-dt*.004);}
+  cBodyShape();
+}
+function cFrame(dt,elapsed){
+  C.saveClock+=Math.min(elapsed,30);if(C.saveClock>=30){C.saveClock=0;cSave();}
+  if(C.flashTime>0){C.flashTime-=dt;C.flash.style.opacity=Math.max(0,C.flashTime/.15)*.85;}
+  C.scan+=dt;if(C.scan>.3){C.scan=0;cWireInteractions();cFamilyFrame(performance.now()/1000);for(const [key,g] of C.furniture)g.visible=Math.hypot(g.position.x-osmanPos.x,g.position.z-osmanPos.z)<45;}
+  if(C.preview){C.preview.body.rotation.y+=dt*.8;C.preview.renderer.render(C.preview.scene,C.preview.camera);}
+  if(C.photoMode)cCameraPose();
+  if(gameState.life.family.spouse!==null){const spouse=npcs[Number(gameState.life.family.spouse)];if(spouse)spouse.mesh.visible=false;}
+  cJobVisualFrame(dt);
+  if(C.fpLaptop)C.fpLaptop.visible=gameState.life.carryingLaptop&&gameState.cameraMode==='first'&&!C.photoMode&&!gameState.isDead;
+  const t=performance.now()/1000;C.tvClock=(C.tvClock||0)+dt;if(C.tvClock>.12){C.tvClock=0;for(const tv of C.tv){tv.mesh.visible=Math.hypot(tv.mesh.position.x-osmanPos.x,tv.mesh.position.z-osmanPos.z)<60;if(tv.mesh.visible||C.watching===tv)cTVFrame(tv,t);}}
+  if(C.watching){const b=getActiveMesh();b.position.set(osmanPos.x,osmanPos.y,osmanPos.z);b.visible=true;animateHumanBody(b,dt,false,t*1000,true,false);camera.position.set(osmanPos.x+2.2,osmanPos.y+2.1,osmanPos.z+3);camera.lookAt(C.watching.mesh.position);}
+  const a=C.animation;if(a&&!gameState.isDead&&!document.hidden){
+    a.t+=dt;const body=getActiveMesh(),u=body.userData,k=Math.sin(a.t*7);body.visible=true;if(fpHandsGroup)fpHandsGroup.visible=false;
+    body.position.set(osmanPos.x,osmanPos.y,osmanPos.z);u.rightArm.rotation.x=-1.6+k*.15;u.rightFore.rotation.x=-1.1;u.leftArm.rotation.x=-.6;
+    if(a.kind==='exercise'){
+      if(a.exercise==='weights'){body.position.y+=.25;body.rotation.z=Math.PI/2;u.leftArm.rotation.x=u.rightArm.rotation.x=-1.5+k*.7;}
+      if(a.exercise==='treadmill'){u.leftLeg.rotation.x=k*.65;u.rightLeg.rotation.x=-k*.65;u.leftArm.rotation.x=-k*.65;u.rightArm.rotation.x=k*.65;}
+      if(a.exercise==='pullup'){body.position.y+=.6+(k+1)*.35;u.leftArm.rotation.x=u.rightArm.rotation.x=Math.PI;u.leftFore.rotation.x=u.rightFore.rotation.x=k*.5;}
+      if(a.exercise==='bag'){u.leftArm.rotation.x=-1.6+k*.65;u.rightArm.rotation.x=-1.6-k*.65;}
+    }else if(a.kind==='cook'){a.spoon.rotation.y=a.t*4;a.spoon.position.x=Math.sin(a.t*4)*.15;const p=a.props.position.clone();p.y+=.2;if(Math.floor(a.t*8)!==a.fx){a.fx=Math.floor(a.t*8);emitParticles(p,a.t>7?0x64748b:0xffffff,2,.3);cSound('sizzle');}const status=document.getElementById('c-cook-status');if(status)status.textContent=`${a.t.toFixed(1)} sn • ${a.t<4?'Çiğ':a.t<=7?'Tam zamanı! Pişmiş':'Yanıyor!'}`;const meter=document.getElementById('c-cook-meter');if(meter)meter.value=a.t;
+    }else if(a.kind==='brush'){a.props.position.x=.12+k*.05;if(Math.floor(a.t*6)!==a.fx){a.fx=Math.floor(a.t*6);emitParticles(new THREE.Vector3(osmanPos.x,osmanPos.y+1.6,osmanPos.z+.2),0xffffff,2,.18);cSound('brush');}}
+    else if(a.kind==='eat'){a.food.scale.setScalar(Math.max(.01,1-a.t/a.duration));a.props.position.z=.25+Math.abs(k)*.12;}
+    else if(a.kind==='wedding'){if(Math.floor(a.t*5)!==a.fx){a.fx=Math.floor(a.t*5);emitParticles(new THREE.Vector3(osmanPos.x,osmanPos.y+3,osmanPos.z),[0xf472b6,0xfbbf24,0x38bdf8][a.fx%3],12,2);cSound('applause');}u.leftArm.rotation.x=u.rightArm.rotation.x=-2.2;}
+    else if(a.kind==='sleep'){body.rotation.z=Math.PI/2;body.position.y+=.6;}
+    else if(a.kind==='work'){u.rightArm.rotation.x=-1+k*.5;u.leftArm.rotation.x=-1-k*.4;}
+    if(C.panel==='cooking'||a.kind==='wedding'){camera.position.set(osmanPos.x+2.8,osmanPos.y+2.4,osmanPos.z+3.5);camera.lookAt(osmanPos.x,osmanPos.y+1,osmanPos.z);}
+    if(a.t>=a.duration){if(a.kind==='cook')cTakeMeal();else cFinishAnimation(true);}
+  }
+  const l=gameState.life;document.getElementById('c-hunger-value').textContent=Math.ceil(l.hunger)+'%';document.getElementById('c-hunger-bar').style.width=l.hunger+'%';C.hud.hidden=!l.created||gameState.phase!=='playing';if(!C.hud.hidden){const j=l.job;C.hud.textContent=`${l.profile.name} • Gün ${l.day+1}\nTokluk ${Math.ceil(l.hunger)}% ▰ • ${l.weight.toFixed(1)} kg • Güç ${l.strength.toFixed(0)}\nEnerji ${Math.round(l.energy)} • Taşıma ${cLoadWeight()}/${cCapacity()} kg${l.toothache?' • Diş ağrısı':''}${l.cold?' • Üşüyorsun':''}${j.shift?'\nMesai '+(j.minutes/60).toFixed(1)+' sa · '+C_JOBS[j.id].steps[j.task.step][1]:''}`;}
+}
+
+// ===== [C] HER YENİ SİSTEM İÇİN GELİŞTİRİCİ TEST TETİKLEYİCİLERİ =====
+function cInstallTests(){
+  GAME.give=(type,amount=1)=>{const n=Number(amount),l=gameState.life;if(!Number.isFinite(n)||Math.abs(n)>1e9)throw Error('Geçerli bir miktar gir.');if(['money','bank','hp','stamina','thirst'].includes(type))gameState[type]=cClamp(gameState[type]+n,0,['hp','stamina','thirst'].includes(type)?100:1e9);else if(['strength','weight','hunger','energy','education'].includes(type))l[type]=cClamp(l[type]+n,type==='weight'?40:0,type==='weight'?180:type==='education'?3:100);else if(type in l.inventory)l.inventory[type]=Math.max(0,l.inventory[type]+Math.trunc(n));else if(['coat','laptop'].includes(type))l[type]=n>0;else throw Error('Bilinmeyen kaynak: '+type);cBodyShape();cSave();return type in gameState?gameState[type]:l[type]??l.inventory[type];};
+  GAME.skipDays=cSkipDays;
+  GAME.testC={
+    help:()=>Object.keys(GAME.testC),state:()=>JSON.parse(JSON.stringify(gameState.life)),save:cSave,reload:cLoad,
+    character:()=>cOpenCreator(gameState.age||18),inventory:cInventory,food:cFoodShop,eat:(item='ekmek')=>cEat(item),
+    gym:(type='weights')=>{GAME.teleport('spor_salonu');updateBVisibility();cWireInteractions();return cExercise(type);},
+    cooking:(recipe='menemen')=>{cClose();Object.assign(osmanPos,{x:-92,y:0,z:-24.6});C.station={x:-92,y:1,z:-24.8};return cCook(recipe);},takeMeal:cTakeMeal,
+    brush:cBrush,water:cWater,coat:()=>{gameState.life.coat=true;cCoat();},
+    housing:cEstate,buyHome:(id='daire1')=>cBuyHome(id),home:()=>{const h=B.forSale.find(h=>gameState.life.homes.includes(h.id));if(!h)return false;GAME.teleport('daire');Object.assign(osmanPos,{x:h.x-4,y:h.y,z:h.z+3});updateBVisibility();cWireInteractions();cHomePanel();return h.id;},sleep:cSleep,furniture:(type='plant')=>cAddFurniture(type),
+    tv:()=>cWatch(C.mallTV),computer:cDesktop,laptop:()=>{gameState.life.laptop=true;return cCarry();},camera:cCamera,photo:cCapture,social:cSocial,post:cPost,
+    services:cServices,service:cService,taxi:cTaxi,taxiPick:cTaxiPick,taxiGo:cTaxiGo,news:(text='Test haberi ? 2028')=>cNews(text),job:(id='courier')=>cChooseJob(id),shift:cStartShift,jobStep:cJobStep,school:cStudy,
+    relationship:(id='0')=>cTalk(String(id)),gift:()=>cRelationAction('gift'),propose:()=>cRelationAction('propose'),marriage:(id='0')=>cMarry(String(id)),family:cFamily,baby:cBaby,childSchool:cChildSchool,divorce:(custody='player')=>cDivorce(custody),
+    finishAnimation:()=>{const a=C.animation;if(!a)return false;if(a.kind==='cook'){a.t=5;return cTakeMeal();}cFinishAnimation(true);return true;},
+    death:()=>{gameState.spawnShieldTimer=0;triggerOsmanDeath('AŞAMA C tek can testi.');return {dead:gameState.isDead,saved:readSetting(C_SAVE,null)};}
+  };
+}
+
+// ===== [C] MESLEK SAHNELERİ: MÜŞTERİ, HASTA, ŞÜPHELİ VE TAŞINAN PAKET =====
+function cJobVisualFrame(dt){
+  if(!C.jobVisual){
+    const group=new THREE.Group();group.userData.dynamic=true;scene.add(group);
+    const marker=cMesh('TorusGeometry',[.8,.08,6,24],0xfbbf24,group);marker.rotation.x=Math.PI/2;
+    const actor=createHumanCharacter({shirtColor:0x0d9488,skinColor:0xd9a577});actor.userData.dynamic=true;scene.add(actor);
+    const packageMesh=cMesh('BoxGeometry',[.45,.35,.4],0xb77939,scene);
+    C.jobVisual={group,marker,actor,packageMesh};
+    const it={radius:3,stageC:true,cWired:true,enabled:()=>!!gameState.life.job.shift&&!!gameState.life.job.task,action:cJobStep};
+    Object.defineProperties(it,{x:{get:()=>group.position.x},y:{get:()=>group.position.y+1},z:{get:()=>group.position.z},label:{get:()=>{const j=gameState.life.job;return j.task?'💼 '+C_JOBS[j.id].steps[j.task.step][1]:'Mesai';}}});interactables.push(it);
+  }
+  const v=C.jobVisual,j=gameState.life.job,d=C_JOBS[j.id],active=!!(j.shift&&j.task&&d&&!gameState.isDead);
+  v.group.visible=v.actor.visible=v.packageMesh.visible=active;if(!active)return;
+  const place=B.places[d.steps[j.task.step][0]],p={x:place.x+3,y:place.y,z:place.z};v.group.position.set(p.x,p.y+.08,p.z);v.marker.rotation.z+=dt;
+  v.actor.position.set(p.x+1.4,p.y,p.z);v.actor.rotation.set(0,Math.PI,0);v.actor.scale.setScalar(1);
+  const near=Math.hypot(p.x-osmanPos.x,p.z-osmanPos.z)<65;v.group.visible=near;v.actor.visible=near&&['taxi','doctor','police','teacher','seller'].includes(j.id);
+  if(j.id==='doctor'){v.actor.rotation.z=Math.PI/2;v.actor.position.y+=.65;v.actor.userData.leftArm.rotation.x=-.5;}
+  if(j.id==='police'&&j.task.step===2){v.actor.userData.leftArm.rotation.x=v.actor.userData.rightArm.rotation.x=-2.5;}
+  if(j.id==='teacher'){v.actor.scale.setScalar(.65);v.actor.userData.leftLeg.rotation.x=v.actor.userData.rightLeg.rotation.x=-1.3;}
+  if(j.id==='taxi'&&j.task.step===1&&gameState.inVehicle){const car=gameState.inVehicle;v.actor.position.copy(car.mesh.position);v.actor.position.y+=.4;v.actor.rotation.y=car.heading;v.actor.scale.setScalar(.75);v.actor.visible=true;}
+  v.packageMesh.visible=['courier','builder','farmer'].includes(j.id);const carrying=j.task.step>0;
+  if(carrying){const body=getActiveMesh();if(v.packageMesh.parent!==body)body.add(v.packageMesh);v.packageMesh.position.set(0,1,.4);if(gameState.cameraMode==='first'){camera.add(v.packageMesh);v.packageMesh.position.set(0,-.35,-.65);}body.userData.leftArm.rotation.x=body.userData.rightArm.rotation.x=-1.15;}
+  else {if(v.packageMesh.parent!==scene)scene.add(v.packageMesh);v.packageMesh.position.set(p.x+1,p.y+.3,p.z);v.packageMesh.visible=v.packageMesh.visible&&near;}
+}
 
 initializeStageA();
 
