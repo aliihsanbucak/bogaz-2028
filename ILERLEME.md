@@ -31,3 +31,8 @@ Aşamalar:
 
 ## Test yardımcıları (tarayıcı konsolu)
 `GAME.places()`, `GAME.teleport('stadyum')`, `GAME.testC.help()`, `GAME.testD.help()`, `GAME.give('money',5000)`, `GAME.skipDays(3)`
+
+## Yayın — 3 Aralık 2026
+- Herkese açık depo: https://github.com/aliihsanbucak/bogaz-2028 (main)
+- Oyun linki (GitHub Pages): https://aliihsanbucak.github.io/bogaz-2028/
+- Güncellemek için: commit → `git push` (Pages 1–2 dk içinde yenilenir)
