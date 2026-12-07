@@ -24,6 +24,13 @@ Aşamalar:
 - Osman'ın Dairesi duvarlarında deniz/su dokusu görünüyor — materyal önbelleği/birleştirmede yanlış eşleşme.
 - [x] E — Görsel cila: renkli cepheler + gece pencereleri, eşyalı daireler, gece ışığı/ton eşleme, sehpa pozları, yumuşak kan/kıvılcım sprite'ı, menteşe sekmesi, NPC çeşitliliği. Codex limit nedeniyle yarıda kaldı; daire varışı ve bağlama göre düğmeler Claude tarafından tamamlandı.
 
+## 3D modelleme — 7 Aralık 2026 (Blender pilotu: arabalar)
+- [x] Dört araba gövdesi (sedan, suv, sports, vip) Blender'da modellendi: `modeller/kaynak/arabalar_blender.py` (yeniden üretmek için Blender'da çalıştır; önizleme `onizleme_blender.py`).
+- Dışa aktarım: `modeller/araba_*.glb` (~35–40 KB, ~500 yüz) → base64 olarak `modeller/arabalar.js` (internetsiz/file:// da çalışsın diye). GLB değişirse arabalar.js yeniden üretilmeli.
+- Oyunda: `loadCarModels()` + `applyCarModel(car)`; model gelince kutu gövde kalkar, tekerlek/siren/duman/spoiler kodda kalır. Model yüklenemezse eski kutu gövde ile devam eder. Malzeme adları (Paint, Glass, Trim, Light, RearLight, Chrome) oyunun malzemelerine eşlenir; boya yükseltmesi ve patlama rengi çalışmaya devam eder.
+- Test: 22 aracın 21'ine uygulandı (bisiklet hariç), konsolda hata yok; dört tip ekran görüntüsüyle kontrol edildi.
+- Sıradaki aday: vapur, uçak, simge binalar; en son karakterler (iskelet gerekir).
+
 ## Açık kalanlar (sonraki promptlar için)
 - Yeni yumuşak kan sprite'ı ekran görüntüsünde doğrulanamadı (NPC kadraja girmedi); oyunda gözle kontrol et.
 - Gerçek telefonda FPS ölçülmedi; yalnız telefon boyutunda emülasyonla test edildi.

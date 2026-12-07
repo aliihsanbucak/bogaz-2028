@@ -6,6 +6,8 @@
   <title>Boğaz 2028</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="modeller/arabalar.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -1611,6 +1613,7 @@ function createCar(cfg) {
   if (cfg.brand === 'togg') {
     const led = new THREE.Mesh(new THREE.BoxGeometry(W * 0.85, 0.06, 0.08), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x93c5fd, emissiveIntensity: 0.8 }));
     led.position.set(0, ride + H * 0.25, L * 0.5);
+    led.userData.keepWithModel = true;
     group.add(led);
   }
 
@@ -1680,10 +1683,61 @@ function createCar(cfg) {
     isPolice: !!cfg.isPolice,
     isAmbulance: !!cfg.isAmbulance,
     hasDriver: cfg.hasDriver !== undefined ? cfg.hasDriver : !!(cfg.aiPatrol || cfg.isPolice),
-    targetPedestrian: null
+    targetPedestrian: null,
+    // Blender modeli gelince kutu gövdenin yerini alır (applyCarModel)
+    partMats: { Paint: bodyMat, Glass: glassMat, Trim: darkMat, Light: lightMat, RearLight: rearLightMat, Chrome: chromeMat },
+    primParts: group.children.filter(o => !wheels.includes(o) && o !== spoiler && o !== sirenLight && o !== smokeMesh && !o.userData.keepWithModel)
   };
   vehicles.push(carObj);
   return carObj;
+}
+
+// ===== Blender araba modelleri (modeller/arabalar.js, kaynak: modeller/kaynak/arabalar_blender.py) =====
+// Yüklenemezse oyun kutu gövdeli eski arabalarla devam eder.
+const CAR_MODELS = {};
+function loadCarModels() {
+  if (!window.ARABA_GLB || !THREE.GLTFLoader) { console.warn('Araba modelleri yok; kutu gövde kullanılıyor'); return; }
+  const loader = new THREE.GLTFLoader();
+  for (const [kind, b64] of Object.entries(window.ARABA_GLB)) {
+    try {
+      const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+      loader.parse(bin, '', gltf => {
+        gltf.scene.updateMatrixWorld(true);
+        const parts = [];
+        gltf.scene.traverse(o => { if (o.isMesh) parts.push({ geometry: o.geometry, matrix: o.matrixWorld.clone(), mat: o.material.name }); });
+        CAR_MODELS[kind] = parts;
+      }, e => console.warn('Araba modeli yüklenemedi:', kind, e));
+    } catch (e) { console.warn('Araba modeli çözülemedi:', kind, e); }
+  }
+}
+function applyCarModel(car) {
+  const parts = CAR_MODELS[car.bodyType];
+  if (!parts || car.modelApplied || car.bicycle) return;
+  const root = car.mesh;
+  const mats = { ...car.partMats, Paint: car.chassis.material }; // boya yükseltmesi yapıldıysa onu koru
+  const meshFor = p => {
+    const m = new THREE.Mesh(p.geometry, mats[p.mat] || mats.Trim);
+    m.applyMatrix4(p.matrix); m.castShadow = p.mat !== 'Glass'; m.receiveShadow = true;
+    return m;
+  };
+  const paint = parts.find(p => p.mat === 'Paint');
+  if (!paint) return;
+  const chassis = meshFor(paint);
+  let cabin = null;
+  for (const p of parts) {
+    if (p === paint) continue;
+    const m = meshFor(p);
+    chassis.add(m);
+    if (p.mat === 'Glass') cabin = m;
+  }
+  car.primParts.forEach(o => root.remove(o));
+  root.add(chassis);
+  car.chassis = chassis;
+  if (cabin) car.cabin = cabin;
+  car.dChassisY = chassis.position.y;
+  if (car.bodyType === 'sports') car.spoiler.scale.setScalar(0.0001); // modelde kanat var
+  if (car.lod) { root.remove(car.lod); car.lod = null; } // LOD yeni gövdeden yeniden kurulsun
+  car.modelApplied = true;
 }
 
 function spawnExplosionBurst(x, y, z) {
@@ -5058,6 +5112,7 @@ function initGameWorld() {
       CHARACTERS.osman.mesh = osmanMesh;
       buildZehraCharacter();
       buildVehicles();
+      loadCarModels();
       spawnAllNPCs();
       // Zehra evi (Esenyurt)
       try {
@@ -6957,6 +7012,7 @@ function buildVehicleLOD(car) {
   car.detailChildren=root.children.slice();car.spoilerEnabled=car.spoiler.visible;car.lod=lod;root.add(lod);lod.visible=false;
 }
 function updateVehicleLOD(car,p) {
+  if(!car.modelApplied&&!car.bicycle&&CAR_MODELS[car.bodyType])applyCarModel(car);
   if(car.bicycle){car.mesh.visible=car===gameState.inVehicle||dDistance(car.mesh.position,p)<90;return;}
   const distance=Math.hypot(car.mesh.position.x-p.x,car.mesh.position.z-p.z);
   car.mesh.visible=car===gameState.inVehicle||distance<(GAME.quality==='low'?90:140);
