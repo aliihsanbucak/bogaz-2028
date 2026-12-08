@@ -12,6 +12,8 @@
 <script src="modeller/tasitlar.js"></script>
 <script src="modeller/binalar.js"></script>
 <script src="modeller/agaclar.js"></script>
+<!-- ===== [H] Eklem pivotlu insan paketi; hata durumunda geometrik yedek ===== -->
+<script src="modeller/insan.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -242,7 +244,7 @@
       <span>👁️</span> <span class="hidden sm:inline">Kamera</span> <span class="text-[10px] text-sky-300" id="key-badge-cam">[V]</span>
     </button>
     <button onclick="switchActiveCharacter()" class="glass hover:bg-fuchsia-600/50 border-fuchsia-400/40 active:scale-95 transition px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg cursor-pointer" title="Karakter Değiştir">
-      <span>🔄</span> <span id="btn-char-name">Zehra</span> <span class="text-[10px] text-fuchsia-300" id="key-badge-char">[C]</span>
+      <span>🔄</span> <span id="btn-char-name">Defne</span> <span class="text-[10px] text-fuchsia-300" id="key-badge-char">[C]</span>
     </button>
     <button onclick="cycleWeapon()" class="glass hover:bg-slate-800 active:scale-95 transition px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg cursor-pointer">
       <span>🔫</span> <span class="hidden sm:inline">Silah</span> <span class="text-[10px] text-sky-300">[1]</span>
@@ -654,7 +656,7 @@ const DEFAULT_KEYBINDS = {
   block:    { label: 'Savun / Blok', code: 'KeyQ' },
   weapon:   { label: 'Silah Değiştir', code: 'Digit1' },
   horn:     { label: 'Araç Kornası', code: 'KeyH' },
-  character:{ label: 'Karakter Değiştir (Osman / Zehra)', code: 'KeyC' }
+  character:{ label: 'Karakter Değiştir (Osman / Defne)', code: 'KeyC' }
 };
 
 let keybinds = JSON.parse(JSON.stringify(DEFAULT_KEYBINDS));
@@ -780,14 +782,14 @@ const osmanPos = { x: -78, y: 0, z: -18 };
 const osmanVel = {x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}};
 let isGrounded = true;
 
-// ==================== ÇİFT KARAKTER SİSTEMİ (OSMAN / ZEHRA) ====================
+// ==================== ÇİFT KARAKTER SİSTEMİ (OSMAN / DEFNE) ====================
 gameState.activeChar = 'osman';
-gameState.zehraOutfitId = 'zehra_travel';
+gameState.defneOutfitId = 'defne_travel';
 
 const OUTFIT_PRESETS_EXTRA = {
-  zehra_travel: { id: 'zehra_travel', name: 'Gezgin Ceket', shirt: 0xc026d3, pants: 0x1e1b4b, sleeve: 0xc026d3, price: 0 },
-  zehra_night: { id: 'zehra_night', name: 'Gece Moru', shirt: 0x7c3aed, pants: 0x0f172a, sleeve: 0x7c3aed, price: 900 },
-  zehra_city: { id: 'zehra_city', name: 'Şehir Şıklığı', shirt: 0xf472b6, pants: 0x334155, sleeve: 0xf472b6, price: 1100 }
+  defne_travel: { id: 'defne_travel', name: 'Kurye Ceketi', shirt: 0xc026d3, pants: 0x1e1b4b, sleeve: 0xc026d3, price: 0 },
+  defne_night: { id: 'defne_night', name: 'Gece Moru', shirt: 0x7c3aed, pants: 0x0f172a, sleeve: 0x7c3aed, price: 900 },
+  defne_city: { id: 'defne_city', name: 'Şehir Şıklığı', shirt: 0xf472b6, pants: 0x334155, sleeve: 0xf472b6, price: 1100 }
 };
 Object.assign(OUTFIT_PRESETS, OUTFIT_PRESETS_EXTRA);
 
@@ -815,10 +817,10 @@ const CHARACTERS = {
     skinFixed: false,
     taskLog: []
   },
-  zehra: {
-    id: 'zehra',
-    name: 'Zehra',
-    homeName: "Pendik • Zehra'nın Evi",
+  defne: {
+    id: 'defne',
+    name: 'Defne',
+    homeName: "Pendik • Defne'nin Evi",
     homePos: { x: 18, y: 0, z: 248 },
     pos: { x: 18, y: 0, z: 248 },
     velY: 0,
@@ -826,7 +828,7 @@ const CHARACTERS = {
     stamina: 100,
     yaw: Math.PI / 2,
     pitch: -0.04,
-    outfitId: 'zehra_travel',
+    outfitId: 'defne_travel',
     hairStyle: 'long',
     hairColor: '#3b1f0b',
     beardStyle: 'none',
@@ -840,13 +842,13 @@ const CHARACTERS = {
   }
 };
 
-let zehraMesh = null;
+let defneMesh = null;
 
 function getActiveChar() {
   return CHARACTERS[gameState.activeChar] || CHARACTERS.osman;
 }
 function getInactiveChar() {
-  return CHARACTERS[gameState.activeChar === 'osman' ? 'zehra' : 'osman'];
+  return CHARACTERS[gameState.activeChar === 'osman' ? 'defne' : 'osman'];
 }
 function getActiveMesh() {
   const c = getActiveChar();
@@ -893,10 +895,10 @@ function loadCharIntoPlayer(c) {
   if (vehHud) vehHud.classList.add('hidden');
 }
 
-function styleZehraHair(mesh) {
+function styleDefneHair(mesh) {
   if (!mesh || !mesh.userData || !mesh.userData.headGroup) return;
   const hg = mesh.userData.headGroup;
-  const hairCol = parseInt((CHARACTERS.zehra.hairColor || '#3b1f0b').replace('#', ''), 16);
+  const hairCol = parseInt((CHARACTERS.defne.hairColor || '#3b1f0b').replace('#', ''), 16);
   const hairMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.82 });
   // Uzun saç katmanları
   const longHair = [
@@ -911,24 +913,24 @@ function styleZehraHair(mesh) {
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     m.userData.hair = true;
-    m.userData.zehraExtra = true;
+    m.userData.defneExtra = true;
     hg.add(m);
   });
 }
 
-function buildZehraCharacter() {
-  const preset = OUTFIT_PRESETS.zehra_travel;
-  zehraMesh = createHumanCharacter({
+function buildDefneCharacter() {
+  const preset = OUTFIT_PRESETS.defne_travel;
+  defneMesh = createHumanCharacter({
     shirtColor: preset.shirt,
     pantsColor: preset.pants,
-    skinColor: CHARACTERS.zehra.skinColor,
-    hairColor: parseInt(CHARACTERS.zehra.hairColor.replace('#', ''), 16)
+    skinColor: CHARACTERS.defne.skinColor,
+    hairColor: parseInt(CHARACTERS.defne.hairColor.replace('#', ''), 16)
   });
-  styleZehraHair(zehraMesh);
-  zehraMesh.position.set(CHARACTERS.zehra.pos.x, CHARACTERS.zehra.pos.y, CHARACTERS.zehra.pos.z);
-  zehraMesh.rotation.y = CHARACTERS.zehra.yaw;
-  scene.add(zehraMesh);
-  CHARACTERS.zehra.mesh = zehraMesh;
+  styleDefneHair(defneMesh);
+  defneMesh.position.set(CHARACTERS.defne.pos.x, CHARACTERS.defne.pos.y, CHARACTERS.defne.pos.z);
+  defneMesh.rotation.y = CHARACTERS.defne.yaw;
+  scene.add(defneMesh);
+  CHARACTERS.defne.mesh = defneMesh;
   CHARACTERS.osman.mesh = osmanMesh;
 }
 
@@ -966,7 +968,7 @@ function switchActiveCharacter() {
 
   syncActiveFromOsmanPos();
   const prev = getActiveChar();
-  const nextId = gameState.activeChar === 'osman' ? 'zehra' : 'osman';
+  const nextId = gameState.activeChar === 'osman' ? 'defne' : 'osman';
   const next = CHARACTERS[nextId];
 
   // Önceki karakter AI görevine başlasın
@@ -987,7 +989,7 @@ function switchActiveCharacter() {
   applyActiveOutfitVisual();
 
   const btn = document.getElementById('btn-char-name');
-  if (btn) btn.textContent = nextId === 'osman' ? 'Zehra' : 'Osman';
+  if (btn) btn.textContent = nextId === 'osman' ? 'Defne' : 'Osman';
   const label = document.getElementById('hud-char-label');
   if (label) label.textContent = `SAĞLIK (${next.name.toUpperCase()})`;
 
@@ -1013,11 +1015,11 @@ function applyActiveOutfitVisual() {
   }
 }
 
-const ZEHRA_AI_SPOTS = [
+const DEFNE_AI_SPOTS = [
   { x: 0, z: 223, name: 'Pendik merkezi' },
   { x: 32, z: 200, name: 'Liman Restoranı' },
   { x: -28, z: 190, name: 'Pendik parkı' },
-  { x: 18, z: 248, name: "Zehra'nın evi" },
+  { x: 18, z: 248, name: "Defne'nin evi" },
   { x: 0, z: 255, name: 'Kültür Merkezi' },
   { x: 40, z: 210, name: 'Doğu cadde' },
   { x: -35, z: 270, name: 'Park Villası' }
@@ -1042,7 +1044,7 @@ const AI_TASK_TEXTS = {
     'köprüde yürüyor',
     'dairede dinleniyor'
   ],
-  zehra: [
+  defne: [
     'Pendik’ta dolaşıyor',
     'kültür merkezine bakıyor',
     'limanda çay içiyor',
@@ -1059,7 +1061,7 @@ function updateInactiveCharacterAI(dt) {
 
   inactive.aiTimer -= dt;
   if (inactive.aiTimer <= 0 || !inactive.aiTarget) {
-    const spots = inactive.id === 'zehra' ? ZEHRA_AI_SPOTS : OSMAN_AI_SPOTS;
+    const spots = inactive.id === 'defne' ? DEFNE_AI_SPOTS : OSMAN_AI_SPOTS;
     const spot = spots[(Math.random() * spots.length) | 0];
     inactive.aiTarget = { x: spot.x + (Math.random() - 0.5) * 6, z: spot.z + (Math.random() - 0.5) * 6 };
     const tasks = AI_TASK_TEXTS[inactive.id] || AI_TASK_TEXTS.osman;
@@ -1356,6 +1358,7 @@ function createHumanCharacter(cfg = {}) {
     blinkTimer: 1.5 + Math.random() * 2.5
   };
   mergeHumanParts(group); tagHitRegions(group);
+  if (GAME.H) hQueueHuman(group,cfg);
   return group;
 }
 
@@ -3810,15 +3813,17 @@ function applyOutfitPreset(id) {
   const mesh = (typeof getActiveMesh === 'function') ? getActiveMesh() : osmanMesh;
   if (mesh) {
     mesh.traverse(ch => {
-      if (ch.isMesh && ch.userData && ch.userData.cloth === 'shirt' && ch.material) ch.material.color.setHex(p.shirt);
-      else if (ch.isMesh && ch.userData && ch.userData.cloth === 'pants' && ch.material) ch.material.color.setHex(p.pants);
+      // ===== [H] K1 çok malzemeli meshlerde teni boyamadan kıyafet değiştir =====
+      if(!ch.isMesh||!ch.material)return;
+      for(const mat of [].concat(ch.material)){
+        const slot=ch.userData.hMaterials?mat.name:ch.userData.cloth;
+        if(mat.color&&(slot==='Shirt'||slot==='shirt'))mat.color.setHex(p.shirt);
+        if(mat.color&&(slot==='Pants'||slot==='pants'))mat.color.setHex(p.pants);
+      }
     });
   }
   if (fpRightArm && fpLeftArm) {
-    try {
-      fpRightArm.children[0].material.color.setHex(p.sleeve);
-      fpLeftArm.children[0].material.color.setHex(p.sleeve);
-    } catch (error) { console.error('[Boğaz 2028]', error); }
+    for(const arm of [fpLeftArm,fpRightArm])arm.traverse(o=>{if(!o.isMesh||!o.material)return;for(const mat of [].concat(o.material))if(mat.color&&(o.userData.hMaterials?mat.name==='Shirt':o.geometry.type==='BoxGeometry'))mat.color.setHex(p.sleeve);});
   }
   if (typeof getActiveChar === 'function') getActiveChar().outfitId = id;
   showToast(`👕 Kıyafet güncellendi: ${p.name}!`, "emerald");
@@ -4592,7 +4597,7 @@ function updateHUD() {
     else if (osmanPos.x > 94 && osmanPos.x < 114 && osmanPos.z > 17 && osmanPos.z < 35) loc = "Kartal • Kordon Banka";
   } else {
     if (osmanPos.x > -104 && osmanPos.x < -88 && osmanPos.z > -30 && osmanPos.z < -14) loc = "Üsküdar • Osman'ın Dairesi";
-    if (osmanPos.x > 10 && osmanPos.x < 26 && osmanPos.z > 240 && osmanPos.z < 256) loc = "Pendik • Zehra'nın Evi";
+    if (osmanPos.x > 10 && osmanPos.x < 26 && osmanPos.z > 240 && osmanPos.z < 256) loc = "Pendik • Defne'nin Evi";
     else if (osmanPos.x > -66 && osmanPos.x < -42 && osmanPos.z > 18 && osmanPos.z < 38) loc = "Üsküdar • Devlet Hastanesi";
     else if (osmanPos.z < -78) loc = "Üsküdar • Cezaevi Kompleksi";
   }
@@ -4860,7 +4865,7 @@ function simulateWorld(dt, now) {
       }
       // Pasif karakter mesh'i oyuncu konumuna yapışmasın
       if (osmanMesh && _body !== osmanMesh) osmanMesh.visible = true;
-      if (typeof zehraMesh !== 'undefined' && zehraMesh && _body !== zehraMesh) zehraMesh.visible = true;
+      if (typeof defneMesh !== 'undefined' && defneMesh && _body !== defneMesh) defneMesh.visible = true;
     }
 
     if (fpRightArm && fpLeftArm) {
@@ -5178,19 +5183,19 @@ function initGameWorld() {
       buildSurprisesAndPets();
       buildOsmanCharacter();
       CHARACTERS.osman.mesh = osmanMesh;
-      buildZehraCharacter();
+      buildDefneCharacter();
       buildVehicles();
       loadCarModels();
       spawnAllNPCs();
-      // Zehra evi (Pendik)
+      // Defne evi (Pendik)
       try {
         fStructure(18,248,15,13,()=>{buildEnterableBuilding({
           x: 18, z: 248, w: 14, d: 12, h: 4.8,
           wallColor: 0xf5d0fe, roofColor: 0x86198f,
-          signText: "ZEHRA'NIN EVİ • GEZGİN KONAK"
+          signText: "DEFNE’NİN EVİ • KURYE KONAK"
         });
         furnishHomeInterior(18, 248, 14, 12, 'villa');});
-        const home=fMappedPoint(18,248);Object.assign(CHARACTERS.zehra.homePos,home);Object.assign(CHARACTERS.zehra.pos,home);
+        const home=fMappedPoint(18,248);Object.assign(CHARACTERS.defne.homePos,home);Object.assign(CHARACTERS.defne.pos,home);
       } catch (e) { console.error(e); }
     } catch (error) { console.error('[Boğaz 2028]', error);
       renderer = null;
@@ -6608,6 +6613,7 @@ function setTouchKey(k,v) { Input.press(k,v,'touch'); }
 function isActionDown(action) { return !!Input.actions[action]; }
 function dispatchAction(action, down) {
   // ===== [C] MODAL VE ANİMASYON GİRDİ ÖNCELİĞİ =====
+  if (GAME.H?.ready && hHandleAction(action,down)) return;
   if (cHandleAction(action, down)) return;
   if(dHandleAction(action,down))return;
   // ===== [B] BASILI TUTULAN ŞUT VE BAĞLAMSAL PARKUR =====
@@ -6753,7 +6759,7 @@ function installWaterPoints() {
       openModal('context-modal');
     };
   }
-  const locations=[[-96,-22,'Osman’ın ev musluğu'],[18,248,'Zehra’nın ev musluğu'],[-64,12,'Park çeşmesi'],[64,12,'Kartal çeşmesi'],[1700,-65,'Trabzon çeşmesi'],[-70,-36,'Mahalle marketi']];
+  const locations=[[-96,-22,'Osman’ın ev musluğu'],[18,248,'Defne’nin ev musluğu'],[-64,12,'Park çeşmesi'],[64,12,'Kartal çeşmesi'],[1700,-65,'Trabzon çeşmesi'],[-70,-36,'Mahalle marketi']];
   for(const [x,z,name] of locations) {
     const paid=name.includes('market');
     const g=new THREE.Group();g.position.set(x,0,z);
@@ -6833,6 +6839,7 @@ function stepSimulation(now) {
   // ===== [F] ŞARJ, HUD VE UFUK HER KAREDE =====
   if (GAME.F?.ready) fFrame(realDt);
   if (GAME.G?.ready) gFrame(realDt);
+  if (GAME.H?.ready) hFrame(realDt);
   if(renderer&&scene) { if(GAME.ready) enforceBBudget(); renderer.render(scene,camera); } else renderFallback2D();
   GAME.frames++;GAME.fpsTime+=elapsed;
   if(GAME.fpsTime>=.5){
@@ -7048,7 +7055,7 @@ function mergeParts(parts) {
 function batchStaticWorld() {
   scene.updateMatrixWorld(true);
   const protectedObjects=new Set(),protect=o=>{if(o)o.traverse(n=>protectedObjects.add(n));};
-  [camera,waterMesh,osmanMesh,zehraMesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...elevators.map(e=>e.mesh),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh),...tvScreens.map(t=>t.mesh),...SPINNERS,...(GAME.protectExtension?.()||[])].forEach(protect);
+  [camera,waterMesh,osmanMesh,defneMesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...elevators.map(e=>e.mesh),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh),...tvScreens.map(t=>t.mesh),...SPINNERS,...(GAME.protectExtension?.()||[])].forEach(protect);
   trafficLights.forEach(t=>[t.redBulb,t.yellowBulb,t.greenBulb].forEach(protect));
   scene.traverse(o=>{if(o.userData.dynamic||o.userData.headGroup||o.isInstancedMesh)protect(o);});
   const batches=new Map(),removed=[],oldGeometry=new Set(),oldMaterial=new Set();
@@ -7189,7 +7196,7 @@ function finishStageAWorld() {
   if(GAME.ready)return;
   installWaterPoints();buildEffectPools();
   // ===== [B] DÜNYAYI A BİRLEŞTİRMESİNDEN ÖNCE KUR =====
-  buildStageB();buildStageC();buildStageD();buildStageE();buildStageF();buildStageG();
+  buildStageB();buildStageC();buildStageD();buildStageE();buildStageF();buildStageG();buildStageH();
   GAME.humans=[];scene.traverse(o=>{if(o.userData.headGroup)GAME.humans.push(o);});
   gSanitizeProps();batchStaticWorld();GAME.refreshWetMaterials?.();
   GAME.cullPoint=new THREE.Vector3();
@@ -7715,7 +7722,7 @@ function handleBAction(action,down){
     if(down){if(!B.football.active)startBMatch();B.football.charge=B.clock;}return true;
   }
   if(action==='jump'&&down){B.motion.jumpRequested=true;return true;}
-  if(down&&(action==='block'||action==='character')&&Input.actions.sprint&&B.motion.speed>3&&isGrounded){
+  if(down&&action==='block'&&Input.actions.sprint&&B.motion.speed>3&&isGrounded){
     Object.assign(B.motion,{mode:'slide',t:0,dx:-Math.sin(gameState.yaw),dz:-Math.cos(gameState.yaw)});gameState.isBlocking=false;return true;
   }
   return false;
@@ -7730,7 +7737,7 @@ function stepBPlayer(dt){
     if(m.jumpRequested){m.jumpRequested=false;m.mode='walljump';m.t=0;m.dx=(c.x-c.tx);m.dz=(c.z-c.tz);const len=Math.hypot(m.dx,m.dz)||1;m.dx/=len;m.dz/=len;osmanVel.y=7;}
     else if(Input.actions.backward){m.mode='walk';p.z+=.8;}
     else{
-      p.y=Math.min(c.top,p.y+2.8*dt*(1+(gameState.life?.strength||0)/200));osmanVel.y=0;
+      p.y=Math.min(c.top,p.y+2.8*dt*(gameState.activeChar==='defne'?1.3:1)*(1+(gameState.life?.strength||0)/200));osmanVel.y=0;
       if(p.y>=c.top-.6){m.mode='mantle';m.t=0;m.from={...p};m.to={x:c.tx,y:c.top,z:c.tz};}return true;
     }
   }
@@ -7742,7 +7749,7 @@ function stepBPlayer(dt){
   let mx=(Input.actions.forward?fx:0)-(Input.actions.backward?fx:0)+(Input.actions.right?Math.cos(gameState.yaw):0)-(Input.actions.left?Math.cos(gameState.yaw):0);
   let mz=(Input.actions.forward?fz:0)-(Input.actions.backward?fz:0)+(Input.actions.right?-Math.sin(gameState.yaw):0)-(Input.actions.left?-Math.sin(gameState.yaw):0);
   const len=Math.hypot(mx,mz);if(len){mx/=len;mz/=len;m.dx=mx;m.dz=mz;}
-  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor()*gRunFactor():1)*(GAME.D?.bag?.65:1);
+  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor()*gRunFactor():1)*(GAME.D?.bag?.65:1)*(gameState.activeChar==='defne'?1.12:1);
   m.speed+=(target-m.speed)*(1-Math.exp(-dt*10));
   if(m.jumpRequested){
     m.jumpRequested=false;const c=bFacingClimb();
@@ -7756,7 +7763,7 @@ function stepBPlayer(dt){
     if(!isGrounded&&wall&&m.mode!=='walljump'){m.mode='walljump';m.t=0;m.dx=-fx;m.dz=-fz;osmanVel.y=6.5;}
     else if(isGrounded&&isOnWalkableLand(p.x,p.z)){m.windup=.12;m.apex=p.y;}
   }
-  if(m.windup>0){m.windup-=dt;if(m.windup<=0){osmanVel.y=7.2;isGrounded=false;}m.speed*=.8;}
+  if(m.windup>0){m.windup-=dt;if(m.windup<=0){osmanVel.y=gameState.activeChar==='defne'?8.5:7.2;isGrounded=false;}m.speed*=.8;}
   let vx=(len?mx:m.dx||0)*m.speed,vz=(len?mz:m.dz||0)*m.speed;
   if(m.mode==='slide'){m.t+=dt;vx=m.dx*9*(1-m.t*.45);vz=m.dz*9*(1-m.t*.45);if(m.t>.8){const blocked=colliders.some(c=>p.x>c.minX-.4&&p.x<c.maxX+.4&&p.z>c.minZ-.4&&p.z<c.maxZ+.4&&c.minY>p.y+.8&&c.minY<p.y+1.8);if(!blocked)m.mode='walk';}}
   if(m.mode==='walljump'){m.t+=dt;vx=m.dx*7;vz=m.dz*7;if(m.t>.35)m.mode='walk';}
@@ -7839,7 +7846,7 @@ function buildStageB(){
   makeDoor({x:98,z:-25,w:4.4,name:'Kordon Plaza'});
   B.hud=document.createElement('div');B.hud.id='stage-b-hud';B.hud.style.cssText='position:fixed;left:50%;top:105px;transform:translateX(-50%);background:#0f172ae8;border:1px solid #38bdf8;border-radius:12px;padding:8px 14px;color:#f8fafc;font:600 12px sans-serif;white-space:pre-line;text-align:center;pointer-events:none;z-index:20;max-width:80vw;display:none';document.body.appendChild(B.hud);
   gameState.inventory=B.inventory;GAME.interactables=interactables;GAME.forSale=B.forSale;GAME.makeDoor=makeDoor;
-  GAME.places=()=>Object.values(B.places).map(p=>({ad:p.id,mekan:p.name}));
+  GAME.places=()=>Object.values(B.places).filter(p=>!p.internal).map(p=>({ad:p.id,mekan:p.name}));
   GAME.teleport=function(ad){
     const norm=s=>String(s).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
     const aliases={evlendirmedairesi:'evlendirme',polismerkezi:'polis',teskilat:'polis',telefonmerkezi:'telefon',belediyebinasi:'belediye',bogazkoprusu:'bogaz_koprusu',ortakoyokumaparki:'okuma_parki',kutuphane:'sehir_kutuphanesi',galatakulesi:'galata',taksimmeydani:'taksim',apartman:'apartman1',park:'park_parkuru',liman:'liman_parkuru'};
@@ -7879,7 +7886,7 @@ function enforceBBudget(){
     if(o.geometry){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();position.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);}else o.getWorldPosition(position);
     let priority=position.distanceTo(camera.position);
     if(o.userData.staticBatch||o===waterMesh)priority-=10000;
-    for(let parent=o;parent;parent=parent.parent)if(parent===active||parent===camera){priority-=20000;break;}
+    for(let parent=o;parent;parent=parent.parent)if(parent===active||parent===camera||parent.userData.hInteraction){priority-=20000;break;}
     candidates.push({o,cost,priority});
   });
   candidates.sort((a,b)=>a.priority-b.priority);let used=0;
@@ -7906,7 +7913,7 @@ function cSave(){
   const l=gameState.life;if(!l?.created||C.dead||gameState.isDead)return false;
   l.core={money:gameState.money,bank:gameState.bank,hp:gameState.hp,stamina:gameState.stamina,thirst:gameState.thirst,livedMinutes:gameState.livedMinutes,timeMinutes:gameState.timeMinutes,position:{...osmanPos},yaw:gameState.yaw,activeChar:gameState.activeChar,weapons:gameState.weapons.filter(w=>w.owned).map(w=>w.id),ammo:gameState.ammoCount,rockets:gameState.rocketCount,grenades:gameState.grenadeCount,openedCrates:[...gameState.openedCrates]};
   // ===== [F] SÜRÜM 2: PUAN, ŞARJ VE GÖREV ANLIK GÖRÜNTÜSÜ =====
-  l.version=2;l.stageF=fSnapshot();
+  l.version=2;l.stageH=hSnapshot();l.stageF=fSnapshot();
   if(GAME.D?.ready)l.stageD=dSnapshot();
   try{localStorage.setItem(C_SAVE,JSON.stringify(l));C.saveError=null;return true;}catch(e){C.saveError=String(e);if(!C.warnedSave){showToast('Kayıt alanı kullanılamıyor. Fotoğrafları azaltmayı dene.','amber');C.warnedSave=true;}return false;}
 }
@@ -7918,11 +7925,11 @@ function cLoad(){
     B.inventory=l.inventory;gameState.inventory=l.inventory;const s=l.core;
     for(const k of ['money','bank','hp','stamina','thirst','livedMinutes','timeMinutes','yaw'])if(Number.isFinite(s[k]))gameState[k]=s[k];
     if(s.position&&['x','y','z'].every(k=>Number.isFinite(s.position[k])))Object.assign(osmanPos,s.position);
-    gameState.activeChar=CHARACTERS[s.activeChar]?s.activeChar:'osman';gameState.weapons.forEach(w=>w.owned=(s.weapons||['fist']).includes(w.id));gameState.currentWeaponIdx=0;
+    gameState.activeChar=CHARACTERS[s.activeChar==='zehra'?'defne':s.activeChar]?(s.activeChar==='zehra'?'defne':s.activeChar):'osman';gameState.weapons.forEach(w=>w.owned=(s.weapons||['fist']).includes(w.id));gameState.currentWeaponIdx=0;
     gameState.ammoCount=s.ammo||0;gameState.rocketCount=s.rockets||0;gameState.grenadeCount=s.grenades||0;gameState.openedCrates=new Set(s.openedCrates||[]);gameState.occupation=C_JOBS[l.job.id]?.name||'Serbest çalışan';
     // ===== [F] GEÇERLİ MESAİ ADIMI KAYITTAN DEVAM EDER =====
     if(!C_JOBS[l.job.id]||!l.job.task||!C_JOBS[l.job.id].steps[l.job.task.step]){l.job.shift=false;l.job.task=null;}
-    C.dead=false;if(GAME.D?.ready)dRestore(l.stageD);cApplyProfile();cSyncHomes();syncActiveFromOsmanPos();if(GAME.F?.ready)fRestore(l.stageF);return true;
+    C.dead=false;if(GAME.D?.ready)dRestore(l.stageD);cApplyProfile();cSyncHomes();syncActiveFromOsmanPos();if(GAME.F?.ready)fRestore(l.stageF);if(GAME.H?.ready)hRestore(l.stageH);return true;
   }catch(e){console.warn('[C] Geçersiz yaşam kaydı; yeni hayat kullanılacak.',e);gameState.life=cDefaults();return false;}
 }
 function cNews(text){const l=gameState.life;l.news.unshift(text);l.news=l.news.slice(0,20);cSave();}
@@ -7977,15 +7984,15 @@ function cOpenCreator(age){
   form.oninput=update;form.onsubmit=e=>{e.preventDefault();if(!form.reportValidity())return;update();gameState.life.created=true;C.dead=false;cApplyProfile();cClose(false);beginLife(age);cSave();};update();
 }
 function cCreateBody(){
-  const l=gameState.life,p=l.profile;const body=createHumanCharacter({shirtColor:parseInt(p.clothes.slice(1),16),pantsColor:parseInt((p.pants||'#0f172a').slice(1),16),skinColor:parseInt(p.skin.slice(1),16),hairColor:parseInt(p.hairColor.slice(1),16),eyeColor:parseInt(p.eyes.slice(1),16)});
-  if(p.beard&&p.beard!=='none'){const beard=cMesh('SphereGeometry',[1,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2],parseInt(p.hairColor.slice(1),16),body.userData.headGroup,0,-.13,.045);beard.scale.set(.175,p.beard==='full'?.15:.1,.17);beard.userData.barberExtra=true;}
+  const l=gameState.life,p=l.profile;const body=createHumanCharacter({gender:p.gender,hDefne:gameState.activeChar==='defne',shirtColor:parseInt(p.clothes.slice(1),16),pantsColor:parseInt((p.pants||'#0f172a').slice(1),16),skinColor:parseInt(p.skin.slice(1),16),hairColor:parseInt(p.hairColor.slice(1),16),eyeColor:parseInt(p.eyes.slice(1),16)});
+  if(p.beard&&p.beard!=='none'){const k=body.userData.hK1?.6:1;const beard=cMesh('SphereGeometry',[1,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2],parseInt(p.hairColor.slice(1),16),body.userData.headGroup,0,(body.userData.hK1?.14:0)-.13*k,.045*k);beard.scale.set(.175*k,(p.beard==='full'?.15:.1)*k,.17*k);beard.userData.barberExtra=true;}
   const h=body.userData.hairParts;h.forEach((m,i)=>{if(p.hair==='buzz')m.scale.y*=.55;if(p.hair==='pompadour'&&i===0)m.scale.y*=1.4;if(p.hair==='messy'){m.rotation.z=(i%2?1:-1)*.14;m.scale.y*=1.12;}});
   body.scale.set((p.gender==='female'?.94:p.gender==='male'?1.04:1)*(1+Math.max(-25,l.weight-72)/240),p.height/175,1+(l.weight-72)/400);body.userData.cProfile=true;body.userData.gender=p.gender;if(l.makeup)body.traverse(o=>{if(o.userData.fix){o.scale.set(...o.userData.fix.s);o.position.set(...o.userData.fix.p);}});return body;
 }
 function cApplyProfile(){
   if(!scene||!osmanMesh)return;const old=getActiveMesh(),body=cCreateBody();body.position.copy(old.position);body.rotation.copy(old.rotation);scene.add(body);
   if(GAME.humans){const i=GAME.humans.indexOf(old);if(i>=0)GAME.humans.splice(i,1);GAME.humans.push(body);}disposeObject(old);
-  const active=getActiveChar();active.mesh=body;active.name=gameState.life.profile.name;if(gameState.activeChar==='osman')osmanMesh=body;else zehraMesh=body;
+  const active=getActiveChar();active.mesh=body;active.name=gameState.life.profile.name;if(gameState.activeChar==='osman')osmanMesh=body;else defneMesh=body;
   gameState.currentHairStyle=gameState.life.profile.hair;gameState.currentHairColor=gameState.life.profile.hairColor;gameState.currentBeardStyle=gameState.life.profile.beard||'none';
   for(const arm of [fpLeftArm,fpRightArm])arm?.traverse(o=>{if(o.isMesh&&o.parent===arm){if(o.geometry.type==='BoxGeometry')o.material.color.set(gameState.life.profile.clothes);if(o.geometry.type==='SphereGeometry')o.material.color.set(gameState.life.profile.skin);}});
   cBodyShape();updateCharMeshesVisibility();
@@ -8121,7 +8128,7 @@ function cService(id){
 function cTaxi(){
   // ===== [F] TELEFON İŞLEMİ ŞARJ DENETİMİ =====
   if(!fUsePhone(0.3))return false;
-const places=Object.values(B.places);cPanel('Taksi • Haritada varış noktası seç',`<p>Ücret: ₺50 + metre başına ₺1. Seçince tutarı gör, ardından yolculuğu başlat.</p><div class="c-map">${places.map(p=>`<button style="left:${cClamp((p.x-G.bounds.minX)/(G.bounds.maxX-G.bounds.minX)*100,3,94)}%;top:${cClamp((p.z-G.bounds.minZ)/(G.bounds.maxZ-G.bounds.minZ)*100,3,94)}%" data-c="taxipick:${p.id}" title="${cEsc(p.name)}">${p.icon}<span>${cEsc(p.name)}</span></button>`).join('')}</div><label>Varış<select id="c-taxi-place">${places.map(p=>`<option value="${p.id}">${cEsc(p.name)}</option>`).join('')}</select></label>${cBtn('Ücreti göster','taxiselect')}<div id="c-taxi-quote"></div>`);}
+const places=Object.values(B.places).filter(p=>!p.internal);cPanel('Taksi • Haritada varış noktası seç',`<p>Ücret: ₺50 + metre başına ₺1. Seçince tutarı gör, ardından yolculuğu başlat.</p><div class="c-map">${places.map(p=>`<button style="left:${cClamp((p.x-G.bounds.minX)/(G.bounds.maxX-G.bounds.minX)*100,3,94)}%;top:${cClamp((p.z-G.bounds.minZ)/(G.bounds.maxZ-G.bounds.minZ)*100,3,94)}%" data-c="taxipick:${p.id}" title="${cEsc(p.name)}">${p.icon}<span>${cEsc(p.name)}</span></button>`).join('')}</div><label>Varış<select id="c-taxi-place">${places.map(p=>`<option value="${p.id}">${cEsc(p.name)}</option>`).join('')}</select></label>${cBtn('Ücreti göster','taxiselect')}<div id="c-taxi-quote"></div>`);}
 function cTaxiPick(id){
   // ===== [F] TELEFON İŞLEMİ ŞARJ DENETİMİ =====
   if(!fUsePhone(0.1))return false;
@@ -8801,7 +8808,7 @@ animateHumanBody=function(g,dt,moving,now,sitting=false,blocking=false){
     const delta=u.eYaw===undefined?0:Math.atan2(Math.sin(g.rotation.y-u.eYaw),Math.cos(g.rotation.y-u.eYaw));u.eYaw=g.rotation.y;
     const turn=bClamp(delta/Math.max(dt,.001),-3,3),twist=Math.sin(phase)*Math.min(.045,speed*.007);
     if(g!==getActiveMesh()||B.motion.mode==='walk'){g.rotation.z=bClamp(-turn*.035,-.12,.12);g.rotation.y+=twist;}
-    u.headGroup.rotation.y=-twist;u.headGroup.rotation.z=-g.rotation.z*.65;u.headGroup.position.y=1.76+Math.sin(now*.0025+g.id)*.006*(moving?.2:1);
+    u.headGroup.rotation.y=-twist;u.headGroup.rotation.z=-g.rotation.z*.65;u.headGroup.position.y=(u.hK1?1.47:1.76)+Math.sin(now*.0025+g.id)*.006*(moving?.2:1);
     if(!moving&&!sitting)g.position.y+=Math.sin(now*.0025+g.id)*.008;
     const weapon=gameState.weapons[gameState.currentWeaponIdx];
     if(g===getActiveMesh()&&weapon?.magSize&&!C.watching&&!gameState.inVehicle&&!gameState.life.carryingLaptop){
@@ -9022,7 +9029,7 @@ function initializeStageF(){
   fSetControls(readSetting('bogaz2028-f-controls',matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0?'touch':'keyboard'),false);
 }
 function buildStageF(){
-  F.sockets=[];fSocket(-99,0,-23);const zehra=fMappedPoint(18,248);fSocket(zehra.x-4,0,zehra.z-3);
+  F.sockets=[];fSocket(-99,0,-23);const defne=fMappedPoint(18,248);fSocket(defne.x-4,0,defne.z-3);
   for(const h of B.forSale)fSocket(h.x+7,h.y,h.z+3);
   // Update old mission destinations and public arrivals to relocated buildings.
   const culture=fMappedPoint(0,255);if(STORY_MISSIONS[5])Object.assign(STORY_MISSIONS[5],{x:culture.x,z:culture.z+10});
@@ -9186,7 +9193,7 @@ function gApplyModels(){
 const G_SHOPS=[['ayakkabi','ADIM AYAKKABI','👟',0xefb35f],['giyim','ADA GİYİM','👕',0x9bb7c8],['telefon','CEP TELEFON','📱',0x619eb0],['kirtasiye','RENK KIRTASİYE','📚',0xcba1b2],['firin','TAŞ FIRIN','🥖',0xc78864],['dondurma','SAHİL DONDURMA','🍦',0xd6b8a6]];
 function gEquipment(){const l=gameState.life;if(!l.stageG)l.stageG={shoe:'terlik',shoes:['terlik'],phoneLevel:0};const e=l.stageG;if(!['spor','bot','terlik'].includes(e.shoe))e.shoe='terlik';if(!Array.isArray(e.shoes))e.shoes=['terlik'];if(!e.shoes.includes(e.shoe))e.shoes.push(e.shoe);e.phoneLevel=e.phoneLevel?1:0;return e;}
 function gRunFactor(){return gEquipment().shoe==='spor'?1.08:1;}
-function gAppearance(){const e=gEquipment(),key=e.shoe+':'+gameState.life.profile.clothes;for(const body of [osmanMesh,zehraMesh]){if(!body||body.userData.gLook===key)continue;body.userData.gLook=key;body.traverse(o=>{if(!o.userData.gShoe)return;const bot=e.shoe==='bot',spor=e.shoe==='spor';o.material.color.setHex(bot?0x754c28:spor?0xe9f1f5:0xe59867);o.scale.set(.068,bot?.11:spor?.065:.028,bot?.14:spor?.15:.125);o.position.y=bot?-.34:-.37;});}}
+function gAppearance(){const e=gEquipment(),key=e.shoe+':'+gameState.life.profile.clothes;for(const body of [osmanMesh,defneMesh]){if(!body||body.userData.gLook===key)continue;body.userData.gLook=key;body.traverse(o=>{if(!o.userData.gShoe)return;const bot=e.shoe==='bot',spor=e.shoe==='spor';o.material.color.setHex(bot?0x754c28:spor?0xe9f1f5:0xe59867);o.scale.set(.068,bot?.11:spor?.065:.028,bot?.14:spor?.15:.125);o.position.y=bot?-.34:-.37;});}}
 function gShopPanel(id){const s=G.shops.find(s=>s.id===id);if(!s)return false;const e=gEquipment();const buttons={
   ayakkabi:`<p>Spor: koşu +%8. Bot: dağda ve karda kayma −%78. Terlik: günlük kullanım.</p>${['spor','bot','terlik'].map((v,i)=>cBtn((e.shoes.includes(v)?'Giy':'Satın al · ₺'+[450,650,80][i])+' · '+v,'g-buy:'+v)).join('')}<p>Giyilen: ${e.shoe}</p>`,
   giyim:`<p>Kıyafet rengini seç · ₺120</p>${['2563eb','b91c1c','15803d','d6b98c','111827'].map(v=>cBtn('● #'+v,'g-buy:renk_'+v)).join('')}`,
@@ -9235,7 +9242,7 @@ function gSanitizeProps(){
   scene.traverse(o=>{if(!o.isInstancedMesh)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrixG);worldG.multiplyMatrices(o.matrixWorld,matrixG);boxG.copy(o.geometry.boundingBox).applyMatrix4(worldG);boxG.getSize(sizeG);boxG.getCenter(centerG);if(fRoadOverlap(centerG.x,centerG.z,sizeG.x,sizeG.z)){o.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0));G.cleared++;}else gTrackProp('instanced eşya',centerG.x,centerG.z,sizeG.x,sizeG.z);}o.instanceMatrix.needsUpdate=true;});
   // Parked cars are static obstacles; moving traffic deliberately uses the lanes.
   for(const v of vehicles)if(!v.aiPatrol&&!v.isPolice&&!v.isAmbulance){const w=v.bicycle?1.2:5,d=v.bicycle?2:5,p=gPropSpot(v.mesh.position.x,v.mesh.position.z,w,d);if(p){v.mesh.position.set(p.x,groundHeight(p.x,p.z),p.z);gTrackProp(v.bicycle?'bisiklet':'park aracı',p.x,p.z,w,d);}else{v.mesh.visible=false;v.gUnavailable=true;}}
-  scene.updateMatrixWorld(true);const protectedSet=new Set();for(const root of [camera,waterMesh,osmanMesh,zehraMesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh)])root?.traverse(o=>protectedSet.add(o));
+  scene.updateMatrixWorld(true);const protectedSet=new Set();for(const root of [camera,waterMesh,osmanMesh,defneMesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh)])root?.traverse(o=>protectedSet.add(o));
   const small=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||protectedSet.has(o)||o.userData.gProp)return;for(let p=o;p;p=p.parent)if(p.userData.dynamic)return;const box=new THREE.Box3().setFromObject(o),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());if(size.x>12||size.z>12||size.y>12||size.y<.15||box.min.y>groundHeight(c.x,c.z)+1.5)return;if(F.plots.some(p=>Math.abs(c.x-p.x)<p.w/2+.5&&Math.abs(c.z-p.z)<p.d/2+.5))return;small.push({o,box,size,c});});
   for(const {o,box,size,c}of small){if(fRoadOverlap(c.x,c.z,size.x,size.z)){o.parent?.remove(o);G.cleared++;for(const collider of colliders)if(collider.minX>=box.min.x-.2&&collider.maxX<=box.max.x+.2&&collider.minZ>=box.min.z-.2&&collider.maxZ<=box.max.z+.2&&!collider.door)collider.disabled=true;}else gTrackProp('sokak eşyası',c.x,c.z,size.x,size.z);}
   Physics.count=-1;Physics.rebuild();
@@ -9285,6 +9292,266 @@ function gInstallTests(){GAME.testG={
   shops:()=>G.shops.map(({door,...s})=>({...s})),shop:gShopPanel,buy:gBuy,equipment:()=>JSON.parse(JSON.stringify(gEquipment())),docks:()=>G.docks.map(d=>({id:d.id,name:d.name,x:d.x,z:d.z})),ticket:gTicket,travel:gTravel,teleport:id=>GAME.teleport(id),
   models:()=>({ready:!!G.modelsReady,status:{...G.modelStatus},trees:G.trees.length,instancedCells:G.modelObjects.filter(o=>o.mesh.isInstancedMesh).length,buildings:G.buildingSpecs.length,minibus:G.traffic.filter(t=>t.kind==='minibus').map(t=>({metres:t.model?t.model.userData.gLength:t.length,loaded:!!t.model})),humanLoaded:!!window.INSAN_GLB}),budget:()=>({quality:GAME.quality,calls:renderer.info.render.calls,limit:450,ok:GAME.quality!=='low'||renderer.info.render.calls<=450}),
   selfCheck:()=>({props:GAME.testG.propsOnRoad()===0,buildings:fLayoutReport(false).roadOverlaps.length===0,peaks:G.peaks.every(p=>groundHeight(p.x,p.z)>50),flatCenter:groundHeight(0,220)===0&&groundHeight(-380,0)===0,shops:['pendik',...G.towns.map(t=>t.id)].every(id=>G_SHOPS.every(([type])=>G.shops.some(s=>s.id===id+'_'+type))),docks:G.docks.length===4,models:!!G.modelsReady,trees:G.modelObjects.some(o=>o.mesh.isInstancedMesh),runBoost:gRunFactor()===(gEquipment().shoe==='spor'?1.08:1),oldHelpers:['testB','testC','testD','testF','teleport','places'].every(k=>!!GAME[k]),budget:GAME.testG.budget().ok})
+};}
+
+// ===== [H] DÜNYA İÇİ SEÇİMLER VE KONUŞAN ESNAF =====
+const H=GAME.H={ready:false,clock:0,stones:null,vendors:[],dialogue:null,paying:null,models:{},modelStatus:{},humanQueue:new Map(),transition:null,weapon:null,pose:null};
+function hLabel(text,width=640,height=160){
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#071d30ee';ctx.fillRect(0,0,width,height);ctx.strokeStyle='#6ee7b7';ctx.lineWidth=5;ctx.strokeRect(3,3,width-6,height-6);
+  ctx.fillStyle='#f0fdf4';ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const words=String(text).split(/\s+/),lines=[];let line='';for(const w of words){if(ctx.measureText(line+' '+w).width>width-30&&line){lines.push(line);line=w;}else line+=(line?' ':'')+w;}lines.push(line);
+  lines.slice(0,3).forEach((s,i)=>ctx.fillText(s,width/2,height/2+(i-(Math.min(lines.length,3)-1)/2)*38));
+  const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,depthWrite:false,toneMapped:false}));sprite.scale.set(2.6,.65,1);sprite.renderOrder=20;return sprite;
+}
+function hClearStones(){document.body.classList.remove('h-selecting');if(!H.stones)return;for(const t of H.stones.tiles){scene.remove(t.mesh);t.mesh.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();}});}H.stones=null;if(H.hint)H.hint.hidden=true;}
+function hFreeTile(x,y,z){return isOnWalkableLand(x,z)&&Math.abs(getGroundHeightAt(x,z,y)-y)<.5&&!colliders.some(c=>!c.disabled&&c.maxY>y+.2&&c.minY<y+1.7&&x>c.minX-.48&&x<c.maxX+.48&&z>c.minZ-.48&&z<c.maxZ+.48);}
+function hShowStones(title,entries,page=0,anchor=null){
+  const origin=anchor||{...osmanPos};hClearStones();if(!entries.length)return false;
+  if(C.panel)cClose(false);document.getElementById('phone-ui').classList.add('hidden');document.getElementById('menu-drawer').classList.add('hidden');
+  const pages=Math.ceil(entries.length/3);page=cClamp(page,0,pages-1);const choices=entries.slice(page*3,page*3+3);
+  if(choices.length===1&&pages===1)choices.push({label:'Sonra gelirim',run:()=>{H.dialogue=null;}});
+  if(pages>1){choices.push({label:'◀ Önceki',run:()=>hShowStones(title,entries,(page+pages-1)%pages,origin)});choices.push({label:'Sonraki ▶',run:()=>hShowStones(title,entries,(page+1)%pages,origin)});}
+  const tiles=[],used=[],yaw=gameState.yaw,portrait=innerWidth<600&&innerHeight>innerWidth,mobile=F.controls==='touch';
+  choices.forEach((entry,i)=>{
+    const a=yaw+(i-(choices.length-1)/2)*.4;let pos=null;
+    // Portrede dar yatay görüşe sığan iki ön taş, bir orta taş ve arka gezinme taşları.
+    if(mobile){const offsets=portrait?[[-.8,4.4],[.8,4.4],[0,5.65],[-.8,6.9],[.8,6.9]]:[[-1.1,3.8],[1.1,3.8],[0,5],[-1.1,6.3],[1.1,6.3]],offset=offsets[i],x=origin.x-Math.sin(yaw)*offset[1]+Math.cos(yaw)*offset[0],z=origin.z-Math.cos(yaw)*offset[1]-Math.sin(yaw)*offset[0];if(hFreeTile(x,origin.y,z))pos={x,y:origin.y+.035,z};}
+    // Duvar, tezgâh, merdiven ve diğer taşlarla çakışmayan yaya erişim noktaları.
+    if(!pos)for(const r of [2.8,3.8,1.45,4.6]){for(const delta of [0,.25,-.25,.55,-.55,1.2,-1.2,Math.PI]){const x=origin.x-Math.sin(a+delta)*r,z=origin.z-Math.cos(a+delta)*r;if(hFreeTile(x,origin.y,z)&&used.every(p=>Math.hypot(p.x-x,p.z-z)>1.15)){pos={x,y:origin.y+.035,z};break;}}if(pos)break;}
+    if(!pos)return;used.push(pos);const group=new THREE.Group();group.userData.dynamic=true;group.userData.hInteraction=true;group.position.set(pos.x,pos.y,pos.z);
+    const mat=new THREE.MeshStandardMaterial({color:entry.disabled?0x64748b:0x10b981,emissive:entry.disabled?0x10202a:0x059669,emissiveIntensity:.8,transparent:true,opacity:.8});
+    const stone=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,.065,24),mat);group.add(stone);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.56,.035,6,32),new THREE.MeshBasicMaterial({color:0xa7f3d0}));ring.rotation.x=Math.PI/2;group.add(ring);
+    const label=hLabel(entry.label);label.scale.set(portrait?1.25:mobile?1.75:1.35,mobile&&!portrait?.65:.48,1);label.userData.hLift=mobile?(i<2?.45:i===2?.85:1.2):.8+(i%2)*.65;label.position.y=label.userData.hLift;group.add(label);scene.add(group);tiles.push({mesh:group,entry,label});
+  });
+  document.body.classList.add('h-selecting');H.stones={title,entries,page,pages,anchor:origin,tiles,armedAt:H.clock+.3};H.hint.hidden=false;H.hint.textContent=title+' • Taşa yürü / yaklaşınca E • Uzaklaş: kapat';
+  if(!tiles.length){H.hint.textContent='Taşlar için açık bir alana bir adım ilerle.';hClearStones();showToast('Seçim taşları için biraz açık alan gerekli.','amber');return false;}return true;
+}
+function hSelect(tile){if(!tile||tile.entry.disabled||H.clock<(H.stones?.armedAt||0))return false;const entry=tile.entry;hClearStones();entry.run();return true;}
+function hNearestTile(radius=1.4){return H.stones?.tiles.filter(t=>Math.abs(t.mesh.position.y-osmanPos.y)<.7&&Math.hypot(t.mesh.position.x-osmanPos.x,t.mesh.position.z-osmanPos.z)<radius).sort((a,b)=>a.mesh.position.distanceTo(new THREE.Vector3(osmanPos.x,osmanPos.y,osmanPos.z))-b.mesh.position.distanceTo(new THREE.Vector3(osmanPos.x,osmanPos.y,osmanPos.z)))[0];}
+const H_LINES={
+  market:['Hoş geldin! Ne bakmıştın?','Sebzeler sabah geldi.','Makarna ile menemen çok soruluyor.','Biraz indirim yapabilirim.','Bugün fiyatı indiremem.','Afiyet olsun, yine beklerim!','Paran yetmiyor; daha uygun bir ürün seçebilirsin.'],
+  ayakkabi:['Hoş geldin, numaran kaç?','Spor ayakkabı koşunu hızlandırır.','Bot dağda daha iyi tutar.','Senin için yüzde on indireyim.','Bu modelde indirim yapamam.','Güle güle giy!','Bu çifte bütçen yetmedi; terlik de var.'],
+  giyim:['Hoş geldin! Yeni bir renk mi?','Vitrindeki renkler bu sezon geldi.','Üzerinde çok güzel durur.','Yüzde on indirim yapalım.','Kumaş maliyeti yüzünden indiremiyorum.','Güzel günlerde giy!','Bütçen bu modele yetmiyor.'],
+  telefon:['Hoş geldin, telefonuna ne lazım?','Büyük pil daha uzun gider.','Powerbank yolda hayat kurtarır.','Sana yüzde on indirim olur.','Elektronikte bugün pazarlık yok.','Güle güle kullan!','Nakit yetmedi; biraz biriktirip gel.'],
+  kirtasiye:['Hoş geldin! Defter mi arıyorsun?','Kalemler yeni geldi.','Derslerine güzel bir defter seç.','Öğrenciye yüzde on indirim yaparım.','Bu setin fiyatı zaten uygun.','Başarılı dersler, yine beklerim!','Bu sete paran yetmiyor.'],
+  firin:['Hoş geldin, ekmekler sıcak!','Taş fırından yeni çıktı.','Kokusu bütün sokağı sardı.','Komşuya yüzde on indirim olsun.','Bugün un pahalı; indiremiyorum.','Afiyet olsun, yarın da beklerim!','Paran yetmedi; üzülme, sonra gel.'],
+  dondurma:['Hoş geldin! Serinlemek ister misin?','Bugünkü dondurma çok güzel.','Sahilde yemesi başka olur.','Yüzde on indirimle verelim.','Bugün indirim yapamıyorum.','Afiyet olsun, erimeden ye!','Bu dondurmaya nakdin yetmedi.'],
+  silah:['Hoş geldin. Ekipman mı, cephane mi?','Önce şarjörünü kontrol et.','Elindekini de kuşanabilirsin.','Sana yüzde on indirim olur.','Bu ekipmanda pazarlık yok.','Alışverişin için teşekkür ederim.','Nakit yetmiyor; daha uygun ekipmana bak.'],
+  galeri:['Boğaz Galeri’ye hoş geldin!','Üç modeli de inceleyebilirsin.','Tamirci hemen yan tarafta.','Sana yüzde on indirim yapalım.','Bu aracın fiyatı bugün sabit.','Hayırlı olsun, anahtarın burada!','Bu araç için bütçen henüz yetmiyor.'],
+  hizmet:['Hoş geldin, nasıl yardımcı olayım?','İşini özenle yaparız.','Hazır olunca seçim taşına bas.','Yüzde on indirim yapabilirim.','Bugün hizmet fiyatı sabit.','Teşekkürler, yine beklerim!','Ücret için nakdin yeterli değil.']
+};
+function hSay(v,text){if(!v)return;v.bubble?.parent?.remove(v.bubble);if(v.bubble){v.bubble.material.map.dispose();v.bubble.material.dispose();}v.bubble=hLabel(v.name+': '+text,768,192);v.bubble.scale.set(4,1,1);v.bubble.position.set(0,2.6,0);v.n.mesh.add(v.bubble);v.until=H.clock+6;H.speech.textContent=v.name+': '+text;H.speech.hidden=false;H.speechUntil=H.clock+6;}
+function hVendor(type='market'){return H.vendors.filter(v=>v.type===type&& !v.n.knockedDown&&Math.abs(v.n.mesh.position.y-osmanPos.y)<2.5&&dDistance(v.n.mesh.position)<9).sort((a,b)=>dDistance(a.n.mesh.position)-dDistance(b.n.mesh.position))[0];}
+function hOffer(v,title,entries){
+  if(!v)return hShowStones(title,entries);H.dialogue={vendor:v,discount:false,attempted:false};hSay(v,H_LINES[v.type][0]);
+  return hShowStones(v.name+' ile konuş',[
+    {label:'Ürünlere bakayım',run:()=>hShowStones(title,entries)},
+    {label:'Bir indirim olur mu? (%10)',run:()=>{const d=H.dialogue;if(!d||d.vendor!==v)return;if(!d.attempted){d.attempted=true;const charm=(gameState.life.charisma||0)/200+(gameState.life.followers||0)/5000;d.discount=Math.random()<cClamp(.28+charm,.28,.78);v.bargainUntil=H.clock+60;v.bargainDiscount=d.discount;}hSay(v,H_LINES[v.type][d.discount?3:4]);hShowStones(title+(d.discount?' • %10 indirim':''),entries);}},
+    {label:'Kolay gelsin, sonra gelirim',run:()=>{hSay(v,H_LINES[v.type][2]);H.dialogue=null;}}
+  ]);
+}
+function hPurchase(v,run){if(v&&(v.n.knockedDown||dDistance(v.n.mesh.position)>10))return false;H.paying=v;try{return run();}finally{H.paying=null;}}
+const hSpendBefore=spendMoney;
+spendMoney=function(amount){const v=H.paying,d=H.dialogue;const discount=v&&d?.vendor===v&&d.discount;const price=discount?Math.round(amount*.9*100)/100:amount;const ok=hSpendBefore(price);if(v){hSay(v,H_LINES[v.type][ok?5:6]);if(ok&&price>0&&d){d.discount=false;v.bargainDiscount=false;}}return ok;};
+function hPanelOptions(title,html,vendorType){const box=document.createElement('div');box.innerHTML=html;return Array.from(box.querySelectorAll('button[data-c],button[data-d]')).map(b=>{
+  const article=b.closest('article'),heading=article?.querySelector('h3')?.textContent.trim()||Array.from(article?.childNodes||[]).filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' '),action=b.dataset.c||b.dataset.d;
+  let label=(heading?heading+' • ':'')+b.textContent.trim();if(action.startsWith('job:')){const job=C_JOBS[action.slice(4)];if(job)label=job.name+' • ₺'+job.hourly+'/saat • Güç '+(job.strength||0)+' / Eğitim '+(job.education||0);}
+  return {label,disabled:b.disabled,run:()=>hPurchase(hVendor(vendorType),()=>b.hasAttribute('data-d')?dAction(b.dataset.d):cAction(b.dataset.c))};
+});}
+
+// ===== [H] K1 İNSAN: EKLEMLİ YAKIN MODEL, TABAN KIRPMA, FP KOLLAR =====
+function hQueueHuman(body,cfg={}){H.humanQueue.set(body,cfg);if(H.models.bas)hInstallHuman(body,cfg);}
+function hTrimShoe(geo){
+  const src=geo.index?geo.toNonIndexed():geo.clone(),p=src.attributes.position,keep=[];
+  // Alt plaka (-.10..-.072) bütünüyle çıkarılır; yuvarlak üst ayakkabı korunur.
+  for(let i=0;i<p.count;i+=3)if(Math.max(p.getY(i),p.getY(i+1),p.getY(i+2))>-.07)keep.push(i,i+1,i+2);
+  const result=new THREE.BufferGeometry();for(const [name,attr]of Object.entries(src.attributes)){const data=[];for(const i of keep)for(let j=0;j<attr.itemSize;j++)data.push(attr.array[i*attr.itemSize+j]);result.setAttribute(name,new THREE.Float32BufferAttribute(data,attr.itemSize));}
+  let offset=0;for(const g of src.groups){const count=keep.filter(i=>i>=g.start&&i<g.start+g.count).length;if(count)result.addGroup(offset,count,g.materialIndex);offset+=count;}src.dispose();result.computeBoundingSphere();return result;
+}
+function hPart(key,parent,colors,x=0,y=0,z=0){const source=H.models[key];if(!source)return null;const part=source.clone(true);part.position.set(x,y,z);part.userData.hPart=true;
+  part.traverse(o=>{if(!o.isMesh)return;const assign=m=>{const name=m.name||'Skin';const mat=new THREE.MeshStandardMaterial({color:colors[name]??0x20232a,roughness:.75});mat.name=name;o.userData.hMaterials=true;return mat;};o.material=Array.isArray(o.material)?o.material.map(assign):assign(o.material);o.castShadow=true;o.userData.dynamic=true;o.userData.cloth=key.startsWith('govde')||key==='ust_kol'?'shirt':key.includes('bacak')?'pants':undefined;});parent.add(part);return part;
+}
+function hInstallHuman(body,cfg={}){
+  if(body.userData.hK1||!body.parent&&H.ready&&H.humanQueue.get(body)===null)return;const u=body.userData;if(!u.leftArm)return;
+  const female=cfg.gender==='female'||body===CHARACTERS.defne.mesh||cfg.hDefne;const colors={Skin:cfg.skinColor??0xd9a577,Hair:cfg.hairColor??0x171717,Shirt:cfg.shirtColor??0x2563eb,Pants:cfg.pantsColor??0x0f172a,Shoe:0x292524,Eye:cfg.eyeColor??0x3f5a3a};
+  const parts=[u.leftArm,u.rightArm,u.leftFore,u.rightFore,u.leftLeg,u.rightLeg,u.leftShin,u.rightShin,u.headGroup,body];
+  for(const parent of parts)for(const o of parent.children.slice())if(o.isMesh&&o!==u.lod&&!o.userData.cCoat&&!o.userData.cLaptop)parent.remove(o);
+  u.headGroup.children.slice().forEach(o=>u.headGroup.remove(o));u.headGroup.position.set(0,1.47,0);hPart('bas',u.headGroup,colors);hPart(female?'sac_uzun':'sac_kisa',u.headGroup,colors);
+  hPart(female?'govde_kadin':'govde_erkek',body,colors,0,.94,0);
+  for(const [arm,fore,side]of [[u.leftArm,u.leftFore,-1],[u.rightArm,u.rightFore,1]]){arm.position.set(side*.21,1.42,0);fore.position.set(0,-.30,0);hPart('ust_kol',arm,colors);hPart('alt_kol',fore,colors);hPart('el',fore,colors,0,-.26,0);}
+  for(const [leg,shin,side]of [[u.leftLeg,u.leftShin,-1],[u.rightLeg,u.rightShin,1]]){leg.position.set(side*.11,.94,0);shin.position.set(0,-.42,0);hPart('ust_bacak',leg,colors);hPart('alt_bacak',shin,colors);hPart('ayakkabi',shin,colors,0,-.42,0);}
+  u.hairParts=[];u.headGroup.traverse(o=>{if(o.isMesh&&[].concat(o.material).some(m=>m.name==='Hair')&&!([].concat(o.material).some(m=>m.name==='Skin')))u.hairParts.push(o);});
+  u.hK1=true;u.hColors=colors;u.hFemale=female;tagHitRegions(body);if(u.lod)u.detailChildren=body.children.filter(o=>o!==u.lod);H.humanQueue.delete(body);
+}
+function hFpArms(){if(!H.models.bas||!fpRightArm)return;const p=gameState.life.profile,colors={Skin:parseInt(p.skin.slice(1),16),Shirt:parseInt(p.clothes.slice(1),16),Pants:0x0f172a,Shoe:0x111827};
+  for(const arm of [fpLeftArm,fpRightArm]){if(arm.userData.hK1)continue;arm.children.slice().filter(o=>o!==fpGunMesh).forEach(o=>arm.remove(o));const joint=new THREE.Group();joint.rotation.x=Math.PI/2;joint.position.set(0,0,.19);arm.add(joint);hPart('ust_kol',joint,colors);hPart('alt_kol',joint,colors,0,-.30,0);hPart('el',joint,colors,0,-.56,0);arm.userData.hK1=true;}}
+async function hLoadHumans(){if(!window.INSAN_GLB||!THREE.GLTFLoader){H.modelStatus.error='İnsan paketi yüklenemedi; eski model kullanılıyor.';return;}
+  const loader=new THREE.GLTFLoader();await Promise.all(Object.entries(window.INSAN_GLB).map(([key,data])=>new Promise(resolve=>{try{loader.parse(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer,'',g=>{g.scene.traverse(o=>{if(o.isMesh){if(key==='ayakkabi')o.geometry=hTrimShoe(o.geometry);o.geometry.userData.sharedA=true;}});H.models[key]=g.scene;H.modelStatus[key]='hazır';resolve();},e=>{H.modelStatus[key]=String(e);resolve();});}catch(e){H.modelStatus[key]=String(e);resolve();}})));
+  if(!['bas','sac_kisa','sac_uzun','govde_erkek','govde_kadin','ust_kol','alt_kol','el','ust_bacak','alt_bacak','ayakkabi'].every(k=>H.models[k])){H.modelStatus.error='Eksik parça: eski model korunuyor.';H.models={};return;}
+  for(const [body,cfg]of H.humanQueue){if(body===CHARACTERS.defne.mesh)cfg.hDefne=true;hInstallHuman(body,cfg);}hFpArms();
+}
+
+// ===== [H] MENTEŞELİ OTOMOBİL KAPISI VE BİNME / İNME GEÇİŞİ =====
+function hCarDoor(v){if(v.bicycle||v.hMotor||v.hDoor)return v.hDoor;const pivot=new THREE.Group();pivot.userData.dynamic=true;pivot.userData.keepWithModel=true;const w=v.bodyType==='vip'?2.2:v.bodyType==='suv'||v.bodyType==='sports'?2.15:2.05;const y=v.bodyType==='suv'?1.1:v.bodyType==='sports'?.62:.84;
+  pivot.position.set(-w*.51,y,.65);const panel=new THREE.Mesh(new THREE.BoxGeometry(.075,.58,1.12),v.chassis.material);panel.position.z=-.56;panel.castShadow=true;pivot.add(panel);const glass=cMesh('BoxGeometry',[.055,.38,.95],0x517b8c,pivot,0,.47,-.54);cMesh('BoxGeometry',[.08,.06,.19],0xcbd5e1,pivot,-.06,.1,-.86);v.mesh.add(pivot);v.hDoor={pivot,panel,glass,t:0,duration:1.35};return v.hDoor;
+}
+function hOpenCarDoor(v){const d=hCarDoor(v);if(d){d.t=0;d.active=true;}return d;}
+function hCarTransition(v,exit=false,done=null){if(H.transition||!v||v.exploded)return false;if(v.bicycle||v.hMotor){if(exit){gameState.inVehicle=null;osmanPos.x=v.mesh.position.x-1.5;}else{enterVehicleBeforeH(v);if(v.hMotor)gameState.cameraMode='third';}return true;}
+  hClearStones();hOpenCarDoor(v);const side=new THREE.Vector3(-2.1,0,-.1).applyAxisAngle(new THREE.Vector3(0,1,0),v.heading).add(v.mesh.position);const dest={x:side.x,y:getGroundHeightAt(side.x,side.z,v.mesh.position.y),z:side.z};
+  if(exit&&!hFreeTile(dest.x,dest.y,dest.z)){showToast('Kapının yanında inecek yer yok. Aracı biraz ilerlet.','amber');return false;}
+  v.speed=0;v.velocity?.set(0,0,0);H.transition={v,exit,t:0,start:exit?{x:v.mesh.position.x,y:v.mesh.position.y,z:v.mesh.position.z}:{...osmanPos},dest,camera:gameState.cameraMode,done,committed:false};gameState.cameraMode='third';Input.clear();if(exit){gameState.inVehicle=null;Object.assign(osmanPos,H.transition.start);}return true;
+}
+const enterVehicleBeforeH=enterVehicleDirect;
+enterVehicleDirect=function(v){if(H.ready)return hCarTransition(v);return enterVehicleBeforeH(v);};
+
+// ===== [H] KAHRAMANLAR: AYRI CEP, ARANMA, KONUM VE KAYIT =====
+function hCaptureHero(){syncActiveFromOsmanPos();const c=getActiveChar();for(const key of ['money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx','currentOutfitId'])c[key]=gameState[key];c.profile=JSON.parse(JSON.stringify(gameState.life.profile));c.equipment=JSON.parse(JSON.stringify(gEquipment()));c.ownedCar=gameState.ownedCar;}
+function hHeroData(c){const v=c.ownedCar;return {id:c.id,name:c.name,pos:{...c.pos},hp:c.hp,stamina:c.stamina,yaw:c.yaw,pitch:c.pitch,outfitId:c.outfitId,hairColor:c.hairColor,money:c.money,bank:c.bank,heat:c.heat,wanted:c.wanted,wantedTimer:c.wantedTimer,thirst:c.thirst,ammoCount:c.ammoCount,currentWeaponIdx:c.currentWeaponIdx,profile:c.profile,equipment:c.equipment,car:v?{motor:!!v.hMotor,model:v.modelId,name:v.name,bodyType:v.bodyType,color:v.color,baseSpeed:v.baseSpeed||v.maxSpeed,baseAccel:v.baseAccel||v.accel,damage:v.damage,upgrades:{...v.upgrades},pos:{x:v.mesh.position.x,y:v.mesh.position.y,z:v.mesh.position.z}}:null};}
+function hSnapshot(){if(!H.ready)return null;hCaptureHero();return {version:1,active:gameState.activeChar,heroes:Object.fromEntries(Object.values(CHARACTERS).map(c=>[c.id,hHeroData(c)])),introDone:!!H.introDone,partnerOrigin:H.partnerOrigin?{...H.partnerOrigin}:null};}
+function hLoadHero(c){loadCharIntoPlayer(c);const charLabel=document.getElementById('hud-char-label');if(charLabel)charLabel.textContent='SAĞLIK ('+c.name.toUpperCase()+')';const charButton=document.getElementById('btn-char-name');if(charButton)charButton.textContent=c.id==='osman'?'Defne':'Osman';for(const k of ['money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx'])if(Number.isFinite(c[k]))gameState[k]=c[k];gameState.ownedCar=c.ownedCar||null;if(c.profile)gameState.life.profile=JSON.parse(JSON.stringify(c.profile));if(c.equipment)gameState.life.stageG=JSON.parse(JSON.stringify(c.equipment));B.motion.mode='walk';B.motion.speed=0;B.motion.apex=osmanPos.y;osmanVel.set(0,0,0);isGrounded=true;dScope(false);D.reload=null;D.dispatch=0;C.rebuildClock=0;cApplyProfile();updateFpWeaponVisual();hStyleK1();updateCharMeshesVisibility();}
+function hRestore(s){if(!s?.heroes)return;hClearStones();H.dialogue=null;H.weapon=null;H.transition=null;H.pose=null;H.packing=0;for(const id of ['osman','defne']){const data=s.heroes[id];if(!data||!data.pos||!['x','y','z'].every(k=>Number.isFinite(data.pos[k])))continue;const c=CHARACTERS[id];for(const k of ['pos','hp','stamina','yaw','pitch','outfitId','hairColor','money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx','profile','equipment'])if(data[k]!==undefined)c[k]=data[k];
+    const saved=data.car;if(saved?.pos&&['x','y','z'].every(k=>Number.isFinite(saved.pos[k]))){let v=saved.motor?H.motor:c.ownedCar;if(!v||v.hMotor||v.name!==saved.name){v=saved.motor?H.motor:createCar({...(D_MODELS.find(m=>m.id===saved.model)||{}),name:saved.name,bodyType:saved.bodyType,x:saved.pos.x,z:saved.pos.z,color:saved.color,hasDriver:false});v.modelId=saved.model;}dCarSetup(v);v.mesh.position.set(saved.pos.x,saved.pos.y,saved.pos.z);v.baseSpeed=saved.baseSpeed;v.baseAccel=saved.baseAccel;v.upgrades={...v.upgrades,...saved.upgrades};v.damage=saved.damage||0;v.exploded=v.damage>=100;v.color=saved.color;v.chassis.material=v.chassis.material.clone();v.chassis.material.color.setHex(v.color);v.velocity.set(0,0,0);c.ownedCar=v;}else c.ownedCar=null;
+  }gameState.activeChar=s.active==='defne'?'defne':'osman';H.introDone=!!s.introDone;H.partnerOrigin=s.partnerOrigin?{...s.partnerOrigin}:null;hLoadHero(getActiveChar());}
+switchActiveCharacter=function(){
+  if(!canPlay()||modalOpen()||gameState.isDead||gameState.inPrison||gameState.inVehicle||GAME.flight||GAME.voyage||GAME.cut||G.trip||C.animation||H.transition||H.weapon||B.motion.mode!=='walk'||!isGrounded){showToast('Karakter değiştirmek için yerde ve serbest olmalısın.','amber');return false;}
+  hCaptureHero();const previous=getActiveChar();hClearStones();H.dialogue=null;previous.aiTask='bıraktığın yerde bekliyor';previous.aiTarget=null;
+  gameState.activeChar=previous.id==='osman'?'defne':'osman';hLoadHero(getActiveChar());gameState.missionText=getActiveChar().name+' aktif • Tab: karakter değiştir';showToast(getActiveChar().name+' ile oynuyorsun. '+previous.name+' bıraktığın yerde bekliyor.','blue');cSave();return true;
+};
+updateInactiveCharacterAI=function(dt){const c=getInactiveChar();if(c.mesh){c.mesh.position.set(c.pos.x,c.pos.y,c.pos.z);c.mesh.rotation.y=c.yaw+Math.PI;if(c.mesh.visible)animateHumanBody(c.mesh,dt,false,H.clock*1000);}};
+function hStyleK1(){const p=gameState.life.profile,body=getActiveMesh(),shirt=gameState.life.job.shift?(C_JOBS[gameState.life.job.id]?.color||p.clothes):p.clothes;body?.traverse(o=>{if(!o.isMesh||!o.userData.hMaterials)return;for(const m of [].concat(o.material)){const color={Shirt:shirt,Pants:p.pants||'#0f172a',Skin:p.skin,Hair:p.hairColor,Eye:p.eyes,Shoe:gEquipment().shoe==='bot'?'#754c28':gEquipment().shoe==='spor'?'#e9f1f5':'#e59867'}[m.name];if(color)m.color.set(color);}});for(const arm of [fpLeftArm,fpRightArm])arm?.traverse(o=>{if(o.isMesh&&o.userData.hMaterials)for(const m of [].concat(o.material))if(m.name==='Shirt'||m.name==='Skin')m.color.set(m.name==='Shirt'?shirt:p.skin);});}
+
+// ===== [H] SİLAH, SOYGUN VE BEDEN HAREKETLERİ =====
+function hPose(kind,duration=.45){H.pose={kind,t:0,duration};}
+function hWeaponVisual(){const body=getActiveMesh();if(!body)return;const u=body.userData,w=gameState.weapons[gameState.currentWeaponIdx];
+  if(!u.hHolster){u.hHolster=new THREE.Group();u.hHolster.userData.dynamic=true;body.add(u.hHolster);cMesh('BoxGeometry',[.085,.12,.38],0x1e293b,u.hHolster);cMesh('BoxGeometry',[.07,.16,.10],0x475569,u.hHolster,0,-.09,.08);u.hHeld=new THREE.Group();u.hHeld.userData.dynamic=true;u.rightFore.add(u.hHeld);cMesh('BoxGeometry',[.08,.12,.32],0x1e293b,u.hHeld);cMesh('BoxGeometry',[.07,.14,.09],0x475569,u.hHeld,0,-.08,-.05);u.hHeld.position.set(0,-.35,.08);}
+  const firearm=!!w.magSize,bankWork=D.bankActive&&[3,4].includes(GAME.missions.active?.i),holstered=w.id==='fist'||!!H.weapon||C.animation||gameState.isSitting||bankWork||['climb','mantle'].includes(B.motion.mode),stored=gameState.weapons.some(g=>g.owned&&g.magSize&&(g.id!==w.id||holstered));u.hHolster.visible=stored;u.hHolster.position.set(.17,.95,-.22);u.hHolster.rotation.set(0,0,.35);u.hHeld.visible=firearm&&!holstered&&!gameState.inVehicle;if(fpGunMesh)fpGunMesh.visible=w.id!=='fist'&&!holstered;
+  u.hHeld.scale.z=['rifle','sniper','shotgun'].includes(w.id)?1.8:1;u.hHolster.scale.z=gameState.weapons.some(w=>w.owned&&['rifle','sniper'].includes(w.id))?1.8:1;
+}
+function hAnimate(dt){const body=getActiveMesh(),u=body?.userData;if(!u?.leftArm)return;const pose=H.pose;
+  if(pose){pose.t+=dt;const t=cClamp(pose.t/pose.duration,0,1),k=Math.sin(t*Math.PI);
+    if(pose.kind==='door'){u.rightArm.rotation.x=-1.6*k;u.rightFore.rotation.x=-.5*k;}
+    if(pose.kind==='aim'){u.rightArm.rotation.x=-1.5;u.rightFore.rotation.x=-.2;u.leftArm.rotation.x=-1.4;u.leftFore.rotation.x=-.7;}
+    if(pose.kind==='pack'){u.leftArm.rotation.x=-1.2*k;u.rightArm.rotation.x=-1.6*k;u.rightFore.rotation.x=-.6;body.rotation.x=.35*k;}
+    if(pose.kind==='punch'){const side=gameState.comboStep%2?'left':'right';u[side+'Arm'].rotation.x=-1.7*k;u[side+'Fore'].rotation.x=-.2;body.rotation.y+=Math.sin(t*Math.PI*2)*.2;}
+    if(pose.kind==='roll'){body.rotation.x=-Math.PI*2*t;u.leftLeg.rotation.x=u.rightLeg.rotation.x=-1.1*k;u.leftShin.rotation.x=u.rightShin.rotation.x=1.6*k;body.position.y-=.35*k;}
+    if(t>=1){H.pose=null;body.rotation.x=0;}}
+  if(H.weapon){H.weapon.t+=dt;const t=H.weapon.t/.4,k=Math.sin(Math.min(1,t)*Math.PI);u.rightArm.rotation.set(.8*k,.4*k,-.6*k);u.rightFore.rotation.x=-1.1*k;if(fpRightArm)fpRightArm.rotation.x=-1.2*k;if(t>=.5&&!H.weapon.committed){H.weapon.committed=true;H.weapon.commit();}if(t>=1)H.weapon=null;}
+  if(D.reload){const k=Math.sin(D.reload.t/D.reload.duration*Math.PI);u.leftArm.rotation.x=-1.5;u.leftFore.rotation.x=-1.5*k;if(fpLeftArm)fpLeftArm.rotation.z=.8*k;}
+  if(['climb','mantle'].includes(B.motion.mode)){const k=Math.sin(H.clock*6);u.leftArm.rotation.x=-2.6+k*.22;u.rightArm.rotation.x=-2.6-k*.22;u.leftFore.rotation.x=u.rightFore.rotation.x=-.65;}
+  const sit=gameState.isSitting?1:0;u.hSit=(u.hSit||0)+(sit-(u.hSit||0))*(1-Math.exp(-dt*8));if(u.hSit>.01){u.leftLeg.rotation.x=u.rightLeg.rotation.x=-1.42*u.hSit;u.leftShin.rotation.x=u.rightShin.rotation.x=1.35*u.hSit;body.position.y-=.15*u.hSit;}
+  if(D.bankActive&&D.threat){for(const n of [D.actors.teller,...npcs.filter(n=>n.role==='civilian'&&Math.hypot(n.mesh.position.x+450,n.mesh.position.z+60)<14)]){if(n.knockedDown)continue;const nu=n.mesh.userData;nu.leftArm.rotation.x=nu.rightArm.rotation.x=-2.8;nu.leftFore.rotation.x=nu.rightFore.rotation.x=-.2;}}
+  if(D.bagMesh&&H.packing){scene.add(D.bagMesh);D.bagMesh.visible=true;D.bagMesh.position.set(osmanPos.x-Math.sin(gameState.yaw)*.5,osmanPos.y+.35,osmanPos.z-Math.cos(gameState.yaw)*.5);D.bagMesh.scale.y=.65+.35*cClamp((H.packing-1)/1.1,0,1);}
+  if(D.bagMesh&&D.bag){body.add(D.bagMesh);D.bagMesh.position.set(0,1.15,-.32);D.bagMesh.rotation.set(0,0,0);D.bagMesh.scale.y=1;D.bagMesh.visible=!gameState.inVehicle;if(!D.bagMesh.userData.hStraps){for(const x of [-.2,.2])cMesh('BoxGeometry',[.045,.55,.08],0x171f15,D.bagMesh,x,.05,.23);D.bagMesh.userData.hStraps=true;}}
+  hWeaponVisual();
+}
+
+// ===== [H] DEFNE'NİN TANITIMI VE ÜÇ HİKÂYE GÖREVİ =====
+function hRegisterMissions(){const home=CHARACTERS.defne.homePos,culture=fMappedPoint(0,255),contact={name:'Defne Yıldız',x:home.x,z:home.z,col:0xf472b6};
+  const defs=[
+    ['defne_tanitim','Pendik’in hızlı kuryesi',700,[],()=>[dActionStep('Defne olarak evindeki kurye notunu oku',home.x,home.z,()=>{H.introDone=true;},()=>gameState.activeChar==='defne'),{type:'goto',x:45,z:286,r:5,text:'Pendik iskelesine koş; şehrin rotasını öğren'}]],
+    ['defne_paket','Hikâye 1 • Son teslimat',1800,['defne_tanitim'],()=>[dActionStep('Pendik’te teslimat paketini al',45,286),dActionStep('Paketi kültür merkezine teslim et',culture.x,culture.z+8)]],
+    ['defne_cati','Hikâye 2 • Çatıdaki iz',2400,['defne_paket'],()=>{const c=H.defneClimb;return [dActionStep('Ev yanındaki merdivende kurye izini bul',c.x,c.z),dMissionStep('Merdivene tutun ve çatıya çık',c.tx,c.tz,()=>gameState.activeChar==='defne'&&Math.hypot(osmanPos.x-c.tx,osmanPos.z-c.tz)<4&&osmanPos.y>=c.top-.4),dActionStep('İpucunu Pendik iskelesine ulaştır',45,286)];}],
+    ['defne_ortak','Hikâye 3 • Boğaz’da buluşma',4500,['defne_cati'],m=>{const meet=fMappedPoint(-380,17),actor=CHARACTERS.osman;H.partnerOrigin={...actor.pos};Object.assign(actor.pos,{x:meet.x+2,y:groundHeight(meet.x+2,meet.z),z:meet.z});return [dActionStep('Osman ile buluş; kayıp teslimatın izini paylaş',meet.x,meet.z,()=>hSay(H.vendors.find(v=>v.type==='market'),'İkiniz de aynı paketin peşindesiniz!'),()=>gameState.activeChar==='defne'&&Math.hypot(CHARACTERS.osman.pos.x-meet.x,CHARACTERS.osman.pos.z-meet.z)<5),dActionStep('Osman: Tab ile geç ve ortak planı onayla',meet.x+2,meet.z,null,()=>gameState.activeChar==='osman'),dActionStep('Defne: Tab ile dön; Pendik’te paketi teslim et',45,286,null,()=>gameState.activeChar==='defne')];}]
+  ];
+  for(const [id,title,reward,req,steps]of defs)GAME.registerMission({id,title,reward,req,giver:'H',stageH:true,canStart:()=>gameState.activeChar==='defne',lines:[['g','Defne Yıldız',title+' • Kurye rotası telefonda; hedefe git ve E ile etkileş.']],steps,cleanup:keep=>{if(!keep&&H.partnerOrigin)Object.assign(CHARACTERS.osman.pos,H.partnerOrigin);H.partnerOrigin=null;}},contact);
+  bPlace('defne_ev','Defne Yıldız’ın Evi','🏠',home.x,home.z,home.y);bInteract(home.x,home.y,home.z,'Defne • Kurye notları / Hikâye',hDefneMissions,{radius:3});
+}
+function hDefneMissions(){return hShowStones('Defne Yıldız • Kurye hikâyesi',GAME.missionRegistry.filter(m=>m.stageH).map(m=>({label:(GAME.missions.done[m.id]?'✓ ':'')+m.title,disabled:!!GAME.missions.done[m.id]||!!GAME.missions.active||(m.req||[]).some(id=>!GAME.missions.done[id]),run:()=>{if(gameState.activeChar!=='defne')return showToast('Bu görevi Defne ile al. Tab ile geçebilirsin.','amber');GAME.startMission(m.id);}})));}
+
+// ===== [H] KURULUM, OYUN DÖNGÜSÜ VE GERİYE UYUMLU BAĞLANTILAR =====
+function hHandleAction(action,down){if(!down)return false;if(action==='settings'&&H.stones){hClearStones();H.dialogue=null;return true;}if(action==='interact'&&C.animation?.kind==='cook'){cTakeMeal();return true;}if(H.transition&&['vehicle','interact','attack','character'].includes(action))return true;if(H.weapon&&['attack','weapon','wheel'].includes(action))return true;
+  if(action==='interact'&&canPlay()&&!modalOpen()&&!GAME.cut){const m=GAME.missions.active;if(m?.def.id==='banka'&&m.i===4&&dNear(-445,-78,4)){if(!H.packing){H.packing=1;hPose('pack',1.1);}return true;}if(m?.def.stageH){D.action++;const target=m.steps[m.i]?.aim;if(target&&dNear(target.x,target.z,4))return true;}}
+  if(action==='interact'&&H.stones){const t=hNearestTile();if(t)hSelect(t);else showToast('Seçmek istediğin taşa yaklaş.','blue');return true;}return false;}
+function hFrame(dt){H.clock+=dt;
+  if(H.speechUntil<H.clock||gameState.phase!=='playing')H.speech.hidden=true;
+  if(H.dialogue&&dDistance(H.dialogue.vendor.n.mesh.position)>10)H.dialogue=null;
+  for(const v of H.vendors){const near=dDistance(v.n.mesh.position)<7&&Math.abs(v.n.mesh.position.y-osmanPos.y)<2.5;v.n.mesh.visible=near||dDistance(v.n.mesh.position)<85;if(v.bubble)v.bubble.visible=near&&v.until>H.clock;if(near&&!v.wasNear&&canPlay()){hSay(v,H_LINES[v.type][Math.floor(Math.random()*3)]);}v.wasNear=near;}
+  if(H.stones){if(!canPlay()||modalOpen()||GAME.cut||gameState.inVehicle||Math.hypot(osmanPos.x-H.stones.anchor.x,osmanPos.z-H.stones.anchor.z)>9||Math.abs(osmanPos.y-H.stones.anchor.y)>2.5){hClearStones();H.dialogue=null;}else{for(const t of H.stones.tiles){t.mesh.children[0].material.emissiveIntensity=.7+Math.sin(H.clock*4)*.25;t.label.position.y=t.label.userData.hLift+Math.sin(H.clock*2)*.06;}const near=hNearestTile(.49);if(near)hSelect(near);}}
+  for(const v of vehicles){const d=v.hDoor;if(!d?.active||modalOpen()||document.hidden)continue;d.t+=dt;const t=d.t/d.duration;d.panel.material=v.chassis.material;d.pivot.visible=true;d.pivot.rotation.y=-1.18*Math.sin(Math.PI*cClamp(t,0,1));if(t>=1){d.active=false;d.pivot.rotation.y=0;tone(820,.045,.055,'triangle');}}
+  const transition=H.transition;if(transition&&!modalOpen()&&!document.hidden){transition.t+=dt;const {v,exit}=transition;v.speed=0;v.velocity?.set(0,0,0);const k=gSmooth(cClamp((transition.t-.3)/.55,0,1));if(!transition.committed){const p=exit?transition.dest:v.mesh.position;osmanPos.x=THREE.MathUtils.lerp(transition.start.x,p.x,k);osmanPos.y=THREE.MathUtils.lerp(transition.start.y,p.y,k);osmanPos.z=THREE.MathUtils.lerp(transition.start.z,p.z,k);if(transition.t>=.85){transition.committed=true;if(!exit)enterVehicleBeforeH(v);transition.done?.();}}const body=getActiveMesh();if(body){body.visible=transition.t<.85||exit;body.position.set(osmanPos.x,osmanPos.y,osmanPos.z);body.userData.rightArm.rotation.x=-1.3*Math.sin(Math.min(1,transition.t/1.35)*Math.PI);body.userData.rightLeg.rotation.x=-.7*Math.sin(k*Math.PI);}if(transition.t>=1.35){H.transition=null;gameState.cameraMode=transition.camera;document.getElementById('vehicle-hud').classList.toggle('hidden',!gameState.inVehicle);}}
+  if(canPlay()&&!modalOpen()&&!document.hidden&&!GAME.cut){hAnimate(dt);const c=getInactiveChar();if(c.mesh?.userData.hHeld)c.mesh.userData.hHeld.visible=false;
+    if(gameState.inVehicle?.hMotor){const v=gameState.inVehicle,body=getActiveMesh(),u=body.userData;body.visible=true;body.position.copy(v.mesh.position);body.position.y+=.45;body.rotation.set(.1,v.heading,0);u.leftArm.rotation.x=u.rightArm.rotation.x=-1.1;u.leftFore.rotation.x=u.rightFore.rotation.x=-.6;u.leftLeg.rotation.x=u.rightLeg.rotation.x=-1.15;u.leftShin.rotation.x=u.rightShin.rotation.x=1.45;}}
+  const town=gLandAt(osmanPos.x,osmanPos.z)?G.towns.slice().sort((a,b)=>Math.hypot(a.x-osmanPos.x,a.z-osmanPos.z)-Math.hypot(b.x-osmanPos.x,b.z-osmanPos.z))[0]:null;if(town&&gLandAt(osmanPos.x,osmanPos.z)){const place=Object.values(B.places).filter(p=>!p.internal&&Math.hypot(p.x-osmanPos.x,p.z-osmanPos.z)<20).sort((a,b)=>Math.hypot(a.x-osmanPos.x,a.z-osmanPos.z)-Math.hypot(b.x-osmanPos.x,b.z-osmanPos.z))[0];document.getElementById('hud-location').textContent=town.name+(place?' • '+place.name:'');}
+}
+function buildStageH(){
+  for(const p of Object.values(B.places))if(/^f_-?\d+_-?\d+$/.test(p.id)||p.name===p.id)p.internal=true;
+  const style=document.createElement('style');style.textContent=`#h-hint,#h-speech{position:fixed;z-index:32;pointer-events:none;width:max-content;max-width:min(620px,92vw);left:50%;transform:translateX(-50%);padding:7px 12px;border:1px solid #6ee7b7;border-radius:12px;background:#071d30ed;font-size:12px;text-align:center}#h-hint{bottom:54px}#h-speech{top:145px}#h-cook{position:fixed;z-index:33;left:50%;transform:translateX(-50%);top:35%;padding:10px;background:#071d30ed;border-radius:12px;max-width:85vw}#h-cook button{padding:8px;background:#065f46;border-radius:8px}.h-heroes{font-size:12px;color:#b9cedd;line-height:1.5}.a-overlay .a-panel{max-height:94dvh;overflow:auto}.touch-device #h-hint{bottom:184px}.h-selecting #interact-prompt{visibility:hidden}.h-selecting.touch-device #c-life-hud,.h-selecting.touch-device #d-status{display:none}.h-selecting.touch-device #toast-container{bottom:calc(250px + env(safe-area-inset-bottom))}.touch-device #h-speech{top:154px}@media(max-height:480px){.h-selecting.touch-device #toast-container{bottom:auto;top:94px;max-width:38vw;left:45%}#h-speech,.touch-device #h-speech{top:75px;left:52%;max-width:43vw;font-size:10px}#h-hint,.touch-device #h-hint{bottom:10px;max-width:38vw;font-size:10px}#h-cook{top:24%}}`;
+  document.head.appendChild(style);for(const [key,id]of [['hint','h-hint'],['speech','h-speech'],['cook','h-cook']]){H[key]=document.createElement('div');H[key].id=id;H[key].hidden=true;if(key==='speech')H[key].setAttribute('aria-live','polite');document.body.appendChild(H[key]);}
+  window.addEventListener('resize',()=>{const stones=H.stones;if(stones)hShowStones(stones.title,stones.entries,stones.page,stones.anchor);});
+  const biography='<p class="h-heroes"><b>Osman</b> — Üsküdar’da yaşayan, silah kullanmada deneyimli kahraman.<br><b>Defne Yıldız</b> — Pendikli kurye; motoruyla şehri tanır, hızlı koşar, yükseğe sıçrar ve çevik tırmanır. Silah kontrolü daha zayıftır.<br>Tab veya Telefon → Karakter değiştir.</p>';
+  document.querySelector('#main-menu .a-panel')?.insertAdjacentHTML('beforeend',biography);
+  const oldPanel=cPanel;cPanel=function(title,html,kind='page'){
+    if(kind==='creator'){const result=oldPanel(title,biography+html,kind);return result;}
+    if(kind==='cooking'){hClearStones();C.panel=null;H.cook.innerHTML=html.replace(/<div class="c-cook-window">.*?<\/div>/,'');H.cook.hidden=false;H.cook.querySelector('[data-c="take"]')?.addEventListener('click',cTakeMeal);return;}
+    const convert=kind==='g-shop'||/^(Ocak|Market|AVM • (Giyim|Elektronik)|İş ilanları|Tamirci \/ Bilgisayar|Galeri|Telefon • Hizmetler|Kuaför|Banyo|Okul|Evim)/.test(title);
+    if(!convert)return oldPanel(title,html,kind);const shop=kind==='g-shop'?G.shops.find(s=>s.id===G.activeShop):null;const type=shop?.type||(/Galeri|Tamirci/.test(title)?'galeri':/Giyim/.test(title)?'giyim':/Elektronik/.test(title)?'telefon':/Market/.test(title)?'market':'hizmet'),merchant=!!shop||/^(Market|AVM|Galeri|Tamirci|Telefon • Hizmetler|Kuaför)/.test(title);const entries=hPanelOptions(title,html,merchant?type:null);const v=merchant?hVendor(type):null;
+    if(v&&H.dialogue?.vendor!==v)return hOffer(v,title,entries);return hShowStones(title,entries);
+  };
+  const oldClose=cClose;cClose=function(cancel=true){hClearStones();H.cook.hidden=true;return oldClose(cancel);};
+  const oldFinish=cFinishAnimation;cFinishAnimation=function(success=true){H.cook.hidden=true;return oldFinish(success);};
+  // Satıcılar tezgâhın arkasında durur; farklı isim, tür başına yedi replik.
+  const names=['Aylin','Cemil','Sema','Mahir','Derya','Ercan','Nermin','Barış','Fikret','Aslı','Yasemin','Rıza'];
+  const addVendor=(type,x,z,n=null)=>{const name=names[H.vendors.length%names.length]+[' Usta',' Hanım',' Bey'][H.vendors.length%3];n ||= spawnNPC({x,z,name,role:'friend',shirtColor:[0x0f766e,0x9f1239,0x854d0e][H.vendors.length%3]});n.dStationary=true;n.mesh.userData.dynamic=true;n.mesh.userData.hInteraction=true;const v={type,name,n,until:0};H.vendors.push(v);return v;};
+  for(const s of G.shops)addVendor(s.type,s.x,s.z-2.15);
+  for(const type of ['market','galeri','hizmet','giyim']){const it=interactables.find(it=>type==='market'?/🛒 Market|Büfe • Yiyecek/.test(it.label):type==='galeri'?/Galeri •/.test(it.label):type==='giyim'?/👗 Giyim/.test(it.label):/Kuaför|Berber/.test(it.label));if(it)addVendor(type,it.x,it.z-2);}
+  addVendor('silah',D.actors.seller.mesh.position.x,D.actors.seller.mesh.position.z,D.actors.seller);
+  for(const it of interactables){const type=/Silah (Dükkanı|ve mermi)|Silah satıcısı/i.test(it.label)?'silah':/MANAV|MAHALLE FIRINI|Market|Yemek alanı|Büfe • Yiyecek/i.test(it.label)?'market':/Kıyafet Merkezi|Gardırop|Giyim/.test(it.label)?'giyim':/Berber|Kuaför|Makyaj|Makeup|Cilt Bakım|Doktor|Dişçi|Tamirci/.test(it.label)?'hizmet':null;if(type&&!H.vendors.some(v=>v.type===type&&Math.hypot(v.n.mesh.position.x-it.x,v.n.mesh.position.z-it.z)<12))addVendor(type,it.x,it.z-2);}
+  const oldFood=cFoodShop;cFoodShop=function(){const v=hVendor('market');if(v&&H.dialogue?.vendor!==v){const html=Object.entries({sebze:35,et:90,yumurta:20,makarna:30,ekmek:15,elma:12,meal:80,powerbank:250}).map(([k,p])=>({label:k+' · ₺'+p,run:()=>hPurchase(v,()=>cBuyFood(k))}));return hOffer(v,'Market',html);}return oldFood();};
+  openClothingModal=function(){return hOffer(hVendor('giyim'),'Kıyafet seç',Object.values(OUTFIT_PRESETS).map(p=>({label:p.name+' · ₺'+p.price,run:()=>hPurchase(hVendor('giyim'),()=>applyOutfitPreset(p.id))})));};
+  const oldBarberLook=applyBarberLook;applyBarberLook=function(...args){const money=gameState.money,result=oldBarberLook(...args);if(gameState.money<money){cApplyProfile();cSave();}return result;};
+  openBarberModal=function(){const v=hVendor('hizmet');return hOffer(v,'Berber • Stil seç',HAIR_STYLES.map(h=>({label:h.label+' · ₺400',run:()=>hPurchase(v,()=>applyBarberLook(h.id,null,null))})).concat(HAIR_COLORS.map(c=>({label:c.label+' saç rengi · ₺400',run:()=>hPurchase(v,()=>applyBarberLook(null,c.hex,null))})),BEARD_STYLES.map(b=>({label:b.label+' · ₺400',run:()=>hPurchase(v,()=>applyBarberLook(null,null,b.id))}))));};
+  openSkinCareModal=function(){const v=hVendor('hizmet');return hOffer(v,'Cilt bakımı',[{label:'Cilt bakımı · ₺2500',disabled:!!getActiveChar().skinFixed,run:()=>hPurchase(v,()=>{applySkinTreatment();cSave();})},{label:'Şimdilik vazgeç',run:()=>{H.dialogue=null;}}]);};
+  openMakeupStudioModal=function(){const v=hVendor('hizmet');return hOffer(v,'Makyaj stüdyosu',[{label:'Profesyonel makyaj · ₺1200',run:()=>hPurchase(v,()=>{applyMakeupStudio();cSave();})},{label:'Şimdilik vazgeç',run:()=>{H.dialogue=null;}}]);};
+  openTuningModal=function(){if(gameState.inVehicle)return showToast('Yükseltme taşlarını kullanmak için önce araçtan in.','blue');return dUpgradePanel();};
+  const gunItems=[['knife',900],['bat',1500],['pistol',2200],['revolver',3200],['smg',4800],['shotgun',5500],['rifle',6500],['sniper',9000],['grenade',3500],['rpg',12000]];
+  openGunShopModal=function(){const n=D.actors.seller;if(dDistance(n.mesh.position)<12&&(n.knockedDown||n.dAlert))return dShop();const v=hVendor('silah');return hOffer(v,'Silah / Cephane',gunItems.map(([id,price])=>{const w=gameState.weapons.find(w=>w.id===id);return {label:w.name+(w.owned?' • Kuşan':' · ₺'+price),run:()=>hPurchase(v,()=>{w.owned?equipWeaponById(id):buyShopWeapon(id,price);cSave();})};}).concat([{label:'60 mermi · ₺750',run:()=>hPurchase(v,()=>{buyAmmoPack();cSave();})},{label:'3 bomba · ₺1200',run:()=>hPurchase(v,()=>{buyGrenadePack();cSave();})},{label:'4 roket · ₺1800',run:()=>hPurchase(v,()=>{buyRocketPack();cSave();})}]));};
+  // Pazarlık aynı satıcıya dönüşte yeniden zar atılarak sömürülemez.
+  const offerBefore=hOffer;hOffer=function(v,title,entries){if(v&&v.bargainUntil>H.clock){H.dialogue={vendor:v,attempted:true,discount:!!v.bargainDiscount};return hShowStones(title,entries);}return offerBefore(v,title,entries);};
+  const oldEquip=equipWeaponById;equipWeaponById=function(id){const w=gameState.weapons.find(w=>w.id===id);if(!w?.owned||H.weapon||id===gameState.weapons[gameState.currentWeaponIdx].id)return;if(gameState.life.carryingLaptop&&id!=='fist')return oldEquip(id);H.weapon={t:0,committed:false,commit:()=>oldEquip(id)};};
+  const oldAttack=performAttack;performAttack=function(){if(H.weapon||H.transition)return;if(gameState.currentWeaponIdx===0&&gameState.attackCooldown<=0)hPose('punch',.32);return oldAttack();};
+  const oldShot=dShotHit;dShotHit=function(w,direction){if(gameState.activeChar==='defne'){const spread=.025+(D.recoil||0);const dir=direction||new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch));direction=dir.clone().add(new THREE.Vector3((Math.random()-.5)*spread,(Math.random()-.5)*spread,0)).normalize();}return oldShot(w,direction);};
+  const oldDoor=updateDoorB;updateDoorB=function(d,dt){if(d.open!==d.hWasOpen&&Math.hypot(d.x-osmanPos.x,(d.frontZ??d.z)-osmanPos.z)<4){hPose('door');d.hWasOpen=d.open;}return oldDoor(d,dt);};
+  const oldToggle=toggleVehicle;toggleVehicle=function(){if(H.transition)return;if(gameState.inVehicle)return hCarTransition(gameState.inVehicle,true);const near=vehicles.filter(v=>!v.exploded&&!v.gUnavailable&&dDistance(v.mesh.position)<4.8).sort((a,b)=>dDistance(a.mesh.position)-dDistance(b.mesh.position))[0];if(near?.hasDriver)hOpenCarDoor(near);return oldToggle();};
+  const oldStep=stepBPlayer;stepBPlayer=function(dt){if(H.transition)return false;const airborne=!isGrounded,vy=osmanVel.y;const result=oldStep(dt);if(airborne&&isGrounded&&vy<-7&&!gameState.isDead)hPose('roll',.6);return result;};
+  const oldDispatch=dDispatch;dDispatch=function(){const from=D.policeCars.length;oldDispatch();for(let i=from;i<D.policeCars.length;i++){const v=D.policeCars[i],n=D.units[i];hOpenCarDoor(v);if(n){n.hExitCar={v,t:0};n.mesh.visible=false;}}};
+  const oldNpc=dNpcTick;dNpcTick=function(n,dt,now){if(n.hExitCar){const e=n.hExitCar;e.t+=dt;const p=new THREE.Vector3(-.4-e.t*1.7,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),e.v.heading).add(e.v.mesh.position);n.mesh.position.set(p.x,groundHeight(p.x,p.z),p.z);n.mesh.visible=e.t>.25;if(e.t>1.1){e.v.hasDriver=false;n.hExitCar=null;}return true;}return oldNpc(n,dt,now);};
+  updaters.push(dt=>{if(H.packing){H.packing+=dt;if(H.packing>=2.1){H.packing=0;D.action++;}}});
+  const oldCreateBody=cCreateBody;cCreateBody=function(){const body=oldCreateBody();if(!body.userData.hK1)hQueueHuman(body,{shirtColor:parseInt(gameState.life.profile.clothes.slice(1),16),pantsColor:parseInt((gameState.life.profile.pants||'#0f172a').slice(1),16),skinColor:parseInt(gameState.life.profile.skin.slice(1),16),hairColor:parseInt(gameState.life.profile.hairColor.slice(1),16),gender:gameState.life.profile.gender,hDefne:gameState.activeChar==='defne'});return body;};
+  const oldApply=cApplyProfile;cApplyProfile=function(){const result=oldApply();hStyleK1();return result;};
+  const oldAppearance=gAppearance;gAppearance=function(){if(getActiveMesh()?.userData.hK1){hStyleK1();return;}return oldAppearance();};
+  CHARACTERS.defne.name='Defne Yıldız';CHARACTERS.defne.homeName='Pendik • Defne Yıldız’ın Evi';
+  for(const c of Object.values(CHARACTERS)){c.money=c.id==='defne'?6500:gameState.money;c.bank=c.id==='defne'?1200:gameState.bank;c.heat=0;c.wanted=0;c.wantedTimer=0;c.thirst=100;c.ammoCount=48;c.currentWeaponIdx=0;c.equipment={shoe:'terlik',shoes:['terlik'],phoneLevel:0};c.profile={...gameState.life.profile,name:c.name,gender:c.id==='defne'?'female':'male',hair:c.id==='defne'?'long':'classic',hairColor:c.hairColor,clothes:c.id==='defne'?'#c026d3':'#2563eb'};}
+  if(CHARACTERS.defne.mesh){const cfg=H.humanQueue.get(CHARACTERS.defne.mesh)||{};cfg.hDefne=true;H.humanQueue.set(CHARACTERS.defne.mesh,cfg);}
+  const home=CHARACTERS.defne.homePos;bClimb('Defne’nin kurye merdiveni',home.x+5,home.z-2,home.y,home.y+4.8,home.x+3,home.z-2,'ladder');H.defneClimb=B.climbs[B.climbs.length-1];
+  const motorSpot=dFreeSpot({x:home.x,z:home.z+7},3)||{x:home.x,z:home.z+8};const motor=dBicycle(motorSpot.x,motorSpot.z);motor.bicycle=false;motor.hMotor=true;motor.modelApplied=true;motor.name='Defne’nin Kurye Motoru';motor.maxSpeed=motor.baseSpeed=27;motor.accel=motor.baseAccel=5;motor.mass=180;motor.price=0;
+  cMesh('BoxGeometry',[.48,.45,.62],0xc026d3,motor.mesh,0,.85,0);cMesh('BoxGeometry',[.5,.4,.5],0x262b38,motor.mesh,0,1.1,-.75);cMesh('SphereGeometry',[.13,10,6],0xfef3c7,motor.mesh,0,1.2,.78);CHARACTERS.defne.ownedCar=motor;CHARACTERS.osman.ownedCar=gameState.ownedCar;H.motor=motor;
+  H.initialHeroes=JSON.parse(JSON.stringify({active:'osman',heroes:Object.fromEntries(Object.values(CHARACTERS).map(c=>[c.id,hHeroData(c)]))}));
+  const oldNewGame=fNewGame;fNewGame=function(){const result=oldNewGame();if(result){GAME.cancelMission();resetTransientStates();hRestore(JSON.parse(JSON.stringify(H.initialHeroes)));H.introDone=false;}return result;};
+  hRegisterMissions();
+  bInteract(-340,0,-65,'Spor salonu • Makine seç',()=>hShowStones('Spor salonu makineleri',[['weights','🏋 Ağırlık'],['treadmill','🏃 Koşu bandı'],['pullup','🧗 Barfiks'],['bag','🥊 Kum torbası']].map(([id,label])=>({label,run:()=>cExercise(id)}))),{radius:4});
+  const phone=document.getElementById('c-phone-apps');if(phone){const button=document.createElement('button');button.className='c-phone-button';button.textContent='🔄 Osman / Defne • Tab';button.onclick=()=>{document.getElementById('phone-ui').classList.add('hidden');switchActiveCharacter();};phone.appendChild(button);const missions=document.createElement('button');missions.className='c-phone-button';missions.textContent='🏍 Defne’nin hikâyesi';missions.onclick=hDefneMissions;phone.appendChild(missions);}
+  keybinds.character={label:'Karakter değiştir (Osman / Defne)',code:'Tab'};DEFAULT_KEYBINDS.character={...keybinds.character};updateHudKeyBadges();
+  const oldBank=dBankSteps;dBankSteps=function(m){const steps=oldBank(m),plan=steps[0].fn,threat=steps[2].fn;steps[0].fn=()=>{const ok=plan();if(ok&&gameState.weapons[gameState.currentWeaponIdx].magSize)equipWeaponById('fist');return ok;};steps[2].fn=()=>{const ok=threat();if(ok)hPose('aim',1.6);return ok;};return steps;};
+  for(const n of npcs)if(!H.humanQueue.has(n.mesh))hQueueHuman(n.mesh,{});
+  H.ready=true;H.loading=hLoadHumans();hInstallTests();GAME.resetters.push(()=>{hClearStones();H.dialogue=null;H.transition=null;H.weapon=null;H.pose=null;H.packing=0;H.cook.hidden=true;H.speech.hidden=true;});
+  // Eski yardımcılarda yakalanmış fonksiyon referanslarını yeni davranışa bağla.
+  GAME.testC.food=cFoodShop;GAME.testD.equip=id=>{const w=gameState.weapons.find(w=>w.id===id);if(!w)return false;w.owned=true;equipWeaponById(id);return true;};
+}
+
+// ===== [H] TEST MENÜSÜ: TARAYICI KONSOLUNDA GAME.testH.help() =====
+function hInstallTests(){GAME.testH={
+  help:()=>({'state()':'Taşlar, diyalog, animasyon ve aktif karakter','kitchen() / market() / gym() / clothes() / jobs() / garage() / upgrades()':'Dünya içi seçim taşlarını aç','stones()':'Taş konumları ve etiketleri; 2–5 seçenek, uzun listelerde sayfalama','select(index)':'Yakındaki taşa E ile basmayı dene; yürüyerek de seçilir','vendors() / shop(id)':'Satıcılar ve dükkân diyalogları','bargain()':'Yakındaki satıcıyla pazarlık (karizma / takipçi / şans)','characters() / switch()':'İki kahraman ve karakter değişimi','missions() / mission(id)':'Defne tanıtımı ve üç hikâye görevi','door(index=0)':'Bir araç kapısını menteşesinde aç / kapat','models()':'K1 parça durumları, yakın modeller ve FP kollar','animate(kind)':'door, pack, punch, roll hareketlerini göster','save() / reload()':'İki karakteri kaydet / yükle','selfCheck()':'Kurulum, görünür mekanlar, K1 ve görev denetimi'}),
+  state:()=>({active:gameState.activeChar,stones:!!H.stones,panel:C.panel,dialogue:H.dialogue?{seller:H.dialogue.vendor.name,discount:H.dialogue.discount,attempted:H.dialogue.attempted}:null,animation:C.animation?.kind||H.pose?.kind,weaponTransition:!!H.weapon,carTransition:!!H.transition,worldTime:gameState.timeMinutes}),
+  kitchen:()=>cKitchen({x:osmanPos.x,y:osmanPos.y+1,z:osmanPos.z-1}),market:()=>cFoodShop(),gym:()=>hShowStones('Spor',[['weights','Ağırlık'],['treadmill','Koşu bandı'],['pullup','Barfiks'],['bag','Kum torbası']].map(([id,label])=>({label,run:()=>cExercise(id)}))),clothes:()=>openClothingModal(),jobs:()=>cJobs(),garage:()=>dGarage(),upgrades:()=>dUpgradePanel(),
+  stones:()=>H.stones?{title:H.stones.title,page:H.stones.page,pages:H.stones.pages,tiles:H.stones.tiles.map(t=>({label:t.entry.label,disabled:!!t.entry.disabled,x:t.mesh.position.x,y:t.mesh.position.y,z:t.mesh.position.z}))}:null,
+  select:i=>{const t=H.stones?.tiles[i];return t&&Math.hypot(t.mesh.position.x-osmanPos.x,t.mesh.position.z-osmanPos.z)<1.4?hSelect(t):false;},
+  vendors:()=>H.vendors.map(v=>({name:v.name,type:v.type,lines:H_LINES[v.type].length,x:v.n.mesh.position.x,y:v.n.mesh.position.y,z:v.n.mesh.position.z})),shop:id=>gShopPanel(id),
+  bargain:()=>{const v=H.vendors.filter(v=>dDistance(v.n.mesh.position)<7)[0];if(!v)return false;return hOffer(v,'Ürünlere göz at', [{label:'Ürünler',run:()=>v.type==='silah'?openGunShopModal():v.type==='galeri'?dGarage():cFoodShop()}]);},
+  characters:()=>{hCaptureHero();return Object.values(CHARACTERS).map(hHeroData);},switch:()=>switchActiveCharacter(),missions:()=>GAME.missionRegistry.filter(m=>m.stageH).map(m=>({id:m.id,title:m.title,req:m.req,done:!!GAME.missions.done[m.id]})),mission:id=>{if(!GAME.missionRegistry.some(m=>m.stageH&&m.id===id)||gameState.activeChar!=='defne')return false;return GAME.startMission(id);},
+  door:(i=0)=>{const v=vehicles[i];if(!v)return false;hOpenCarDoor(v);return {car:v.name,hinge:v.hDoor?.pivot.position.toArray()};},models:()=>({status:{...H.modelStatus},parts:Object.keys(H.models),near:(GAME.humans||[]).filter(h=>h.userData.hK1).length,fp:!!fpRightArm?.userData.hK1,shoePlateRemoved:!!H.models.ayakkabi}),animate:kind=>{if(!['door','pack','punch','roll'].includes(kind))return false;hPose(kind,kind==='roll'?.6:1);return true;},save:()=>cSave(),reload:()=>cLoad(),
+  selfCheck:()=>({ready:H.ready,defne:CHARACTERS.defne.name==='Defne Yıldız',separateWallets:Object.values(CHARACTERS).every(c=>Number.isFinite(c.money)&&Number.isFinite(c.heat)),publicPlaces:GAME.places().every(p=>!/^f_-?\d+_-?\d+$/.test(p.ad)),missions:GAME.missionRegistry.filter(m=>m.stageH).length===4,vendorLines:H.vendors.every(v=>H_LINES[v.type].length>=6),models:Object.keys(H.models).length===11,fpArms:!!fpRightArm?.userData.hK1,tab:keybinds.character.code==='Tab',stoneLimit:!H.stones||H.stones.tiles.length<=5,nonModal:!H.stones||!C.panel,oldHelpers:['testB','testC','testD','testF','testG'].every(k=>!!GAME[k])})
 };}
 
 initializeStageA();
