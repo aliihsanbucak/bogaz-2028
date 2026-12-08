@@ -57,5 +57,10 @@ Aşamalar:
 - [x] G — Dünya: dağlık/tepelik arazi, büyük adalar, ayakkabı mağazası ve diğer dükkanlar, harita büyür
 - [x] H — Etkileşim: seçenek menüleri yerine dünyada "basma taşları", satıcı diyalogları, araba kapısı aç/kapa animasyonu, soygunda silahı sırta alma ve benzeri animasyonlar, ikinci ana karakter
 - [x] I — Aksiyon: en yüksek aranmada helikopterler, çatışmalı/helikopter/bisiklet görevleri, otobüs-minibüs-taksi şoförlüğü, jetpack, gümrüksüz mal, daha çok görev
-- [ ] J — Zaman: oyun başında dönem seçimi + zaman makinesi (1950/1990/2028)
-- [~] K — 3D (K1 modeller üretildi 1ba447c; oyuna bağlama G'de): Blender'da binalar, insanlar, ağaçlar, feribot/vapur, uçak, helikopter
+- [x] J — Zaman: oyun başında dönem seçimi + zaman makinesi (1950/1990/2028)
+- [x] K — 3D: 29 Blender modeli (1ba447c), G–H aşamalarında oyuna bağlandı
+
+### Prompt 2 sonucu — 8 Aralık 2026
+F–K tamam; her aşama headless Chrome'da test edildi (konsol hatası 0, tüm `GAME.testF..J.selfCheck()` geçti). Üretim Codex (sol-high), dönem araştırması Gemini, kontrol Claude.
+Açık kalanlar: görevlerin hepsi baştan sona elle oynanmadı; 1950/1990 görünüm farkı bazı bölgelerde az (Taksim); gerçek telefonda FPS ölçülmedi.
+Test yardımcıları: `GAME.testF` … `GAME.testJ` (her birinde help() ve selfCheck()).

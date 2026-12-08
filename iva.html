@@ -163,8 +163,8 @@
         <span id="hud-time">22:30</span>
       </div>
       <div class="flex items-center justify-between text-[10px] text-amber-200/90 font-semibold mt-0.5">
-        <span>Boğaz 2028</span>
-        <span>28 Kasım 2028</span>
+        <span id="j-hud-title">Boğaz 2028</span>
+        <span id="j-hud-date">28 Kasım 2028</span>
       </div>
       <div class="mt-1 text-xs font-bold text-amber-300 leading-snug" id="hud-mission">
         Serbest Açık Dünya: Köprülerden Pendik'a geçebilir veya görev alabilirsin.
@@ -1167,6 +1167,7 @@ function swimFloorAt(x, z) { return (!isOnWalkableLand(x, z) && isSwimmable(x, z
 function getGroundHeightAt(x, z, currentY) {
   let groundY = groundHeight(x,z);
   for (const slab of floorSlabs) {
+    if(slab.jDisabled)continue; // ===== [J] DÖNEMDE OLMAYAN KÖPRÜ / KAT =====
     if (x >= slab.minX && x <= slab.maxX && z >= slab.minZ && z <= slab.maxZ) {
       if (currentY >= slab.topY - 0.55 && slab.topY > groundY) {
         groundY = slab.topY;
@@ -2148,6 +2149,8 @@ function buildTwoIslandsAndBridge() {
   }
 
   // ========== KISA MERKEZ BOĞAZ ASMA KÖPRÜSÜ ==========
+  // ===== [J] KÖPRÜNÜN GÖRSEL VE FİZİK KAYNAKLARINI BİRLİKTE İZLE =====
+  const jBridgeCapture=jCaptureBegin();
   const bridgeDeck = new THREE.Mesh(
     new THREE.BoxGeometry(43, 0.45, 13.6),
     deckMat
@@ -2177,6 +2180,7 @@ function buildTwoIslandsAndBridge() {
     scene.add(crossBeam);
   }
   createSignBanner("BOĞAZ ASMA KÖPRÜSÜ • 2028", 0, 16.5, 0, Math.PI / 2, '#0f172a', '#facc15');
+  jCaptureEnd(jBridgeCapture,'bridge');
 
   // ========== UZUN ÇAPRAZ KÖPRÜLER (BATI ↔ KUZEY & DOĞU ↔ KUZEY) ==========
   // Yardımcı: uzun diyagonal köprü oluştur (segmentli, pilonlu, korkuluklu)
@@ -2269,6 +2273,7 @@ function buildTwoIslandsAndBridge() {
   }
 
   function createStraightBridge(bx0, name) {
+    const jCapture=jCaptureBegin();
     const z0 = 134, z1 = 154, len = z1 - z0, mz = (z0 + z1) / 2;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.5, len), deckMat);
     deck.position.set(bx0, -0.12, mz); deck.receiveShadow = true; scene.add(deck);
@@ -2292,6 +2297,7 @@ function buildTwoIslandsAndBridge() {
       dash.rotation.x = -Math.PI / 2; dash.position.set(bx0, 0.15, 136 + k * 5.4); scene.add(dash);
     }
     createSignBanner(name, bx0, 9.5, 144, 0, '#0f172a', '#38bdf8');
+    jCaptureEnd(jCapture,'bridge');
   }
   createStraightBridge(-39, "ÜSKÜDAR - PENDİK KÖPRÜSÜ");
   createStraightBridge(39, "KARTAL - PENDİK KÖPRÜSÜ");
@@ -4331,7 +4337,7 @@ function closeModal(id) {
 
 function triggerInteract() {
   if (!canPlay() || GAME.flight) return;
-  if (currentInteractable && currentInteractable.action) currentInteractable.action();
+  if (currentInteractable && !currentInteractable.jUnavailable && (!currentInteractable.enabled||currentInteractable.enabled()) && currentInteractable.action) currentInteractable.action();
 }
 
 // ===== [A] GİRDİ KONTROLLERİ: Input.actions AŞAĞIDA =====
@@ -5130,6 +5136,7 @@ function simulateWorld(dt, now) {
   currentInteractable = null;
   let nearestInteraction = Infinity;
   for (const it of interactables) {
+    if(it.jUnavailable)continue; // ===== [J] DÖNEMDE OLMAYAN YAPI =====
     if (it.enabled && !it.enabled()) continue;
     if (Math.hypot(osmanPos.x - it.x, osmanPos.z - it.z) <= it.radius && Math.abs((osmanPos.y + 1.0) - it.y) < 2.2) {
       const distance = Math.hypot(osmanPos.x-it.x,osmanPos.z-it.z);
@@ -5377,6 +5384,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
   // ---- Yüksek gökdelenler ----
   function tallTower(cx, cz, w, d, H) {
     const p = spot(cx, cz, w / 2 + 1, d / 2 + 1); if (!p) return;
+    const jCapture=jCaptureBegin();
     const side = winMat(Math.max(w, d), H), top = lm(0x334155);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), [side, side, top, top, side, side]);
     body.position.set(p.x, H / 2, p.z); scene.add(body);
@@ -5385,12 +5393,14 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     const rl = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
     rl.position.set(p.x, H + 15.2, p.z); scene.add(rl); blinkers.push(rl);
     col(p.x, p.z, w, d, H);
+    jCaptureEnd(jCapture,'tower');
   }
 
   // ---- Büyük apartman: asansörlü, çatı çıkışlı ----
   function megaApartment(cx, cz, name, F) {
     const w = 20, d = 16, fh = 3.6, H = F * fh;
     const p = spot(cx, cz, w / 2 + 2, d / 2 + 4); if (!p) return;
+    const jCapture=jCaptureBegin();
     const x = p.x, z = p.z, fz = z + d / 2, bz = z - d / 2, t = 0.6;
     const wall = winMat(w, H), side = winMat(d, H), floorM = lm(0xd6d3d1), wood = lm(0x7c2d12);
     bx(w, H, t, x, H / 2, bz, wall); bx(t, H, d, x - w / 2, H / 2, z, side); bx(t, H, d, x + w / 2, H / 2, z, side);
@@ -5464,6 +5474,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         else { el.floorIdx = i; el.targetY = fy; showToast('🛗 Asansör çağrıldı...', 'blue'); }
       } });
     });
+    jCaptureEnd(jCapture,'apartment');
   }
 
   // ---- Odalı ev: yatak odaları, banyo, salon, mutfak ----
@@ -6231,6 +6242,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
   ];
   const avail = (k) => MS.find(d => d.giver === k && !GM.done[d.id] && (d.req || []).every(r => GM.done[r]));
   function startMission(def) {
+    // ===== [J] ESKİ OTOMATİK GÖREV VERİCİLERİ DE DÖNEM KURALINA UYAR =====
+    if(GAME.J?.ready&&J.year!==2028&&(!def.stageJ||def.era!==J.year))return false;
     if (!canPlay() || GM.active || cut || flight || gameState.inVehicle || gameState.isDead || gameState.inPrison || (def.canStart&&!def.canStart())) { showToast('Önce mevcut yolculuğunu veya görevini bitir.', 'amber'); return; }
     gameState.occupation = def.title;
     const m = GM.active = { def, i: -1, npcs: [], cars: [], fail: null, steps: [], left: 0 };
@@ -6612,6 +6625,8 @@ const Input = window.Input = {
 function setTouchKey(k,v) { Input.press(k,v,'touch'); }
 function isActionDown(action) { return !!Input.actions[action]; }
 function dispatchAction(action, down) {
+  // ===== [J] DÖNEM, ZAMAN GEÇİŞİ VE YOLCU GİRDİ ÖNCELİĞİ =====
+  if (GAME.J?.ready && jHandleAction(action,down)) return;
   // ===== [I] UÇUŞ, TAKTİK VE GÖREV İŞLEMİ ÖNCELİĞİ =====
   if (GAME.I?.ready && iHandleAction(action,down)) return;
   // ===== [C] MODAL VE ANİMASYON GİRDİ ÖNCELİĞİ =====
@@ -6843,6 +6858,7 @@ function stepSimulation(now) {
   if (GAME.G?.ready) gFrame(realDt);
   if (GAME.H?.ready) hFrame(realDt);
   if (GAME.I?.ready) iFrame(realDt);
+  if (GAME.J?.ready) jFrame(realDt);
   if(renderer&&scene) { if(GAME.ready) enforceBBudget(); renderer.render(scene,camera); } else renderFallback2D();
   GAME.frames++;GAME.fpsTime+=elapsed;
   if(GAME.fpsTime>=.5){
@@ -7200,7 +7216,7 @@ function finishStageAWorld() {
   if(GAME.ready)return;
   installWaterPoints();buildEffectPools();
   // ===== [B] DÜNYAYI A BİRLEŞTİRMESİNDEN ÖNCE KUR =====
-  buildStageB();buildStageC();buildStageD();buildStageE();buildStageF();buildStageG();buildStageH();buildStageI();
+  buildStageB();buildStageC();buildStageD();buildStageE();buildStageF();buildStageG();buildStageH();buildStageI();buildStageJ();
   GAME.humans=[];scene.traverse(o=>{if(o.userData.headGroup)GAME.humans.push(o);});
   gSanitizeProps();batchStaticWorld();GAME.refreshWetMaterials?.();
   GAME.cullPoint=new THREE.Vector3();
@@ -7761,7 +7777,7 @@ function stepBPlayer(dt){
     const ahead=colliders.find(c=>!c.door&&c.maxY-p.y>.5&&c.maxY-p.y<1.55&&p.x+fx*1.2>c.minX-.1&&p.x+fx*1.2<c.maxX+.1&&p.z+fz*1.2>c.minZ-.1&&p.z+fz*1.2<c.maxZ+.1);
     if(ahead&&isGrounded){const to={x:p.x+fx*1.6,z:p.z+fz*1.6,y:ahead.maxY};m.mode='vault';m.t=0;m.from={...p};m.to=to;return true;}
     // Alçak çatı kenarında tutunma; yalnız yürünebilir slab olan üst yüzeyler.
-    const ledge=floorSlabs.find(s=>s.topY-p.y>1&&s.topY-p.y<2.8&&p.x+fx> s.minX&&p.x+fx<s.maxX&&p.z+fz>s.minZ&&p.z+fz<s.maxZ);
+    const ledge=floorSlabs.find(s=>!s.jDisabled&&s.topY-p.y>1&&s.topY-p.y<2.8&&p.x+fx> s.minX&&p.x+fx<s.maxX&&p.z+fz>s.minZ&&p.z+fz<s.maxZ);
     if(ledge&&!isGrounded){m.mode='mantle';m.t=0;m.from={...p};m.to={x:p.x+fx*1.5,y:ledge.topY,z:p.z+fz*1.5};return true;}
     const wall=colliders.find(c=>c.maxY>p.y+1.8&&p.x+fx*.85>c.minX&&p.x+fx*.85<c.maxX&&p.z+fz*.85>c.minZ&&p.z+fz*.85<c.maxZ);
     if(!isGrounded&&wall&&m.mode!=='walljump'){m.mode='walljump';m.t=0;m.dx=-fx;m.dz=-fz;osmanVel.y=6.5;}
@@ -8426,7 +8442,7 @@ function dPanel(title,html){cPanel(title,html,'stageD');}
 function dProp(type,x,z,y=1){const safe=gPropSpot(x,z,1,1);if(safe){x=safe.x;z=safe.z;}const shape=type==='cone'?'ConeGeometry':type==='bin'?'CylinderGeometry':'BoxGeometry',args=type==='cone'?[.4,1,10]:type==='bin'?[.4,.32,.9,10]:[.8,.8,.8];const mesh=cMesh(shape,args,type==='cone'?0xfb923c:type==='bin'?0x475569:0x9a6c39,scene);mesh.position.set(x,groundHeight(x,z)+y,z);mesh.userData.dynamic=true;const p={mesh,velocity:new THREE.Vector3(),mass:type==='cone'?3:14,radius:.45,spin:0,type};D.props.push(p);return p;}
 function dPhysicsTick(dt){const bodies=[];D.impactCooldown=Math.max(0,D.impactCooldown-dt);
   for(const p of D.props){if(dDistance(p.mesh.position)>120)continue;Physics.integrate(p.mesh.position,p.velocity,dt,{radius:p.radius,height:.8,offset:.42,box:{x:.4,z:.4},restitution:.28,friction:2});if(p.spin>.01){p.mesh.rotation.z+=p.spin*dt;p.mesh.rotation.x+=p.velocity.z*dt;p.spin*=Math.exp(-1.7*dt);}bodies.push({id:dBodyId(p),p:p.mesh.position,v:p.velocity,r:p.radius,mass:p.mass,prop:p});}
-  for(const car of vehicles)if(!car.exploded&&dDistance(car.mesh.position)<120)bodies.push({id:dBodyId(car),p:car.mesh.position,v:car.velocity||(car.velocity=new THREE.Vector3()),r:car.bicycle?.65:1.6,mass:car.mass||1200,car});
+  for(const car of vehicles)if(!car.exploded&&!car.jUnavailable&&dDistance(car.mesh.position)<120)bodies.push({id:dBodyId(car),p:car.mesh.position,v:car.velocity||(car.velocity=new THREE.Vector3()),r:car.bicycle?.65:1.6,mass:car.mass||1200,car});
   for(const npc of npcs)if(!npc.dProtected&&!npc.iDormant&&!npc.iBike&&dDistance(npc.mesh.position)<100)bodies.push({id:dBodyId(npc),p:npc.mesh.position,v:npc.velocity||(npc.velocity=new THREE.Vector3()),r:.45,mass:75,npc});
   if(!gameState.inVehicle&&!GAME.flight&&!GAME.I?.flight&&!GAME.I?.jetActive)bodies.push({id:0,p:osmanPos,v:osmanVel,r:.45,mass:80,player:true});Physics.pairs(bodies,dt);if(gameState.inVehicle){osmanPos.x=gameState.inVehicle.mesh.position.x;osmanPos.z=gameState.inVehicle.mesh.position.z;}
 }
@@ -8446,7 +8462,7 @@ function dRoadRoute(from,to){
   const path=[];if(from.x*to.x<0&&Math.abs(from.x)<140&&Math.abs(to.x)<140){path.push({x:from.x<0?-30:30,z:0},{x:to.x<0?-30:30,z:0});}path.push({x:to.x,z:from.z},{x:to.x,z:to.z});return path;
 }
 function dVehiclesTick(dt,now){if(!D.ready)return;
-  for(const v of vehicles){if(dDistance(v.mesh.position)>150&&v!==gameState.inVehicle)continue;dCarSetup(v);v.hitCooldown=Math.max(0,v.hitCooldown-dt);
+  for(const v of vehicles){if(v.jUnavailable||dDistance(v.mesh.position)>150&&v!==gameState.inVehicle)continue;dCarSetup(v);v.hitCooldown=Math.max(0,v.hitCooldown-dt);
     if(v.exploded){v.velocity.set(0,0,0);v.respawnTimer-=dt;if(v.respawnTimer<=0&&v!==gameState.ownedCar){v.exploded=false;v.damage=0;v.chassis.material.color.setHex(v.color);v.smokeMesh.material.opacity=0;}continue;}
     const player=v===gameState.inVehicle,u=v.upgrades;let gas=0,steer=0,brake=false;
     if(player){gas=(Input.actions.forward?1:0)-(Input.actions.backward?1:0);steer=(Input.actions.left?1:0)-(Input.actions.right?1:0);brake=!!Input.actions.jump;if(v.bicycle){if(gameState.life.energy<=1)gas=0;if(gas){gameState.life.energy=Math.max(0,gameState.life.energy-dt*.65);gameState.life.strength=Math.min(100,gameState.life.strength+dt*.025);}}}
@@ -9849,6 +9865,195 @@ function iInstallTests(){GAME.testI={
   jobs:()=>['bus','minibus','taxi'].map(id=>({id,...C_JOBS[id],position:I[id].mesh.position.toArray(),length:I[id].iLength})),stops:()=>I.stops.map(p=>({...p})),shift:()=>cStartShift(),passenger:iTransportStep,workshop:iWorkshop,material:iMaterial,produce:iProduce,sell:iSell,records:()=>({...iData().records}),save:()=>cSave(),reload:()=>cLoad(),menu:iMenu,places:()=>GAME.places().filter(p=>p.ad.startsWith('i_')),
   budget:()=>({quality:GAME.quality,calls:renderer.info.render.calls,limit:450,ok:GAME.quality!=='low'||renderer.info.render.calls<=450}),
   selfCheck:()=>({ready:I.ready,missions:GAME.missionRegistry.filter(m=>m.stageI).length>=20,combatMajority:GAME.missionRegistry.filter(m=>m.stageI&&m.kind==='combat').length===12,heliMissions:GAME.missionRegistry.filter(m=>m.stageI&&m.kind==='heli').length===4,bikeMissions:GAME.missionRegistry.filter(m=>m.stageI&&m.kind==='bike').length===4,heroGates:['osman','defne','both'].every(hero=>GAME.missionRegistry.some(m=>m.stageI&&m.hero===hero)),heliports:I.pads.length===2,policePool:I.helis.filter(h=>h.police).length===2,serviceModels:I.bus.iLength>I.minibus.iLength&&I.minibus.iLength>I.taxi.iLength,stops:I.stops.length===6,waitingPassengers:I.passengers.length===12,jobIntegration:['bus','minibus','taxi'].every(k=>C_JOBS[k].place==='i_otogar'),goods:Object.keys(I_GOODS).join(',')==='saat,parfum,elektronik',saveJSON:!!JSON.parse(JSON.stringify(iRuntimeSnapshot())),mobile:!!I.controls.querySelector('[data-ia="lock"]')&&I.flightControls.querySelectorAll('[data-ih]').length===2,oldHelpers:['testB','testC','testD','testF','testG','testH'].every(k=>!!GAME[k]),budget:GAME.testI.budget().ok})
+};}
+
+// ===== [J] DÖNEMLER, KALICI ZAMAN KAPSÜLÜ VE HIZLI SAHNE KATMANLARI =====
+const J=GAME.J={ready:false,year:2028,clock:0,regions:[],layers:[],vehicles:new WeakMap(),transition:null,ride:null,lastSwitchMs:0,switches:0};
+const J_ERAS={1950:{name:'1950',color:'#b69768',factor:1/200,desc:'Ahşap evler, kırmızı / yeşil tramvay, fayton ve buharlı vapur. Boğaz’da köprü yok.'},1990:{name:'1990',color:'#ba759d',factor:20,desc:'Köşeli otomobiller, dolmuş, kasetçi ve kısa şarjlı büyük cep telefonu.'},2028:{name:'2028',color:'#53bfd2',factor:1,desc:'Modern şehir, akıllı telefon, gökdelenler ve tüm A–I ekipmanları.'}};
+function jData(){const l=gameState.life,d=l.stageJ||={version:1,year:2028,filter:'color',capsule:{weapons:{},heroes:{},items:{}},goods:{},featureBattery:100};d.year=J_ERAS[d.year]?Number(d.year):2028;d.capsule||={};d.capsule.weapons||={};d.capsule.heroes||={};d.capsule.items||={};d.goods||={};if(!['color','sepia','mono'].includes(d.filter))d.filter='color';return d;}
+function jMoney(n,year=J.year){const amount=n*J_ERAS[year].factor;return year===1950?(amount<1?Math.round(amount*100)+' kuruş':amount.toLocaleString('tr-TR',{maximumFractionDigits:2})+' TL'):amount.toLocaleString('tr-TR',{maximumFractionDigits:0})+' TL'+(year===1990?' (1990)':'');}
+function jWeaponAllowed(id,year=J.year){return year===2028||['fist','knife','bat','pistol','revolver','shotgun','j_rifle'].includes(id)||year===1990&&['smg','rifle','sniper','grenade'].includes(id);}
+function jReconcile(){
+  const d=jData(),cap=d.capsule,l=gameState.life;
+  for(const w of gameState.weapons){if(!jWeaponAllowed(w.id)){if(w.owned){cap.weapons[w.id]={mag:w.mag};w.owned=false;}}else if(cap.weapons[w.id]){w.owned=true;if(Number.isFinite(cap.weapons[w.id].mag))w.mag=cap.weapons[w.id].mag;delete cap.weapons[w.id];}}
+  // Kahramanların ayrı G ve I ekipmanlarını kapsülde tut; kayıt sırasında sahiplik kaybolmaz.
+  for(const id of ['osman','defne']){const h=cap.heroes[id]||={},c=CHARACTERS[id],e=iData().heroes[id];const g=id===gameState.activeChar?gEquipment():c.equipment;
+    if(J.year!==2028){if(g?.phoneLevel){h.phoneLevel=g.phoneLevel;g.phoneLevel=0;}if(e?.jet){h.jet=true;e.jet=false;}if(e?.goods?.elektronik){h.elektronik=(h.elektronik||0)+e.goods.elektronik;e.goods.elektronik=0;}if(e?.materials?.elektronik){h.materials=(h.materials||0)+e.materials.elektronik;e.materials.elektronik=0;}if(e?.production?.id==='elektronik'){h.production=e.production;e.production=null;}}
+    else{if(g&&h.phoneLevel){g.phoneLevel=Math.max(g.phoneLevel,h.phoneLevel);delete h.phoneLevel;}if(e&&h.jet){e.jet=true;delete h.jet;}if(e&&h.elektronik){e.goods.elektronik+=h.elektronik;delete h.elektronik;}if(e&&h.materials){e.materials.elektronik+=h.materials;delete h.materials;}if(e&&h.production&&!e.production){e.production=h.production;delete h.production;}}}
+  if(J.year!==2028){if(l.laptop){cap.items.laptop=true;l.laptop=false;l.carryingLaptop=false;}if(l.inventory.powerbank){cap.items.powerbank=(cap.items.powerbank||0)+l.inventory.powerbank;l.inventory.powerbank=0;}}
+  else{if(cap.items.laptop){l.laptop=true;delete cap.items.laptop;}if(cap.items.powerbank){l.inventory.powerbank+=cap.items.powerbank;delete cap.items.powerbank;}}
+  if(!gameState.weapons[gameState.currentWeaponIdx]?.owned)gameState.currentWeaponIdx=0;
+}
+function jCaptureBegin(){return {objects:new Set(scene.children),c:colliders.length,f:floorSlabs.length,i:interactables.length};}
+function jCaptureEnd(s,kind){const group=new THREE.Group();group.name='J '+kind;group.userData.dynamic=true;for(const o of scene.children.slice())if(!s.objects.has(o))group.add(o);scene.add(group);const box=new THREE.Box3().setFromObject(group),p=box.getCenter(new THREE.Vector3());J.regions.push({group,kind,x:p.x,z:p.z,box,colliders:colliders.slice(s.c).map(c=>({c,disabled:!!c.disabled})),slabs:floorSlabs.slice(s.f),interactions:interactables.slice(s.i)});}
+function jLayer(object,years){object.userData.dynamic=true;const anchor=new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());J.layers.push({object,years,anchor});return object;}
+function jOnIsland(p){return G.towns.slice(0,2).some(t=>Math.hypot(p.x-t.x,p.z-t.z)<300);}
+function jForbiddenWater(x,z){return J.year===1950&&((Math.abs(x)<20&&Math.abs(z)<7)||(Math.abs(Math.abs(x)-39)<7&&z>140&&z<148));}
+function jApply(year,{save=true,restore=false}={}){
+  year=Number(year);if(!J_ERAS[year])return false;const start=performance.now(),d=jData(),previous=J.year;
+  if(previous!==year&&!restore){if(previous===2028)d.modernBattery=gameState.life.phoneBattery;if(previous===1990)d.featureBattery=gameState.life.phoneBattery;J.year=year;gameState.life.phoneBattery=year===2028?(d.modernBattery??100):year===1990?(d.featureBattery??100):0;}
+  d.year=J.year=year;jReconcile();
+  for(const r of J.regions){const absent=year===1950&&(r.kind==='bridge'||r.kind==='tower'||r.kind==='apartment')||year===1990&&r.kind==='tower'&&r.index%3!==0;r.absent=absent;for(const {c,disabled}of r.colliders)c.disabled=absent||disabled;for(const slab of r.slabs)slab.jDisabled=absent;for(const it of r.interactions)it.jUnavailable=absent;}
+  for(const layer of J.layers)if(layer.collider)layer.collider.disabled=!layer.years.includes(year);
+  if(previous!==year&&year===2028)for(const v of vehicles){const r=J.vehicles.get(v);if(r)for(const [o,visible]of r.modern)o.visible=visible;}
+  if(year===2028)for(const pl of GAME.planes||[])pl.group.visible=true;
+  for(const s of J.buildings){const factor=year===1950?Math.min(1,7/s.height):year===1990?Math.min(1,24/s.height):1;s.object.scale.y=s.sy*factor;s.object.position.y=s.base+(s.py-s.base)*factor;for(const c of s.colliders)c.maxY=c.jTopBase+(c.jTop-c.jTopBase)*factor;for(const slab of s.slabs)slab.topY=s.base+(slab.jTop-s.base)*factor;}
+  for(const {material,intensity}of J.neon||[])for(const m of [material,...(GAME.materialReplacements?.get(material)||[])])m.emissiveIntensity=intensity*(year===1950?.08:year===1990?.35:1);
+  for(const a of J.actors)a.mesh.visible=a.years.includes(year);
+  jFilter(d.filter);Physics.count=-1;Physics.rebuild();updateFpWeaponVisual();J.switches++;J.lastSwitchMs=performance.now()-start;
+  if(canPlay()&&(jForbiddenWater(osmanPos.x,osmanPos.z)||J.regions.some(r=>r.absent&&r.box.containsPoint(new THREE.Vector3(osmanPos.x,osmanPos.y,osmanPos.z))))){Object.assign(osmanPos,J.lab);osmanPos.z+=5;osmanVel.set(0,0,0);syncActiveFromOsmanPos();}
+  if(save)cSave();return true;
+}
+function jFilter(value){if(!['color','sepia','mono'].includes(value))return false;jData().filter=value;renderer.domElement.style.filter=J.year===1950?(value==='sepia'?'sepia(.8) saturate(.65)':value==='mono'?'grayscale(1)':''):'';return true;}
+
+// ===== [J] TEK SEFERLİK BASİT DÖNEM GÖVDELERİ, TRAMVAY VE FAYTON =====
+function jCarBody(year,kind='car',color=0x24352c){const g=new THREE.Group(),bus=kind==='bus'||kind==='minibus',len=bus?(kind==='bus'?10:6.2):4.6,w=bus?2.25:1.95;
+  const box=(a,c,x=0,y=0,z=0)=>cMesh('BoxGeometry',a,c,g,x,y,z);
+  if(year===1950&&!bus){const hull=cMesh('SphereGeometry',[1,12,8],color,g,0,.8,0);hull.scale.set(1.04,.55,2.35);const roof=cMesh('SphereGeometry',[1,12,8],color,g,0,1.25,-.2);roof.scale.set(.9,.65,1.4);box([1.65,.55,.06],0x8aa6a8,0,1.5,.85);box([2,.14,.2],0xb9bfc2,0,.5,2.15);box([2,.14,.2],0xb9bfc2,0,.5,-2.15);
+    if(kind==='taxi')for(const side of [-1,1])for(let k=0;k<12;k++)box([.035,.16,.3],k%2?0xf3eee3:0x101010,side*1.02,1,-1.65+k*.3);
+  }else{box([w,1,len],bus?0xe3d4b5:color,0,.85,0);box([w*.9,bus?1.35:.7,len*.58],bus?color:color,0,bus?1.9:1.45,-.25);box([w*.85,bus?.8:.48,.06],0x355a6a,0,bus?2:1.55,len*.29-.2);if(bus)for(const side of [-1,1])for(let k=0;k<5;k++)box([.04,.75,.65],0x355a6a,side*w*.46,2,-len*.24+k*len*.11);}
+  for(const side of [-1,1])for(const z of [-len*.32,len*.32]){const wheel=cMesh('CylinderGeometry',[.37,.37,.22,10],0x202020,g,side*w*.52,.4,z);wheel.rotation.z=Math.PI/2;}
+  for(const x of [-.65,.65])box([.3,.2,.09],0xffe4a3,x,.85,len*.48);
+  if(kind==='taxi')box([.7,.25,.35],0xffd440,0,2.02,0);return iMerge(g);
+}
+function jPrepareVehicle(v,index){if(J.vehicles.has(v)||v.bicycle||v.jHorse)return;const modern=v.mesh.children.map(o=>[o,o.visible]),kind=v.iService==='bus'?'bus':v.iService==='minibus'?'minibus':v.iService==='taxi'||v.name?.includes('Taksi')?'taxi':'car',a=jCarBody(1950,kind,[0x20201f,0x293b42,0x3e4331,0x6b3631,0xcabb96][index%5]),b=jCarBody(1990,kind,kind==='taxi'?0xf4ca27:[0xddd8c9,0x8b3030,0x486887,0x8b8985][index%4]);v.mesh.add(a,b);a.visible=b.visible=false;J.vehicles.set(v,{modern,a,b,unavailable:!!v.gUnavailable,index});}
+function jVehicleFrame(v,index){jPrepareVehicle(v,index);const r=J.vehicles.get(v);if(v.bicycle)return;if(v.jHorse){v.mesh.visible=J.year===1950&&dDistance(v.mesh.position)<150;v.gUnavailable=v.jUnavailable=J.year!==1950;for(const o of v.mesh.children)o.visible=o===v.jBody;return;}if(!r)return;const allowed=!(J.year===1950&&(jOnIsland(v.mesh.position)||v.hMotor||r.index%4!==0))&&!(J.year!==2028&&v.bodyType==='sports');v.jUnavailable=!allowed;v.gUnavailable=r.unavailable||!allowed;
+  if(J.year!==2028){for(const o of v.mesh.children)if(o!==r.a&&o!==r.b)o.visible=false;r.a.visible=J.year===1950;r.b.visible=J.year===1990;v.mesh.visible=allowed&&!r.unavailable&&dDistance(v.mesh.position)<140;}else{r.a.visible=r.b.visible=false;}
+}
+function jTram(){const g=new THREE.Group();for(const [index,color]of [0xb7352c,0x37694a].entries()){const z=-index*7.6;cMesh('BoxGeometry',[2.4,1.45,6.7],color,g,0,1.1,z);cMesh('BoxGeometry',[2.4,1.1,6.7],0xe5d4ae,g,0,2.2,z);for(const side of [-1,1])for(let k=0;k<5;k++)cMesh('BoxGeometry',[.05,.75,.8],0x476471,g,side*1.22,2.2,z-2.3+k*1.15);cMesh('BoxGeometry',[2.6,.2,7],0x4a3c31,g,0,2.85,z);for(const side of [-1,1])for(const zz of [-2.3,2.3]){const w=cMesh('CylinderGeometry',[.35,.35,.2,8],0x242424,g,side*1.1,.4,z+zz);w.rotation.z=Math.PI/2;}}
+  cMesh('BoxGeometry',[.08,2,.08],0x252525,g,0,3.8,0);const mesh=iMerge(g);scene.add(mesh);const actor={mesh,years:[1950],route:[iPoint(-380,-135),iPoint(-380,0),iPoint(-380,110),iPoint(-290,110),iPoint(-290,-135)],index:0,wait:4,speed:15};mesh.position.copy(actor.route[0]);J.actors.push(actor);J.tram=actor;
+  const rail=new THREE.Group();for(const x of [-381,-379])cMesh('BoxGeometry',[.09,.04,245],0x727574,rail,x,.1,-12.5);for(const z of [-135,110])cMesh('BoxGeometry',[90,.04,.09],0x727574,rail,-335,.1,z);jLayer(iMerge(rail),[1950]);scene.add(J.layers[J.layers.length-1].object);
+  bPlace('j_tram','Tramvay ilk durağı','🚋',-380,-135);bInteract(-376,0,-135,'Tramvay • F / Bin düğmesi ile bin, E ile bilet işlemi',()=>jBoard(),{enabled:()=>J.year===1950,radius:5});
+}
+function jHorse(x,z){const v=createCar({x,z,name:'Atlı fayton',color:0x68462c,maxSpeed:22,hasDriver:false});v.jHorse=true;v.modelApplied=true;v.baseSpeed=22;v.baseAccel=12;v.mesh.children.forEach(o=>o.visible=false);const g=new THREE.Group();cMesh('BoxGeometry',[1.9,.4,2.4],0x71462e,g,0,.8,-.8);cMesh('BoxGeometry',[1.8,.8,.3],0x39291e,g,0,1.4,-1.8);cMesh('BoxGeometry',[2.2,.15,2.5],0x292b25,g,0,2.35,-.8);for(const side of [-1,1]){cMesh('BoxGeometry',[.1,1.5,.1],0x68462c,g,side,1.6,-1.8);for(const z1 of [-1.7,.1]){const wheel=cMesh('TorusGeometry',[.5,.06,6,12],0x252525,g,side*1.1,.55,z1);wheel.rotation.y=Math.PI/2;}}
+  const horse=cMesh('SphereGeometry',[1,10,8],0x60402a,g,0,1.35,2);horse.scale.set(.45,.55,1);cMesh('BoxGeometry',[.4,.8,.45],0x60402a,g,0,1.9,2.7);for(const side of [-1,1])for(const z1 of [1.5,2.5])cMesh('BoxGeometry',[.14,1.1,.14],0x39291e,g,side*.3,.6,z1);v.jBody=iMerge(g);v.mesh.add(v.jBody);return v;
+}
+function jBoard(){const a=J.tram;if(J.ride)return jLeaveRide();if(J.year!==1950||!canPlay()||gameState.inVehicle||dDistance(a.mesh.position)>7||a.wait<=0)return showToast('Tramvayın durakta durmasını bekle.','amber');if(!cPay(25))return false;J.ride=a;cClose();document.getElementById('menu-drawer').classList.add('hidden');Input.clear();showToast('Tramvay: kırmızı 1. mevki, yeşil 2. mevki. F / Bin düğmesi: in.','blue');return true;}
+function jLeaveRide(){if(!J.ride)return false;const p=J.ride.mesh.position;if(J.ride.wait<=0){showToast('Güvenli iniş için durağı bekle.','amber');return false;}J.ride=null;Object.assign(osmanPos,{x:p.x+4,y:groundHeight(p.x+4,p.z),z:p.z});osmanVel.set(0,0,0);syncActiveFromOsmanPos();return true;}
+
+// ===== [J] GİZLİ LABORATUVAR, KULÜBELER VE DÖNEM MAĞAZALARI =====
+function jBuildLab(){const spot=gPropSpot(575,-260,12,12)||{x:575,z:-260},p=J.lab=iPoint(spot.x,spot.z),g=new THREE.Group();g.userData.dynamic=true;g.position.set(p.x,p.y,p.z);scene.add(g);addFloorSlab(p.x-6,p.x+6,p.z-6,p.z+6,p.y+.08);
+  cMesh('BoxGeometry',[12,.15,12],0x38434b,g,0,0,0);for(const [x,z,w,d]of [[-6,0,.3,12],[6,0,.3,12],[0,-6,12,.3]]){cMesh('BoxGeometry',[w,4,d],0x5a625e,g,x,2,z);addBoxCollider(p.x+x-w/2,p.x+x+w/2,p.z+z-d/2,p.z+z+d/2,p.y,p.y+4,{stageJ:true});}cMesh('BoxGeometry',[12.5,.3,12.5],0x343e3d,g,0,4.1,0);
+  for(const x of [-4,4]){cMesh('BoxGeometry',[3.5,4,.3],0x5a625e,g,x,2,6);addBoxCollider(p.x+x-1.75,p.x+x+1.75,p.z+5.85,p.z+6.15,p.y,p.y+4,{stageJ:true});}
+  cMesh('CylinderGeometry',[2.2,2.4,.35,24],0x1d3545,g,0,.2,0);const ring=cMesh('TorusGeometry',[1.65,.14,8,32],0x67e8f9,g,0,1.9,0);J.ring=ring;const glow=cMesh('SphereGeometry',[1.25,12,8],0xa5f3fc,g,0,1.8,0);glow.material=cachedMaterial({color:0xa5f3fc,transparent:true,opacity:.2,depthWrite:false},'MeshBasicMaterial');J.glow=glow;
+  const label=hLabel('KRONOS • 1950 / 1990 / 2028');label.position.set(0,3.6,-1);label.scale.set(7,1.4,1);g.add(label);bPlace('j_laboratuvar','Gizli Zaman Laboratuvarı','⏳',p.x,p.z+7,p.y);bInteract(p.x,p.y,p.z,'⏳ Zaman makinesi • İç halkada dönem seç',()=>jEraPanel('machine'),{radius:2.5});
+}
+function jBooth(x,z,index){const p=iPoint(x,z),g=new THREE.Group();g.position.set(p.x,p.y,p.z);g.userData.dynamic=true;scene.add(g);cMesh('BoxGeometry',[1.7,.15,1.7],0x535b50,g,0,.08,0);for(const side of [-1,1])cMesh('BoxGeometry',[.1,2.7,1.7],0x9c4b3c,g,side*.8,1.4,0);cMesh('BoxGeometry',[1.7,2.7,.1],0x768c86,g,0,1.4,-.8);cMesh('BoxGeometry',[1.9,.2,1.9],0xb5ac8d,g,0,2.8,0);cMesh('BoxGeometry',[.55,.8,.25],0x353e3d,g,0,1.6,-.6);cMesh('BoxGeometry',[.12,.55,.15],0x141d22,g,-.25,1.6,-.4);const label=hLabel('PTT • ANKESÖR');label.scale.set(2.6,.65,1);label.position.set(0,3.25,0);g.add(label);jLayer(g,[1950,1990]);J.booths.push(p);bPlace('j_ankesor_'+index,'PTT Telefon Kulübesi '+(index+1),'☎',p.x,p.z,p.y);bInteract(p.x,p.y,p.z+.9,'☎ Jetonlu telefon • Haber / Görev',()=>jBoothPanel(index),{enabled:()=>J.year!==2028,radius:2.5});}
+function jBtn(text,action,disabled=false){return `<button type="button" data-j="${cEsc(action)}" ${disabled?'disabled':''}>${cEsc(text)}</button>`;}
+function jBoothPanel(index){if(!iNear(J.booths[index],4))return false;cPanel('PTT • Jetonlu telefon',`<p>Jeton ${jMoney(10)} • Dönem görevleri kulübeden de alınır.</p>${jBtn('Jeton at ve haber dinle','call:'+index)}${jBtn('Dönem görevleri','missions')}`,'j-booth');}
+function jShop(type,shopId){if(shopId)G.activeShop=shopId;J.shop={type,shopId,anchor:shopId?G.shops.find(s=>s.id===shopId):{...osmanPos}};const catalogue=type==='giyim'?[['hat','Fötr şapka',120],['jacket','Ceket',250]]:type==='telefon'||type==='electronics'?(J.year===1950?[['radio','Ahşap kasalı radyo',180],['token','PTT jetonu',10]]:[['radio','Portatif radyo',180],['cassette','Kaset / Walkman',240],['token','PTT jetonu',10],['battery','Büyük cep telefonu • Pil doldur',90]]):type==='kirtasiye'?[['letter','Mektup kâğıdı ve kalem',60]]:null;
+  if(!catalogue)return false;J.catalogue=catalogue;cPanel(J.year+' • '+({giyim:'Şapkacı / Terzi',telefon:'Radyo / PTT',electronics:'Radyo / Kasetçi',kirtasiye:'Kırtasiye'}[type]),`<p>Bakiye ${jMoney(gameState.money)}. Fiyatlar oyun ölçeğidir; tarihî tarife değildir.</p>${catalogue.map(([id,name,price])=>jBtn(name+' · '+jMoney(price),'buy:'+id)).join('')}${['telefon','electronics'].includes(type)?jBtn('Radyo / Kaset dinle','player'):''}`,'j-shop');return true;
+}
+function jBuy(id){const row=J.catalogue?.find(r=>r[0]===id),s=J.shop;if(J.year===2028||!row||!s||!iNear(s.anchor,8,4))return false;if(!cPay(row[2]))return false;const d=jData();if(id==='battery')gameState.life.phoneBattery=100;else d.goods[id]=(d.goods[id]||0)+1;if(id==='jacket'){gameState.life.coat=gameState.life.coatWorn=true;cBodyShape();}cSave();jShop(s.type,s.shopId);return true;}
+function jRadio(){cPanel(J.year+' • '+(J.year===1990?'Kaset / Radyo':'Radyo'),`<p>${J.year===1950?'Ahşap kasalı radyo • Boğaz haberleri':'Kasetçalar • Karışık kaset'} · Özgün oyun melodisi</p>${jBtn('Dinle / Durdur','radio')}${jBtn('Dönem görevleri','missions')}`,'j-radio');}
+
+// ===== [J] OYUN ÖNCESİ SEÇİM VE 1,2 SANİYELİK IŞIK / BÜKÜLME =====
+function jEraPanel(source='menu'){if(source==='machine'&&(!canPlay()||!iNear(J.lab,2.8)||gameState.inVehicle||I.flight||I.jetActive||D.parachute||G.trip||GAME.flight||GAME.voyage||H.transition||GAME.missions.active||gameState.life.job.shift||J.ride)){showToast('Makinenin iç halkasına yaya gir. Görevi, mesaiyi ve yolculuğu bitir.','amber');return false;}
+  J.selectionSource=source;J.selected=J.year;Input.clear();if(source==='menu')document.getElementById('main-menu').classList.add('hidden');J.selector.hidden=false;J.selector.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="j-era-title"><h2 id="j-era-title">${source==='menu'?'Hangi zamanda başlayacaksın?':'KRONOS • Hedef dönemi seç'}</h2><p>Aynı Boğaz, üç dönem. Para ve eşyaların korunur; kullanılamayan ekipman zaman kapsülünde bekler.</p><div class="j-era-grid">${Object.entries(J_ERAS).map(([year,e])=>`<button type="button" data-j="select:${year}" aria-pressed="${Number(year)===J.year}" style="--era:${e.color}"><span class="j-swatch" aria-hidden="true"></span><strong>${year}${Number(year)===2028?' • Varsayılan':''}</strong><span>${e.desc}</span></button>`).join('')}</div><div class="j-footer">${jBtn(source==='menu'?'Bu dönemde başla':'Zamana yolculuk et','confirm')}${jBtn('Geri','back')}</div></section>`;J.selector.querySelector('[aria-pressed="true"]')?.focus();return true;
+}
+function jConfirm(){const year=J.selected;if(!J_ERAS[year])return false;if(J.selectionSource==='machine'&&!iNear(J.lab,2.8))return false;J.selector.hidden=true;
+  if(J.selectionSource==='menu'){jApply(year);saveSetting('bogaz2028-j-year',year);J.menuAccepted=false;return J.continuePlay();}
+  if(year===J.year)return true;cClose();hClearStones();Input.clear();J.transition={year,t:0,applied:false};J.fx.hidden=false;J.fx.textContent='⏳ '+J.year+' → '+year;return true;
+}
+function jCloseSelector(){J.selector.hidden=true;Input.clear();if(J.selectionSource==='menu')document.getElementById('main-menu').classList.remove('hidden');}
+function jCapsulePanel(){const d=jData();cPanel('Zaman kapsülü',`<p>${J.year} • Dönem cüzdanı ${jMoney(gameState.money)}. Cüzdanın ortak hesap değeri korunur; 1950 ×1/200, 1990 ×20 oyun ölçeği kullanır.</p><p>Telefon ${J.year===1950?'kapsülde':J.year===1990?'büyük, kısa şarjlı model':'akıllı telefon'}. Jetpack ve modern cihazlar 2028’de geri gelir.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${cEsc(JSON.stringify(d.capsule,null,2))}</pre>${jBtn('Dönem görevleri','missions')}${J.year===1950?['color','sepia','mono'].map((v,i)=>jBtn(['Renkli','Sepya','Siyah beyaz'][i],'filter:'+v)).join(''):''}`,'j-capsule');}
+
+// ===== [J] ALTI DÖNEM GÖREVİ: AYNI GÖREV, KAYIT VE HEDEF YÖNETİCİSİ =====
+function jRegisterMissions(){const giver={x:-376,z:-135,npc:'Zaman Arşivcisi',col:0x67e8f9},p=(x,z)=>iPoint(x,z),defs=[
+  ['j_1950_tram',1950,'Tramvay rotası',900,m=>[iGoto('Tramvayın ilk durağına git',p(-376,-135),8),{type:'flag',text:'Durakta tramvaya bin • F / Bin düğmesi',aim:p(-380,-135),fn:()=>!!J.ride},...J.tram.route.slice(1,3).map((q,i)=>iActionStep((i+1)+'. durakta bilet kontrolü',q,null,()=>!!J.ride&&J.tram.wait>0,9)),{type:'flag',text:'Durakta tramvaydan in • F / Bin düğmesi',fn:()=>!J.ride}]],
+  ['j_1950_liman',1950,'Liman kaçakçılarını yakala',1800,m=>jGangMission(m,p(-120,-130),'kaçakçı')],
+  ['j_1950_mektup',1950,'Kayıp mektup',700,m=>[iActionStep('PTT kulübesinde mektubun izini bul',J.booths[0]),iActionStep('Galata’da düşen zarfı al',p(-455,-178)),iActionStep('Pendik iskelesinde mektubu teslim et • Vapur kullan',p(45,286))]],
+  ['j_1990_dolmus',1990,'Dolmuş yarışı',1600,m=>{const v=I.minibus;m.fail=()=>v.exploded?'Dolmuş kullanılamaz durumda.':null;return [iGoto('Otogardaki dolmuşa yaya git',p(-380,-135),20),{type:'flag',text:'Dolmuşa bin • F / Bin düğmesi',aim:iVehicleAim(v),fn:()=>gameState.inVehicle===v},...I.stops.slice(1,5).map(q=>({...iGoto(q.name+' • Dolmuşla kontrol noktasına yetiş',q,12,()=>gameState.inVehicle===v),time:100}))];}],
+  ['j_1990_kaset',1990,'Kaset korsanı çetesi',1900,m=>jGangMission(m,p(-290,205),'kaset korsanı')],
+  ['j_1990_telefon',1990,'Telefon kulübesi gizemi',1100,m=>[iActionStep('Birinci kulübede çalan telefonu aç',J.booths[0]),iActionStep('İkinci kulübedeki kasetli ipucunu bul',J.booths[1]),iActionStep('Galata’daki arşiv zarfını al',p(-455,-178)),iActionStep('İlk kulübeye dön ve gizemi çöz',J.booths[0])]]
+  ];
+  for(const [id,era,title,reward,steps]of defs)GAME.registerMission({id,era,title,reward,stageJ:true,giver:'J',canStart:()=>J.year===era,lines:[['g','Zaman Arşivcisi',era+' • '+title+'. Hedefi izle. E veya mobil İşlem ile etkileş; F veya Bin düğmesiyle ulaşım kullan.']],steps,cleanup:()=>{if(J.ride){J.tram.wait=3;jLeaveRide();}J.pendingSave=true;}},giver);
+}
+function jGangMission(m,p,kind){const w=gameState.weapons.find(w=>w.id==='pistol');w.owned=true;gameState.ammoCount=Math.max(gameState.ammoCount,90);w.mag=w.magSize;const gang=[-4,0,4].map((dx,k)=>{const n=iEnemy(m,p.x+dx,p.z+5,k,0);n.name=kind+' '+(k+1);n.iDormant=true;n.mesh.visible=false;return n;});return [iGoto('Şüpheli depoyu bul',p,18),{type:'flag',text:'Kaçakçıları yakala: yaklaş ve E ile teslim olmalarını sağla veya çatışmada etkisizleştir',aim:p,enter:()=>gang.forEach(n=>{n.iDormant=false;n.mesh.visible=true;}),fn:()=>{if(iNear(p,18,8)&&D.action!==m.jAction){m.jAction=D.action;const n=gang.find(n=>n.hp>0&&!n.knockedDown&&dDistance(n.mesh.position)<5);if(n){n.hp=0;dRagdoll(n,new THREE.Vector3());}}return gang.every(n=>n.hp<=0||n.knockedDown);}},iActionStep('Depodaki kanıtları teslim tutanağına geçir',p)];}
+function jMissionsPanel(){const defs=GAME.missionRegistry.filter(m=>m.stageJ&&m.era===J.year);cPanel(J.year+' • Dönem görevleri',defs.length?defs.map(m=>`<article><b>${cEsc(m.title)}</b><p>Ödül ${jMoney(m.reward)}</p>${jBtn(GAME.missions.done[m.id]?'✓ Tamamlandı':'Görevi al','mission:'+m.id,!!GAME.missions.active||!!GAME.missions.done[m.id])}</article>`).join(''):'<p>2028 görevleri Aksiyon menüsünde ve şehirdeki görev kişilerinde.</p>','j-missions');}
+function jStartMission(id){const d=GAME.missionRegistry.find(m=>m.id===id&&m.stageJ);if(!d||d.era!==J.year||GAME.missions.done[id]||gameState.life.job.shift||J.transition)return false;cClose();hClearStones();return GAME.startMission(id);}
+
+// ===== [J] DÖNEM KURALLARI, MOBİL ARAYÜZ VE A–I BAĞLANTILARI =====
+function jHandleAction(action,down){if(!J.selector.hidden){if(down&&action==='settings')jCloseSelector();return true;}if(J.transition)return true;if(!down||!canPlay()||modalOpen()||GAME.cut)return false;
+  if(action==='phone'&&J.year!==2028){J.year===1950?showToast('Cep telefonu yok. PTT kulübesi veya menüdeki Dönem / Görevler’i kullan.','amber'):jFeaturePhone();return true;}
+  if(action==='vehicle'&&J.ride){jLeaveRide();return true;}if(action==='vehicle'&&J.year===1950&&!gameState.inVehicle&&dDistance(J.tram.mesh.position)<7){jBoard();return true;}
+  if(action==='interact'&&GAME.missions.active?.def.stageJ){D.action++;return true;}
+  if(J.year!==2028&&action==='jetpack'){showToast('Jetpack zaman kapsülünde; 2028’de kullanılabilir.','amber');return true;}return false;
+}
+function jFeaturePhone(){if(!fUsePhone(.8))return false;cPanel('1990 • Büyük cep telefonu',`<p>Şarj %${Math.ceil(fPhoneCharge())}. Bu model yalnızca arama yapar; kamera ve internet yok.</p>${jBtn('Rehber / Haber hattı','feature-call')}${jBtn('Dönem görevleri','missions')}`,'j-feature');}
+function jUI(action){const [kind,arg]=action.split(':');if(kind==='select'){J.selected=Number(arg);for(const b of J.selector.querySelectorAll('[data-j^="select:"]'))b.setAttribute('aria-pressed',String(b.dataset.j==='select:'+arg));return;}if(kind==='confirm')return jConfirm();if(kind==='back')return jCloseSelector();if(J.transition||!canPlay())return;
+  if(kind==='capsule')return jCapsulePanel();if(kind==='missions')return jMissionsPanel();if(kind==='mission')return jStartMission(arg);if(kind==='buy')return jBuy(arg);if(kind==='filter'){jFilter(arg);cSave();return jCapsulePanel();}if(kind==='feature-call'){if(fUsePhone(5))showToast('☎ Haber hattı: Boğaz’da vapur seferleri sürüyor.','blue');return jFeaturePhone();}
+  if(kind==='call'&&J.booths[arg]&&iNear(J.booths[arg],4)){if(cPay(10)){showToast('☎ Hat bağlandı. Dönem görevleri arşivde.','blue');cSave();jMissionsPanel();}return;}if(kind==='player')return jRadio();if(kind==='radio')return GAME.toggleRadio?.();if(kind==='board')return J.ride?jLeaveRide():jBoard();
+}
+function jFrame(dt){J.clock+=dt;const playing=canPlay(),p=gameState.phase==='menu'?camera.position:osmanPos;
+  J.scan=(J.scan||0)-dt;if(J.scan<=0){J.scan=.5;for(const it of interactables){if(it.jWired||!/helikopter|heliport|jetpack|paraşüt|deniz uçağı|uçağa bin/i.test(it.label))continue;it.jWired=true;const enabled=it.enabled;it.enabled=()=>J.year===2028&&(!enabled||enabled());}}
+  if(J.transition){const t=J.transition;t.t+=dt;const k=cClamp(t.t/1.2,0,1),pulse=Math.sin(k*Math.PI);J.fx.style.opacity=String(pulse);renderer.domElement.style.transform=`scale(${1+pulse*.05}) rotate(${Math.sin(k*Math.PI*2)*.6}deg)`;if(k>=.5&&!t.applied){t.applied=true;jApply(t.year);showToast(t.year+' • Zaman kapsülün güvende.','emerald');}if(k>=1){J.transition=null;J.fx.hidden=true;renderer.domElement.style.transform='';}}
+  J.badge.hidden=!playing;J.badge.textContent=J.year+' · '+(J.ride?'🚋 F: İn':'⏳ Dönem');
+  document.getElementById('j-hud-title').textContent='Boğaz '+J.year;document.getElementById('j-hud-date').textContent='28 Kasım '+J.year;if(J.year!==2028&&!GAME.missions.active)document.getElementById('hud-mission').textContent='PTT veya Menü → Dönem görevleri • M: radyo';
+  for(const r of J.regions)r.group.visible=!r.absent&&Math.hypot(r.x-p.x,r.z-p.z)<440;
+  for(const {object,years,anchor}of J.layers)object.visible=years.includes(J.year)&&(anchor||object.getWorldPosition(J.vector)).distanceTo(J.vector.set(p.x,p.y||0,p.z))<650;
+  // Dönem gövdeleri yalnızca yeni araç başına bir kez üretilir; geçişte kaynak üretilmez.
+  vehicles.forEach(jVehicleFrame);
+  if(J.year!==2028){G.heli.visible=false;for(const h of I.helis)h.mesh.visible=false;for(const pl of GAME.planes||[])pl.group.visible=false;for(const t of G.traffic)t.group.visible=J.year===1990&&!jOnIsland(t.group.position);}
+  for(const t of G.traffic){if(!t.jBodies){const a=jCarBody(1950,'car'),b=jCarBody(1990,t.kind==='otobus'?'bus':t.kind==='minibus'?'minibus':'taxi',t.kind==='taksi'?0xf0cb31:0x8f643e);t.group.add(a,b);t.jBodies=[a,b];}const [a,b]=t.jBodies;a.visible=J.year===1950;b.visible=J.year===1990;if(J.year!==2028){t.fallback.visible=false;if(t.model)t.model.visible=false;}else{if(t.model)t.model.visible=true;else t.fallback.visible=true;}}
+  if(J.year!==2028){for(const d of G.docks){if(d.model)d.model.visible=false;d.fallback.visible=false;d.jOld.visible=true;}for(const tv of C.tv)tv.mesh.visible=J.year!==1950;document.getElementById('hud-money').textContent=jMoney(gameState.money);document.getElementById('hud-bank').textContent='Banka: '+jMoney(gameState.bank);document.getElementById('f-battery').textContent=J.year===1950?'☎ PTT kulübesi':'☎ Büyük telefon %'+Math.ceil(fPhoneCharge());}
+  else{for(const d of G.docks){d.jOld.visible=false;if(d.model)d.model.visible=true;else d.fallback.visible=true;}for(const tv of C.tv)tv.mesh.visible=true;}
+  for(const a of J.actors){a.mesh.visible=a.years.includes(J.year)&&dDistance(a.mesh.position,p)<300;if(playing&&!modalOpen()&&!GAME.cut&&!J.transition&&a.years.includes(J.year)){if(a.wait>0)a.wait=Math.max(0,a.wait-dt);else{const next=(a.index+1)%a.route.length,q=a.route[next],dx=q.x-a.mesh.position.x,dz=q.z-a.mesh.position.z,dist=Math.hypot(dx,dz),move=a.speed*dt;a.mesh.rotation.y=Math.atan2(dx,dz);if(dist<=move){a.mesh.position.set(q.x,q.y,q.z);a.index=next;a.wait=4;}else{a.mesh.position.x+=dx/dist*move;a.mesh.position.z+=dz/dist*move;}}}}
+  if(J.ride){const q=J.ride.mesh.position;Object.assign(osmanPos,{x:q.x,y:q.y+.8,z:q.z});syncActiveFromOsmanPos();}
+  if(J.year===1950&&jData().goods.hat){const head=getActiveMesh()?.userData.headGroup;if(head&&!head.userData.jHat){const hat=new THREE.Group();cMesh('CylinderGeometry',[.25,.3,.15,10],0x504338,hat,0,.3,0);cMesh('CylinderGeometry',[.4,.4,.035,12],0x504338,hat,0,.24,0);head.add(hat);head.userData.jHat=hat;}}
+  for(const c of Object.values(CHARACTERS)){const hat=c.mesh?.userData.headGroup?.userData.jHat;if(hat)hat.visible=J.year===1950&&!!jData().goods.hat;}
+  J.ring.rotation.z+=dt*.7;J.glow.scale.setScalar(1+Math.sin(J.clock*2)*.06);if(J.pendingSave&&!GAME.missions.active){J.pendingSave=false;cSave();}
+}
+function buildStageJ(){if(J.ready)return;J.vector=new THREE.Vector3();J.regions.forEach((r,i)=>{r.index=i;r.box.setFromObject(r.group);const p=r.box.getCenter(new THREE.Vector3());r.x=p.x;r.z=p.z;});J.buildings=[];J.booths=[];J.actors=[];
+  const neon=new Set();scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))if(m.emissive&&m.emissiveIntensity>0&&(m.emissive.b>m.emissive.r*1.3||m.emissive.g>m.emissive.r*1.3))neon.add(m);});J.neon=[...neon].map(material=>({material,intensity:material.emissiveIntensity}));
+  const rifle={id:'j_rifle',name:'Sürgülü av tüfeği',damage:85,range:110,cooldown:1.15,owned:false,magSize:5,mag:5,reloadTime:2,recoil:.04,sound:130};gameState.weapons.push(rifle);D_GUNS.j_rifle=[5,2,.04,130];
+  // G binalarının model yüklemesi bitince aynı nesnenin yüksekliği ayarlanır.
+  const captureBuilding=(object,height,x,z)=>{if(J.buildings.some(s=>s.object===object))return;const base=groundHeight(x,z),owned=colliders.filter(c=>c.minX>=x-10&&c.maxX<=x+10&&c.minZ>=z-10&&c.maxZ<=z+10&&c.maxY>base+7);for(const c of owned){c.jTop??=c.maxY;c.jTopBase=base;}const slabs=floorSlabs.filter(s=>s.minX>=x-10&&s.maxX<=x+10&&s.minZ>=z-10&&s.maxZ<=z+10);for(const s of slabs)s.jTop??=s.topY;J.buildings.push({object,height,base,sy:object.scale.y,py:object.position.y,colliders:owned,slabs});};
+  for(const s of G.buildingSpecs)captureBuilding(s.fallback,({gokdelen:72,apartman_genis:21.625,apartman_dar:15.625}[s.kind]||10),s.x,s.z);
+  G.loading?.then(()=>{for(const s of G.buildingSpecs){const e=G.modelObjects.find(o=>o.x===s.x&&o.z===s.z&&!o.mesh.isInstancedMesh);if(e)captureBuilding(e.mesh,({gokdelen:72,apartman_genis:21.625,apartman_dar:15.625}[s.kind]||10),s.x,s.z);}jApply(J.year,{save:false});});
+  for(const r of J.regions.filter(r=>r.kind==='tower'||r.kind==='apartment')){const p=r.box.getCenter(new THREE.Vector3()),size=r.box.getSize(new THREE.Vector3()),g=new THREE.Group();cMesh('BoxGeometry',[size.x,5,size.z],0x967555,g,p.x,2.5,p.z);cMesh('BoxGeometry',[size.x+.4,.3,size.z+.4],0x653f32,g,p.x,5.1,p.z);for(let y=1;y<5;y+=1.4)for(let x=p.x-size.x/2+1;x<p.x+size.x/2;x+=2)cMesh('BoxGeometry',[.8,.8,.04],0x354e58,g,x,y,p.z+size.z/2+.03);const old=iMerge(g);scene.add(old);jLayer(old,[1950]);const c=addBoxCollider(r.box.min.x,r.box.max.x,r.box.min.z,r.box.max.z,0,5,{stageJ:true});J.layers[J.layers.length-1].collider=c;}
+  jBuildLab();jBooth(-369,-124,0);jBooth(-281,95,1);jTram();J.horses=[jHorse(420,-363),jHorse(42,240)];bPlace('j_fayton','Ada Fayton Durağı','🐎',420,-363);bInteract(423,groundHeight(420,-363),-363,'🐎 Fayton • F / Bin düğmesi, WASD / joystick',()=>toggleVehicle(),{enabled:()=>J.year===1950,radius:4});
+  for(const d of G.docks){const g=new THREE.Group();cMesh('BoxGeometry',[5,1.6,16],0x171d23,g,0,.4,0);cMesh('BoxGeometry',[4,2,10],0xf0e9d5,g,0,2,0);cMesh('CylinderGeometry',[.55,.55,2.5,10],0xd9b444,g,0,4,-2);cMesh('CylinderGeometry',[.57,.57,.3,10],0x171d23,g,0,5.25,-2);d.jOld=iMerge(g);d.boat.add(d.jOld);d.jOld.visible=false;}
+  for(const s of G.shops.filter(s=>s.type==='telefon')){const sign=hLabel('RADYO • PTT / KASET');sign.scale.set(7,1.3,1);sign.position.set(s.x,groundHeight(s.x,s.z)+4.8,s.z+3.8);scene.add(sign);jLayer(sign,[1950,1990]);const modern=B.signs.find(o=>Math.hypot(o.position.x-s.x,o.position.z-s.z-3.75)<2);if(modern)J.layers.push({object:modern,years:[2028]});}
+  const style=document.createElement('style');style.textContent=`#j-selector{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:16px;background:#06111deF;color:#e8eef5;overflow:auto}#j-selector[hidden],#j-fx[hidden],#j-badge[hidden]{display:none!important}#j-selector section{width:min(860px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border:1px solid #567180;border-radius:22px;background:#122431;box-sizing:border-box}#j-selector h2{font-size:26px;margin:0 0 12px}#j-selector p{line-height:1.6;color:#b9cbd6}.j-era-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.j-era-grid button{border:2px solid #435461;border-radius:16px;background:#0b1923;padding:16px;text-align:left;min-height:200px;display:flex;flex-direction:column;gap:12px;color:#dae8ef}.j-era-grid button[aria-pressed=true]{border-color:var(--era);box-shadow:0 0 0 2px var(--era)}.j-era-grid button:focus-visible{outline:3px solid white;outline-offset:4px}.j-era-grid strong{font-size:24px}.j-era-grid span{font-size:13px;line-height:1.6}.j-swatch{height:34px;width:100%;background:var(--era);border-radius:8px}.j-footer{display:flex;gap:10px;flex-wrap:wrap}.j-footer button{padding:12px 24px;min-height:44px;border:1px solid #80b7c8;border-radius:10px;background:#22526b;color:white}#j-fx{position:fixed;inset:0;z-index:97;display:grid;place-items:center;pointer-events:auto;background:repeating-radial-gradient(ellipse at center,#f3fdff 0,#a5f3fcf0 7%,#7c3aedb8 18%,#06111df0 26%);font:bold 28px sans-serif;color:#07364b;text-shadow:0 0 8px white}#j-badge{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:38;min-height:44px;padding:8px 14px;background:#17394beE;color:#b9f4fa;border:1px solid #619cad;border-radius:12px;font:600 12px sans-serif}#c-dialog [data-j]{display:block;width:100%;padding:12px;margin:6px 0;border:1px solid #5d8fa3;border-radius:10px;background:#183e50;color:#e0f2fe;min-height:44px}#c-dialog [data-j]:disabled{opacity:.45}@media(max-width:600px){#j-selector{padding:10px}#j-selector section{padding:16px;max-height:calc(100dvh - 20px)}#j-selector h2{font-size:21px}.j-era-grid{grid-template-columns:1fr;gap:8px;margin:12px 0}.j-era-grid button{min-height:0;padding:12px;display:grid;grid-template-columns:48px 1fr;gap:6px 12px}.j-era-grid strong{font-size:19px}.j-era-grid .j-swatch{grid-row:span 2;height:100%;min-height:65px}.j-era-grid span{font-size:12px}#j-badge{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:40vw}}@media(max-height:500px) and (min-width:601px){.j-era-grid button{min-height:140px;padding:10px}.j-era-grid{margin:10px 0}#j-selector section{padding:14px}#j-selector h2{font-size:21px}#j-badge{top:8px;left:56%;font-size:10px}}@media(prefers-reduced-motion:reduce){#j-fx{background:#c7ebf0}}`;document.head.appendChild(style);
+  J.selector=document.createElement('div');J.selector.id='j-selector';J.selector.hidden=true;document.body.appendChild(J.selector);J.fx=document.createElement('div');J.fx.id='j-fx';J.fx.hidden=true;J.fx.setAttribute('aria-live','polite');document.body.appendChild(J.fx);J.badge=document.createElement('button');J.badge.type='button';J.badge.id='j-badge';J.badge.hidden=true;J.badge.onclick=jCapsulePanel;document.body.appendChild(J.badge);
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b&&!b.disabled)jUI(b.dataset.j);});J.selector.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();jCloseSelector();}if(e.key==='Tab'){const buttons=[...J.selector.querySelectorAll('button:not(:disabled)')],first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};
+  document.getElementById('drawer-actions').insertAdjacentHTML('afterbegin','<button onclick="jCapsulePanel()">⏳ Dönem / Kapsül / Filtre</button><button onclick="jMissionsPanel()">🗞 Dönem görevleri</button><button onclick="jBoard()">🚋 Tramvaya bin / in</button>');
+  style.textContent+='@media(min-width:1001px){#j-badge{left:calc(50% - 128px)}}@media(min-width:701px) and (max-width:1000px) and (min-height:501px){#j-badge{top:202px;left:14px;transform:none}}@media(min-width:601px) and (max-height:500px){#j-badge{left:auto;right:12px;top:calc(100dvh - 120px);transform:none}}';
+  J.continuePlay=fContinuePlay;fContinuePlay=function(){if(!J.menuAccepted)return jEraPanel('menu');J.menuAccepted=false;return J.continuePlay();};const oldModal=modalOpen;modalOpen=function(){return !J.selector.hidden||!!J.transition||oldModal();};
+  const oldSave=cSave;cSave=function(){if(J.ready){jReconcile();jData().year=J.year;}return oldSave();};const oldLoad=cLoad;cLoad=function(){const ok=oldLoad();if(ok)jApply(jData().year,{save:false,restore:true});return ok;};const oldNew=fNewGame;fNewGame=function(){const ok=oldNew();if(ok){J.menuAccepted=false;jApply(2028,{save:false,restore:true});}return ok;};
+  const oldSwitch=switchActiveCharacter;switchActiveCharacter=function(){const ok=oldSwitch();if(ok){jReconcile();cSave();}return ok;};
+  const oldStart=GAME.startMission;GAME.startMission=function(id){const def=GAME.missionRegistry.find(m=>m.id===id);if(J.year!==2028&&(!def?.stageJ||def.era!==J.year)){showToast('Bu hikâye 2028’de geçiyor. Dönem görevlerini PTT veya menüden al.','amber');return false;}return oldStart(id);};
+  const oldStep=stepBPlayer;stepBPlayer=function(dt){if(J.ride||J.transition)return true;return oldStep(dt);};const oldLand=isOnWalkableLand;isOnWalkableLand=function(x,z){return !jForbiddenWater(x,z)&&oldLand(x,z);};
+  const oldPhone=togglePhone;togglePhone=function(){return J.year===2028?oldPhone():J.year===1990?jFeaturePhone():showToast('Cep telefonu zaman kapsülünde. PTT kulübesini kullan.','amber');};const oldUse=fUsePhone;fUsePhone=function(cost=0){return J.year===1950?false:oldUse(J.year===1990?cost*3:cost);};const oldBattery=fBatteryTick;fBatteryTick=function(dt){if(J.year===1950)return;return oldBattery(J.year===1990?dt*(C.panel==='j-feature'?12:3):dt);};
+  const oldShot=dShotHit;dShotHit=function(w,dir){return jWeaponAllowed(w.id)?oldShot(w,dir):null;};const oldEquip=equipWeaponById;equipWeaponById=function(id){if(!jWeaponAllowed(id))return false;return oldEquip(id);};const oldPurchase=buyShopWeapon;buyShopWeapon=function(id,price){if(!jWeaponAllowed(id))return false;return oldPurchase(id,price);};
+  const oldGunShop=openGunShopModal;openGunShopModal=function(){if(J.year===2028)return oldGunShop();const seller=hVendor('silah');J.gunAnchor=seller?.n.mesh.position||{...osmanPos};cPanel(J.year+' • Silahçı',`<p>Dönemde kullanılabilen silahlar • Bakiye ${jMoney(gameState.money)}</p>${[['pistol',2200],['revolver',2900],['j_rifle',3500],...(J.year===1990?[['shotgun',4200],['rifle',6500]]:[])].map(([id,cost])=>jBtn(gameState.weapons.find(w=>w.id===id).name+' · '+jMoney(cost),'gun:'+id)).join('')}${jBtn('60 mermi · '+jMoney(750),'ammo')}`,'j-gun');};
+  const oldUI=jUI;jUI=function(action){if(action.startsWith('gun:')||action==='ammo'){if(!canPlay()||J.year===2028||!J.gunAnchor||!iNear(J.gunAnchor,10))return false;if(action==='ammo'){buyAmmoPack();cSave();return;}const id=action.slice(4),cost={pistol:2200,revolver:2900,j_rifle:3500,shotgun:4200,rifle:6500}[id];if(!cost||!jWeaponAllowed(id))return false;const w=gameState.weapons.find(w=>w.id===id);if(w.owned)equipWeaponById(id);else buyShopWeapon(id,cost);cSave();return;}return oldUI(action);};
+  const oldShop=gShopPanel;gShopPanel=function(id){const s=G.shops.find(s=>s.id===id);if(J.year!==2028&&s&&['telefon','giyim','kirtasiye'].includes(s.type))return jShop(s.type,id);return oldShop(id);};const oldBuy=gBuy;gBuy=function(id){if(J.year!==2028&&['pil','powerbank'].includes(id))return false;return oldBuy(id);};
+  const oldElectronics=cElectronics;cElectronics=function(){return J.year===2028?oldElectronics():jShop('electronics');};const oldFood=cFoodShop;cFoodShop=function(){if(J.year===2028)return oldFood();const prices={sebze:35,et:90,yumurta:20,makarna:30,ekmek:15,elma:12};cPanel(J.year+' • Bakkal',`<p>Bakiye ${jMoney(gameState.money)} • Oyun fiyat ölçeği</p>${Object.entries(prices).map(([k,v])=>cBtn(k+' · '+jMoney(v),'buyfood:'+k)).join('')}${cBtn('Sıcak yemek · '+jMoney(80),'buyfood:meal')}`,'j-food');};
+  const oldAction=cAction;cAction=function(a){if(J.year!==2028&&/^(buy-laptop|desktop|laptop|carry|powerbank|camera|flip|capture|social|post:|buyfood:powerbank|g-buy:(pil|powerbank))/.test(a))return showToast('Bu eşya veya hizmet 2028’de kullanılabilir.','amber');return oldAction(a);};
+  const oldPanel=cPanel;cPanel=function(title,html,kind='page'){if(J.year!==2028)html=html.replace(/₺([\d.]+(?:,\d+)?)/g,(_,n)=>jMoney(Number(n.replace(/\./g,'').replace(',','.'))));return oldPanel(title,html,kind);};
+  const oldWatch=cWatch;cWatch=function(tv){return J.year===1950?jRadio():oldWatch(tv);};const oldDesktop=cDesktop;cDesktop=function(){return J.year===2028?oldDesktop():jRadio();};const oldCamera=cCamera;cCamera=function(){return J.year===2028?oldCamera():showToast('Bu telefonda kamera yok.','amber');};
+  const oldTicket=gTicket;gTicket=function(id){if(J.year===2028)return oldTicket(id);const d=G.docks.find(d=>d.id===id);if(!d)return false;G.ticketDock=id;cPanel(d.name+' • '+J.year+' Vapur',`<p>Bilet ${jMoney(75)} • Siyah gövde, beyaz üst yapı, sarı baca. Yaya binilir.</p>${G.docks.filter(to=>to!==d).map(to=>cBtn(to.name+' · '+jMoney(75),'g-ferry:'+to.id)).join('')}`,'j-ferry');return true;};
+  const oldHeli=iEnterHeli;iEnterHeli=function(h){return J.year===2028?oldHeli(h):false;};const oldPolice=iPoliceTick;iPoliceTick=function(dt){if(J.year===2028)return oldPolice(dt);};const oldJet=iJetToggle;iJetToggle=function(){return J.year===2028?oldJet():false;};const oldGear=iBuy;iBuy=function(id){return J.year===2028?oldGear(id):false;};const oldMat=iMaterial;iMaterial=function(id){return J.year!==2028&&id==='elektronik'?false:oldMat(id);};const oldProduce=iProduce;iProduce=function(id){return J.year!==2028&&id==='elektronik'?false:oldProduce(id);};const oldIMenu=iMenu;iMenu=function(){return J.year===2028?oldIMenu():jMissionsPanel();};
+  // Yeni dönem araçları A–I fiziğini kullanır; modern kapı ve model ayrıntıları son karede gizlenir.
+  const oldEnter=enterVehicleDirect;enterVehicleDirect=function(v){if(v?.jUnavailable||J.year===1950&&v&&!v.bicycle&&!v.jHorse&&jOnIsland(v.mesh.position))return false;return oldEnter(v);};
+  const oldLOD=updateVehicleLOD;updateVehicleLOD=function(v,p){if(v.jHorse){v.mesh.visible=J.year===1950&&dDistance(v.mesh.position,p)<140;return;}return oldLOD(v,p);};
+  const oldCarTransition=hCarTransition;hCarTransition=function(v,exit=false,done=null){if(!v?.jHorse)return oldCarTransition(v,exit,done);if(J.year!==1950)return false;if(exit){gameState.inVehicle=null;Object.assign(osmanPos,{x:v.mesh.position.x+2,y:v.mesh.position.y,z:v.mesh.position.z});document.getElementById('vehicle-hud').classList.add('hidden');syncActiveFromOsmanPos();return true;}return enterVehicleBeforeH(v);};
+  const oldBefore=GAME.beforeWorld;GAME.beforeWorld=function(dt){if(J.transition)return true;return oldBefore?.(dt);};
+  GAME.resetters.push(()=>{J.ride=null;J.transition=null;J.fx.hidden=true;J.selector.hidden=true;renderer.domElement.style.transform='';});
+  jRegisterMissions();vehicles.forEach(jPrepareVehicle);J.ready=true;jApply(jData().year,{save:false,restore:true});jInstallTests();
+}
+
+// ===== [J] TEST MENÜSÜ: TARAYICI KONSOLUNDA GAME.testJ.help() =====
+function jInstallTests(){GAME.testJ={
+  help:()=>({'state() / selfCheck()':'Dönem, kapsül, görev, kaynak ve mobil kurulum denetimi','menu()':'Oyun öncesi dönem seçimi (menüde)','lab() / machine()':'Laboratuvar koordinatları; makine paneli yalnız iç halkada','setEra(1950|1990|2028)':'TEST: yolculuk / görev dışındayken doğrudan dönem uygula','travel(year)':'Gerçek makine yakınlık denetimi ve ışık geçişi','capsule() / equipment()':'Kapsülde bekleyen eşyalar ve kullanılabilir silahlar','missions() / mission(id) / target() / act()':'Altı dönem görevi; mevcut görev yöneticisi / E girdisi','booths() / tram() / board()':'PTT noktaları, tramvay durak / bekleme durumu, gerçek biniş / iniş','filter(color|sepia|mono)':'1950 görüntü filtresi; HUD etkilenmez','price(value,year)':'Ortak hesap değerinin dönem parası karşılığı','save() / reload()':'Mevcut yaşam kaydı üzerinden dönem / kapsül devamı','resources() / benchmark(cycles=6)':'Kaynak sayısı ve sahne kurmadan dönem değişim süresi; test sonunda ilk dönem geri gelir'}),
+  state:()=>({ready:J.ready,year:J.year,transition:J.transition?.year||null,ride:!!J.ride,lastSwitchMs:J.lastSwitchMs,switches:J.switches,filter:jData().filter,money:gameState.money,displayMoney:jMoney(gameState.money)}),
+  menu:()=>gameState.phase==='menu'&&jEraPanel('menu'),lab:()=>({...J.lab}),machine:()=>jEraPanel('machine'),setEra:year=>!GAME.missions.active&&!gameState.inVehicle&&!I.flight&&!I.jetActive&&!GAME.flight&&!G.trip&&!GAME.voyage&&!J.ride&&!J.transition&&jApply(year),travel:year=>{if(!jEraPanel('machine'))return false;J.selected=Number(year);return jConfirm();},capsule:()=>JSON.parse(JSON.stringify(jData().capsule)),equipment:()=>({weapons:gameState.weapons.filter(w=>w.owned).map(w=>w.id),jet:iEquipment().jet,phone:J.year===1950?'PTT':J.year===1990?'büyük cep telefonu':'akıllı telefon',inventory:{...gameState.life.inventory}}),
+  missions:()=>GAME.missionRegistry.filter(m=>m.stageJ).map(m=>({id:m.id,era:m.era,title:m.title,available:m.era===J.year,done:!!GAME.missions.done[m.id]})),mission:jStartMission,target:()=>GAME.testI.target(),act:()=>Input.pulse('interact'),booths:()=>J.booths.map(p=>({...p})),tram:()=>({position:J.tram.mesh.position.toArray(),stop:J.tram.index,wait:J.tram.wait,route:J.tram.route.map(p=>({...p}))}),board:jBoard,filter:value=>{const ok=jFilter(value);if(ok)cSave();return ok;},price:jMoney,save:()=>cSave(),reload:()=>cLoad(),
+  resources:()=>({geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,objects:scene.children.length,calls:renderer.info.render.calls,layers:J.layers.length,regions:J.regions.length,colliders:colliders.length}),
+  benchmark:(cycles=6)=>{if(!Number.isInteger(cycles)||cycles<1||cycles>30||GAME.missions.active||gameState.inVehicle||I.flight||I.jetActive||G.trip||GAME.flight||GAME.voyage||J.transition||J.ride)return false;const original=J.year,before=GAME.testJ.resources(),times=[];for(let k=0;k<cycles;k++){jApply([1950,1990,2028][k%3],{save:false});times.push(J.lastSwitchMs);}jApply(original,{save:false});const after=GAME.testJ.resources();return {times,maxMs:Math.max(...times),underTwoSeconds:times.every(t=>t<2000),stableObjects:before.objects===after.objects,stableColliders:before.colliders===after.colliders,before,after};},
+  selfCheck:()=>({ready:J.ready,eras:Object.keys(J_ERAS).join(',')==='1950,1990,2028',missions:GAME.missionRegistry.filter(m=>m.stageJ).length===6,eraGate:GAME.missionRegistry.filter(m=>m.stageJ).every(m=>m.canStart()===(m.era===J.year)),capsuleJSON:!!JSON.parse(JSON.stringify(jData())),weapons:gameState.weapons.every(w=>!w.owned||jWeaponAllowed(w.id)),jet:J.year===2028||!iEquipment().jet,bridge:J.regions.filter(r=>r.kind==='bridge').every(r=>r.absent===(J.year===1950)&&r.slabs.every(s=>s.jDisabled===(J.year===1950))),lab:!!B.places.j_laboratuvar,booths:J.booths.length===2,tram:J.tram.route.length===5,mobile:!!J.badge&&!!J.selector.onkeydown,underTwoSeconds:J.lastSwitchMs<2000,oldHelpers:['testB','testC','testD','testF','testG','testH','testI'].every(k=>!!GAME[k])})
 };}
 
 initializeStageA();
