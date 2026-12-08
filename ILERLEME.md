@@ -43,3 +43,19 @@ Aşamalar:
 - Herkese açık depo: https://github.com/aliihsanbucak/bogaz-2028 (main)
 - Oyun linki (GitHub Pages): https://aliihsanbucak.github.io/bogaz-2028/
 - Güncellemek için: commit → `git push` (Pages 1–2 dk içinde yenilenir)
+
+## Prompt 2 — 8 Aralık 2026 (5. sınıf, ikinci büyük istek listesi)
+
+Öğretmen kararları:
+- "Kaçak eşya" = gümrüksüz mal (sahte saat/parfüm/elektronik) üretip satma; uyuşturucu yok. Polis yakalarsa aranma artar.
+- Zaman makinesi dönemleri: 1950 – 1990 – 2028; oyun başında dönem seçilir.
+- Yayın: tüm aşamalar bitince tek seferde GitHub'a gönderilecek (arada yalnız yerel test).
+- "Başka bir ana karakter, adını sen koy" → Claude karar verir.
+
+Aşamalar:
+- [ ] F — Kontrol ve düzeltme: aranma seviyesi kademeli, kamera hassasiyeti, başta mobil/klavye seçimi, binalar yol üstünde olmasın, dini yapılar kalksın, büyük şehrin adı Pendik, harita sonu deniz + çok açılınca ölüm, oyunu kaydetme, telefon şarjı, uzak insanlar kare görünmesin
+- [ ] G — Dünya: dağlık/tepelik arazi, büyük adalar, ayakkabı mağazası ve diğer dükkanlar, harita büyür
+- [ ] H — Etkileşim: seçenek menüleri yerine dünyada "basma taşları", satıcı diyalogları, araba kapısı aç/kapa animasyonu, soygunda silahı sırta alma ve benzeri animasyonlar, ikinci ana karakter
+- [ ] I — Aksiyon: en yüksek aranmada helikopterler, çatışmalı/helikopter/bisiklet görevleri, otobüs-minibüs-taksi şoförlüğü, jetpack, gümrüksüz mal, daha çok görev
+- [ ] J — Zaman: oyun başında dönem seçimi + zaman makinesi (1950/1990/2028)
+- [ ] K — 3D: Blender'da binalar, insanlar, ağaçlar, feribot/vapur, uçak, helikopter
