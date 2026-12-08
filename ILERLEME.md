@@ -56,6 +56,6 @@ Aşamalar:
 - [x] F — Kontrol ve düzeltme: aranma seviyesi kademeli, kamera hassasiyeti, başta mobil/klavye seçimi, binalar yol üstünde olmasın, dini yapılar kalksın, büyük şehrin adı Pendik, harita sonu deniz + çok açılınca ölüm, oyunu kaydetme, telefon şarjı, uzak insanlar kare görünmesin
 - [x] G — Dünya: dağlık/tepelik arazi, büyük adalar, ayakkabı mağazası ve diğer dükkanlar, harita büyür
 - [x] H — Etkileşim: seçenek menüleri yerine dünyada "basma taşları", satıcı diyalogları, araba kapısı aç/kapa animasyonu, soygunda silahı sırta alma ve benzeri animasyonlar, ikinci ana karakter
-- [ ] I — Aksiyon: en yüksek aranmada helikopterler, çatışmalı/helikopter/bisiklet görevleri, otobüs-minibüs-taksi şoförlüğü, jetpack, gümrüksüz mal, daha çok görev
+- [x] I — Aksiyon: en yüksek aranmada helikopterler, çatışmalı/helikopter/bisiklet görevleri, otobüs-minibüs-taksi şoförlüğü, jetpack, gümrüksüz mal, daha çok görev
 - [ ] J — Zaman: oyun başında dönem seçimi + zaman makinesi (1950/1990/2028)
 - [~] K — 3D (K1 modeller üretildi 1ba447c; oyuna bağlama G'de): Blender'da binalar, insanlar, ağaçlar, feribot/vapur, uçak, helikopter
