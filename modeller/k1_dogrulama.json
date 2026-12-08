@@ -1,0 +1,1299 @@
+{
+  "blender": "5.3.0",
+  "coordinate_system": "metre, Y yukarı, +Z ileri",
+  "glb_limit_bytes": 80000,
+  "models": [
+    {
+      "group": "tasitlar",
+      "model": "otobus",
+      "bytes": 61288,
+      "triangles": 980,
+      "objects": 7,
+      "meshes": 3,
+      "bbox_min": [
+        -1.545,
+        0.41,
+        -6.095
+      ],
+      "bbox_max": [
+        1.545,
+        3.45,
+        6.095
+      ],
+      "bbox_size": [
+        3.09,
+        3.04,
+        12.19
+      ],
+      "object_names": [
+        "Door_1",
+        "Door_2",
+        "Wheel_FL",
+        "Wheel_FR",
+        "Wheel_RL",
+        "Wheel_RR",
+        "otobus"
+      ],
+      "materials": [
+        "Chrome",
+        "Glass",
+        "Light",
+        "Metal",
+        "Paint",
+        "RearLight",
+        "Trim"
+      ],
+      "pivots_game": {
+        "Door_1": [
+          1.25,
+          2.86,
+          4.65
+        ],
+        "Door_2": [
+          1.25,
+          2.86,
+          -0.9
+        ],
+        "otobus": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "Wheel_FL": [
+          -1.2,
+          0.54,
+          4.1
+        ],
+        "Wheel_FR": [
+          1.2,
+          0.54,
+          4.1
+        ],
+        "Wheel_RL": [
+          -1.2,
+          0.54,
+          -4.1
+        ],
+        "Wheel_RR": [
+          1.2,
+          0.54,
+          -4.1
+        ]
+      },
+      "sha256": "0481e97d0ccde03741b7441a048646a6e1a8f05487a0f3331bbf233d1850c9bc",
+      "errors": []
+    },
+    {
+      "group": "tasitlar",
+      "model": "minibus",
+      "bytes": 50768,
+      "triangles": 788,
+      "objects": 6,
+      "meshes": 2,
+      "bbox_min": [
+        -1.295,
+        0.41,
+        -2.795
+      ],
+      "bbox_max": [
+        1.295,
+        2.54,
+        2.795
+      ],
+      "bbox_size": [
+        2.59,
+        2.13,
+        5.59
+      ],
+      "object_names": [
+        "Door_1",
+        "Wheel_FL",
+        "Wheel_FR",
+        "Wheel_RL",
+        "Wheel_RR",
+        "minibus"
+      ],
+      "materials": [
+        "Chrome",
+        "Glass",
+        "Light",
+        "Metal",
+        "Paint",
+        "RearLight",
+        "Trim"
+      ],
+      "pivots_game": {
+        "Door_1": [
+          1.0,
+          2.4,
+          1.0
+        ],
+        "minibus": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "Wheel_FL": [
+          -0.96,
+          0.54,
+          1.7
+        ],
+        "Wheel_FR": [
+          0.96,
+          0.54,
+          1.7
+        ],
+        "Wheel_RL": [
+          -0.96,
+          0.54,
+          -1.7
+        ],
+        "Wheel_RR": [
+          0.96,
+          0.54,
+          -1.7
+        ]
+      },
+      "sha256": "c29e1f503a2662aaae7c13cb940a8715f337d0310099cab57af1ad8d62fa8727",
+      "errors": []
+    },
+    {
+      "group": "tasitlar",
+      "model": "taksi",
+      "bytes": 55264,
+      "triangles": 940,
+      "objects": 6,
+      "meshes": 2,
+      "bbox_min": [
+        -1.1,
+        0.3,
+        -2.345
+      ],
+      "bbox_max": [
+        1.1,
+        1.735,
+        2.345
+      ],
+      "bbox_size": [
+        2.2,
+        1.435,
+        4.69
+      ],
+      "object_names": [
+        "TaxiSign",
+        "Wheel_FL",
+        "Wheel_FR",
+        "Wheel_RL",
+        "Wheel_RR",
+        "taksi"
+      ],
+      "materials": [
+        "Chrome",
+        "Glass",
+        "Light",
+        "Metal",
+        "Paint",
+        "RearLight",
+        "Trim"
+      ],
+      "pivots_game": {
+        "taksi": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "TaxiSign": [
+          0.0,
+          1.64,
+          -0.08
+        ],
+        "Wheel_FL": [
+          -0.888,
+          0.42,
+          1.42
+        ],
+        "Wheel_FR": [
+          0.888,
+          0.42,
+          1.42
+        ],
+        "Wheel_RL": [
+          -0.888,
+          0.42,
+          -1.42
+        ],
+        "Wheel_RR": [
+          0.888,
+          0.42,
+          -1.42
+        ]
+      },
+      "sha256": "c93613a957944d45372cd271244398a963105f82e2d4bd74e0e47e1ede3a2423",
+      "errors": []
+    },
+    {
+      "group": "tasitlar",
+      "model": "helikopter",
+      "bytes": 34092,
+      "triangles": 796,
+      "objects": 3,
+      "meshes": 3,
+      "bbox_min": [
+        -4.8,
+        0.16,
+        -5.805
+      ],
+      "bbox_max": [
+        4.8,
+        3.6,
+        5.0
+      ],
+      "bbox_size": [
+        9.6,
+        3.44,
+        10.805
+      ],
+      "object_names": [
+        "MainRotor",
+        "TailRotor",
+        "helikopter"
+      ],
+      "materials": [
+        "Chrome",
+        "Glass",
+        "Metal",
+        "Paint",
+        "Trim"
+      ],
+      "pivots_game": {
+        "helikopter": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "MainRotor": [
+          0.0,
+          3.12,
+          0.2
+        ],
+        "TailRotor": [
+          0.22,
+          2.55,
+          -4.98
+        ]
+      },
+      "sha256": "05d0d198b48b95ee251d21ec3fa762135790f945f3886c6df78ad2e0613cee3b",
+      "errors": []
+    },
+    {
+      "group": "tasitlar",
+      "model": "ucak",
+      "bytes": 32644,
+      "triangles": 796,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -12.8,
+        0.38,
+        -15.0
+      ],
+      "bbox_max": [
+        12.8,
+        7.3,
+        15.0
+      ],
+      "bbox_size": [
+        25.6,
+        6.92,
+        30.0
+      ],
+      "object_names": [
+        "ucak"
+      ],
+      "materials": [
+        "Chrome",
+        "Glass",
+        "Metal",
+        "Paint",
+        "Trim"
+      ],
+      "pivots_game": {
+        "ucak": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "3b18057dedf953bbef04dc637e3f0f89041eb5f28998d9edc261628c704a707f",
+      "errors": []
+    },
+    {
+      "group": "tasitlar",
+      "model": "vapur",
+      "bytes": 75252,
+      "triangles": 1360,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -4.444,
+        0.0,
+        -20.0
+      ],
+      "bbox_max": [
+        4.444,
+        10.75,
+        20.0
+      ],
+      "bbox_size": [
+        8.888,
+        10.75,
+        40.0
+      ],
+      "object_names": [
+        "vapur"
+      ],
+      "materials": [
+        "Chrome",
+        "Deck",
+        "Glass",
+        "Light",
+        "Metal",
+        "Paint",
+        "Trim"
+      ],
+      "pivots_game": {
+        "vapur": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "b9cdbf2fe98939d2488d1fa631f8bfa1c25ba83393ab98b9106f9715bdcfa7b9",
+      "errors": []
+    },
+    {
+      "group": "tasitlar",
+      "model": "feribot",
+      "bytes": 66228,
+      "triangles": 1188,
+      "objects": 2,
+      "meshes": 2,
+      "bbox_min": [
+        -5.555,
+        0.0,
+        -16.0
+      ],
+      "bbox_max": [
+        5.555,
+        11.05,
+        17.15
+      ],
+      "bbox_size": [
+        11.11,
+        11.05,
+        33.15
+      ],
+      "object_names": [
+        "Ramp",
+        "feribot"
+      ],
+      "materials": [
+        "Chrome",
+        "Deck",
+        "Glass",
+        "Light",
+        "Metal",
+        "Paint",
+        "Trim"
+      ],
+      "pivots_game": {
+        "feribot": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "Ramp": [
+          0.0,
+          2.15,
+          12.85
+        ]
+      },
+      "sha256": "166a4499bc6144c170d102f244d28d51c9ff16441d9ec5dc56bbd579069f876f",
+      "errors": []
+    },
+    {
+      "group": "binalar",
+      "model": "apartman_dar",
+      "bytes": 21736,
+      "triangles": 316,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -3.125,
+        0.0,
+        -3.625
+      ],
+      "bbox_max": [
+        3.125,
+        15.625,
+        4.225
+      ],
+      "bbox_size": [
+        6.25,
+        15.625,
+        7.85
+      ],
+      "object_names": [
+        "apartman_dar"
+      ],
+      "materials": [
+        "Balcony",
+        "Frame",
+        "Glass",
+        "Roof",
+        "Wall",
+        "Window"
+      ],
+      "pivots_game": {
+        "apartman_dar": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "8aec5697dad59f0fd11d6ca2f1a2a865a54d31345c50b4ec53f692d186d1cab8",
+      "errors": []
+    },
+    {
+      "group": "binalar",
+      "model": "apartman_genis",
+      "bytes": 79204,
+      "triangles": 1380,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -5.625,
+        0.0,
+        -4.125
+      ],
+      "bbox_max": [
+        5.625,
+        21.625,
+        5.295
+      ],
+      "bbox_size": [
+        11.25,
+        21.625,
+        9.42
+      ],
+      "object_names": [
+        "apartman_genis"
+      ],
+      "materials": [
+        "Balcony",
+        "Frame",
+        "Glass",
+        "Roof",
+        "Wall",
+        "Window"
+      ],
+      "pivots_game": {
+        "apartman_genis": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "e9e9225cdfe4c64c0c9d9480e7fc72ae96e9f66ceb775b1356964e53fadf9af1",
+      "errors": []
+    },
+    {
+      "group": "binalar",
+      "model": "dukkanli_bina",
+      "bytes": 34440,
+      "triangles": 552,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -4.625,
+        0.0,
+        -3.625
+      ],
+      "bbox_max": [
+        4.625,
+        12.28,
+        4.7
+      ],
+      "bbox_size": [
+        9.25,
+        12.28,
+        8.325
+      ],
+      "object_names": [
+        "dukkanli_bina"
+      ],
+      "materials": [
+        "Awning",
+        "Frame",
+        "Glass",
+        "Roof",
+        "Wall",
+        "Window"
+      ],
+      "pivots_game": {
+        "dukkanli_bina": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "c6ea8df067232b7a26a7935925d0359142ad8312ce5491210d3fd44df209eb98",
+      "errors": []
+    },
+    {
+      "group": "binalar",
+      "model": "gokdelen",
+      "bytes": 31104,
+      "triangles": 524,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -6.5,
+        0.0,
+        -6.5
+      ],
+      "bbox_max": [
+        6.5,
+        72.0,
+        7.2
+      ],
+      "bbox_size": [
+        13.0,
+        72.0,
+        13.7
+      ],
+      "object_names": [
+        "gokdelen"
+      ],
+      "materials": [
+        "Balcony",
+        "Frame",
+        "Glass",
+        "Wall",
+        "Window"
+      ],
+      "pivots_game": {
+        "gokdelen": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "db7dedb65c5594871e0de66f16a2322766194e1a3c364dcaf42d300da82f8acc",
+      "errors": []
+    },
+    {
+      "group": "binalar",
+      "model": "ahsap_ev",
+      "bytes": 31872,
+      "triangles": 552,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -4.06,
+        0.0,
+        -4.16
+      ],
+      "bbox_max": [
+        4.06,
+        10.595,
+        4.5825
+      ],
+      "bbox_size": [
+        8.12,
+        10.595,
+        8.7425
+      ],
+      "object_names": [
+        "ahsap_ev"
+      ],
+      "materials": [
+        "Frame",
+        "Roof",
+        "Wall",
+        "Window"
+      ],
+      "pivots_game": {
+        "ahsap_ev": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "4da9cde72457774834621abc143cee70e0ad6879446315c83d2ff6bdad65027d",
+      "errors": []
+    },
+    {
+      "group": "binalar",
+      "model": "villa",
+      "bytes": 32004,
+      "triangles": 552,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -5.56,
+        0.0,
+        -5.06
+      ],
+      "bbox_max": [
+        5.56,
+        8.05,
+        6.1
+      ],
+      "bbox_size": [
+        11.12,
+        8.05,
+        11.16
+      ],
+      "object_names": [
+        "villa"
+      ],
+      "materials": [
+        "Awning",
+        "Frame",
+        "Roof",
+        "Wall",
+        "Window"
+      ],
+      "pivots_game": {
+        "villa": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "82d05e711263faf496f36069f9ce22fd69bc5c1b724858c829206740b547ef43",
+      "errors": []
+    },
+    {
+      "group": "agaclar",
+      "model": "cinar",
+      "bytes": 14096,
+      "triangles": 636,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -4.4548,
+        0.0,
+        -4.7703
+      ],
+      "bbox_max": [
+        5.1301,
+        11.5372,
+        4.7703
+      ],
+      "bbox_size": [
+        9.5849,
+        11.5372,
+        9.5407
+      ],
+      "object_names": [
+        "cinar"
+      ],
+      "materials": [
+        "Bark",
+        "Leaf"
+      ],
+      "pivots_game": {
+        "cinar": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "8b0b8d63d6488e9fff9c67a931d8caf03f8dc7db294474f46f442a7c2ca8abe2",
+      "errors": []
+    },
+    {
+      "group": "agaclar",
+      "model": "cam",
+      "bytes": 8508,
+      "triangles": 348,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -3.2169,
+        0.0,
+        -3.25
+      ],
+      "bbox_max": [
+        3.2169,
+        12.0,
+        3.1184
+      ],
+      "bbox_size": [
+        6.4338,
+        12.0,
+        6.3684
+      ],
+      "object_names": [
+        "cam"
+      ],
+      "materials": [
+        "Bark",
+        "Leaf"
+      ],
+      "pivots_game": {
+        "cam": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "1d581f9ffe4e7117f3bcfde1b960046a4374723a14750dadbd02edcf9f9b977f",
+      "errors": []
+    },
+    {
+      "group": "agaclar",
+      "model": "servi",
+      "bytes": 6040,
+      "triangles": 224,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -1.034,
+        0.0,
+        -0.9834
+      ],
+      "bbox_max": [
+        1.034,
+        11.0,
+        0.9834
+      ],
+      "bbox_size": [
+        2.0681,
+        11.0,
+        1.9669
+      ],
+      "object_names": [
+        "servi"
+      ],
+      "materials": [
+        "Bark",
+        "Leaf"
+      ],
+      "pivots_game": {
+        "servi": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "d86db1da60636601c1149448e7cde1a2fa3f3681029551e60f08198f5a1587a8",
+      "errors": []
+    },
+    {
+      "group": "agaclar",
+      "model": "palmiye",
+      "bytes": 23768,
+      "triangles": 526,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -3.2769,
+        0.0,
+        -3.6438
+      ],
+      "bbox_max": [
+        3.9,
+        9.7367,
+        3.6438
+      ],
+      "bbox_size": [
+        7.1769,
+        9.7367,
+        7.2876
+      ],
+      "object_names": [
+        "palmiye"
+      ],
+      "materials": [
+        "Bark",
+        "Leaf"
+      ],
+      "pivots_game": {
+        "palmiye": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "fedff36528de2418552455c685ae7b77677d05422a2fa7641db8349d99d96e18",
+      "errors": []
+    },
+    {
+      "group": "agaclar",
+      "model": "cali",
+      "bytes": 10756,
+      "triangles": 464,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -1.0184,
+        0.0,
+        -1.0937
+      ],
+      "bbox_max": [
+        1.1197,
+        1.491,
+        1.0937
+      ],
+      "bbox_size": [
+        2.1381,
+        1.491,
+        2.1874
+      ],
+      "object_names": [
+        "cali"
+      ],
+      "materials": [
+        "Bark",
+        "Leaf"
+      ],
+      "pivots_game": {
+        "cali": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "de3450a1db0d154cb5f05feacf67ed483b8defeafd32c811427006b4f79d77cd",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "bas",
+      "bytes": 14096,
+      "triangles": 608,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.124,
+        0.0,
+        -0.0965
+      ],
+      "bbox_max": [
+        0.124,
+        0.28,
+        0.1228
+      ],
+      "bbox_size": [
+        0.2479,
+        0.28,
+        0.2193
+      ],
+      "object_names": [
+        "bas"
+      ],
+      "materials": [
+        "Eye",
+        "Hair",
+        "Skin"
+      ],
+      "pivots_game": {
+        "bas": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "fb2e443cff3ce1a400ce6fde336531f2f772dba66dd73173542bb1862b456cbc",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "sac_kisa",
+      "bytes": 4300,
+      "triangles": 164,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.1063,
+        0.0852,
+        -0.1054
+      ],
+      "bbox_max": [
+        0.1103,
+        0.29,
+        0.1089
+      ],
+      "bbox_size": [
+        0.2167,
+        0.2048,
+        0.2143
+      ],
+      "object_names": [
+        "sac_kisa"
+      ],
+      "materials": [
+        "Hair"
+      ],
+      "pivots_game": {
+        "sac_kisa": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "5baa0867c2bc97d8b558b883710ce292fa53a57391973873a98e02efb59dc2a4",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "sac_uzun",
+      "bytes": 9008,
+      "triangles": 420,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.125,
+        -0.12,
+        -0.1186
+      ],
+      "bbox_max": [
+        0.1271,
+        0.288,
+        0.1015
+      ],
+      "bbox_size": [
+        0.2521,
+        0.408,
+        0.2201
+      ],
+      "object_names": [
+        "sac_uzun"
+      ],
+      "materials": [
+        "Hair"
+      ],
+      "pivots_game": {
+        "sac_uzun": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "2d8e8cb3a78c36d34e4a248fc00e491d0f4f5fe8ac07cfe94c852b21ae6e4fe1",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "govde_erkek",
+      "bytes": 7640,
+      "triangles": 302,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.21,
+        0.0,
+        -0.117
+      ],
+      "bbox_max": [
+        0.21,
+        0.53,
+        0.1233
+      ],
+      "bbox_size": [
+        0.42,
+        0.53,
+        0.2403
+      ],
+      "object_names": [
+        "govde_erkek"
+      ],
+      "materials": [
+        "Pants",
+        "Shirt"
+      ],
+      "pivots_game": {
+        "govde_erkek": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "98186809f9f166f0696c74c22a60c9eedbb3f0004de8e7317c0e40946b5643be",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "govde_kadin",
+      "bytes": 7644,
+      "triangles": 302,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.21,
+        0.0,
+        -0.109
+      ],
+      "bbox_max": [
+        0.21,
+        0.53,
+        0.125
+      ],
+      "bbox_size": [
+        0.42,
+        0.53,
+        0.234
+      ],
+      "object_names": [
+        "govde_kadin"
+      ],
+      "materials": [
+        "Pants",
+        "Shirt"
+      ],
+      "pivots_game": {
+        "govde_kadin": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "fe7ae713ee9517eb3ec3042ef94ebd636755eddd4f9c5d7aa0870b125ba0949f",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "ust_kol",
+      "bytes": 5748,
+      "triangles": 208,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.0728,
+        -0.3,
+        -0.0728
+      ],
+      "bbox_max": [
+        0.0728,
+        0.015,
+        0.0728
+      ],
+      "bbox_size": [
+        0.1456,
+        0.315,
+        0.1456
+      ],
+      "object_names": [
+        "ust_kol"
+      ],
+      "materials": [
+        "Shirt",
+        "Skin"
+      ],
+      "pivots_game": {
+        "ust_kol": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "572744f07ad66b0eddd489808dcd02c8e3a5f111265f0f23d763a5676c33127f",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "alt_kol",
+      "bytes": 3696,
+      "triangles": 140,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.052,
+        -0.26,
+        -0.052
+      ],
+      "bbox_max": [
+        0.052,
+        0.012,
+        0.052
+      ],
+      "bbox_size": [
+        0.104,
+        0.272,
+        0.104
+      ],
+      "object_names": [
+        "alt_kol"
+      ],
+      "materials": [
+        "Skin"
+      ],
+      "pivots_game": {
+        "alt_kol": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "0475893aa4645bcd48b624faaae156b8c67679616a31e76c89a5b4c822d36bf5",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "el",
+      "bytes": 6668,
+      "triangles": 300,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.039,
+        -0.16,
+        -0.0153
+      ],
+      "bbox_max": [
+        0.058,
+        0.005,
+        0.037
+      ],
+      "bbox_size": [
+        0.097,
+        0.165,
+        0.0523
+      ],
+      "object_names": [
+        "el"
+      ],
+      "materials": [
+        "Skin"
+      ],
+      "pivots_game": {
+        "el": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "572d36b5064387b7000d8eed28b76c65c99fe0bc03bb7ddb4a78d41ac8b67b67",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "ust_bacak",
+      "bytes": 3700,
+      "triangles": 140,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.093,
+        -0.42,
+        -0.093
+      ],
+      "bbox_max": [
+        0.093,
+        0.012,
+        0.093
+      ],
+      "bbox_size": [
+        0.186,
+        0.432,
+        0.186
+      ],
+      "object_names": [
+        "ust_bacak"
+      ],
+      "materials": [
+        "Pants"
+      ],
+      "pivots_game": {
+        "ust_bacak": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "7eb95cd6c8c653dbd9560f4dd2149684b60b81d8117cdf7c15105a0f07e72501",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "alt_bacak",
+      "bytes": 3700,
+      "triangles": 140,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.071,
+        -0.42,
+        -0.071
+      ],
+      "bbox_max": [
+        0.071,
+        0.012,
+        0.071
+      ],
+      "bbox_size": [
+        0.142,
+        0.432,
+        0.142
+      ],
+      "object_names": [
+        "alt_bacak"
+      ],
+      "materials": [
+        "Pants"
+      ],
+      "pivots_game": {
+        "alt_bacak": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "19662987717b63e267f3b1c042b904aa3421156936c51833e1bcc93b6e77fe7f",
+      "errors": []
+    },
+    {
+      "group": "insan",
+      "model": "ayakkabi",
+      "bytes": 14832,
+      "triangles": 320,
+      "objects": 1,
+      "meshes": 1,
+      "bbox_min": [
+        -0.0675,
+        -0.1,
+        -0.0862
+      ],
+      "bbox_max": [
+        0.0675,
+        0.035,
+        0.215
+      ],
+      "bbox_size": [
+        0.135,
+        0.135,
+        0.3012
+      ],
+      "object_names": [
+        "ayakkabi"
+      ],
+      "materials": [
+        "Shirt",
+        "Shoe"
+      ],
+      "pivots_game": {
+        "ayakkabi": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      },
+      "sha256": "22cb8fcbcf4df5ae74d5b4ccd3e9d61d3590a3058c6576a35fdab8d739ffe854",
+      "errors": []
+    }
+  ],
+  "errors": []
+}
