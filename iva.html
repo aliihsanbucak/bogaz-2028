@@ -286,7 +286,7 @@ body.touch-device #l-police-eta{top:50px!important}
       <span>👁️</span> <span class="hidden sm:inline">Kamera</span> <span class="text-[10px] text-sky-300" id="key-badge-cam">[V]</span>
     </button>
     <button onclick="switchActiveCharacter()" class="glass hover:bg-fuchsia-600/50 border-fuchsia-400/40 active:scale-95 transition px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg cursor-pointer" title="Karakter Değiştir">
-      <span>🔄</span> <span id="btn-char-name">Defne</span> <span class="text-[10px] text-fuchsia-300" id="key-badge-char">[C]</span>
+      <span>🔄</span> <span id="btn-char-name">Mert</span> <span class="text-[10px] text-fuchsia-300" id="key-badge-char">[C]</span>
     </button>
     <button onclick="cycleWeapon()" class="glass hover:bg-slate-800 active:scale-95 transition px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg cursor-pointer">
       <span>🔫</span> <span class="hidden sm:inline">Silah</span> <span class="text-[10px] text-sky-300">[1]</span>
@@ -828,14 +828,16 @@ const osmanPos = { x: -78, y: 0, z: -18 };
 const osmanVel = {x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}};
 let isGrounded = true;
 
-// ==================== ÇİFT KARAKTER SİSTEMİ (OSMAN / DEFNE) ====================
+// ==================== ÇİFT KARAKTER SİSTEMİ (OSMAN / MERT) ====================
 gameState.activeChar = 'osman';
 gameState.defneOutfitId = 'defne_travel';
 
 const OUTFIT_PRESETS_EXTRA = {
-  defne_travel: { id: 'defne_travel', name: 'Kurye Ceketi', shirt: 0xc026d3, pants: 0x1e1b4b, sleeve: 0xc026d3, price: 0 },
-  defne_night: { id: 'defne_night', name: 'Gece Moru', shirt: 0x7c3aed, pants: 0x0f172a, sleeve: 0x7c3aed, price: 900 },
-  defne_city: { id: 'defne_city', name: 'Şehir Şıklığı', shirt: 0xf472b6, pants: 0x334155, sleeve: 0xf472b6, price: 1100 }
+  defne_travel: { id: 'defne_travel', name: 'Kurye Ceketi', shirt: 0xea580c, pants: 0x1f2937, sleeve: 0xea580c, price: 0 },
+  defne_night: { id: 'defne_night', name: 'Gece Laciverti', shirt: 0x1e3a8a, pants: 0x0f172a, sleeve: 0x1e3a8a, price: 900 },
+  defne_city: { id: 'defne_city', name: 'Güreş Eşofmanı', shirt: 0xb91c1c, pants: 0x111827, sleeve: 0xb91c1c, price: 1100 },
+  yusuf_fisher: { id: 'yusuf_fisher', name: 'Balıkçı Montu', shirt: 0x0e7490, pants: 0x292524, sleeve: 0x0e7490, price: 0 },
+  yusuf_trabzon: { id: 'yusuf_trabzon', name: 'Bordo-Mavi Forma', shirt: 0x7f1d1d, pants: 0x1e3a8a, sleeve: 0x60a5fa, price: 1000 }
 };
 Object.assign(OUTFIT_PRESETS, OUTFIT_PRESETS_EXTRA);
 
@@ -865,8 +867,8 @@ const CHARACTERS = {
   },
   defne: {
     id: 'defne',
-    name: 'Defne',
-    homeName: "Pendik • Defne'nin Evi",
+    name: 'Mert',
+    homeName: "Pendik • Mert'in Evi",
     homePos: { x: 18, y: 0, z: 248 },
     pos: { x: 18, y: 0, z: 248 },
     velY: 0,
@@ -875,18 +877,43 @@ const CHARACTERS = {
     yaw: Math.PI / 2,
     pitch: -0.04,
     outfitId: 'defne_travel',
-    hairStyle: 'long',
-    hairColor: '#3b1f0b',
-    beardStyle: 'none',
-    skinColor: 0xe8b896,
+    hairStyle: 'short',
+    hairColor: '#1c1917',
+    beardStyle: 'stubble',
+    skinColor: 0xd9a577,
     skinFixed: false,
     mesh: null,
     aiTask: 'evde dinleniyor',
     aiTimer: 0,
     aiTarget: null,
     taskLog: []
+  },
+  // ===== [O] ÜÇÜNCÜ KAHRAMAN: YUSUF KARADENİZ (TRABZONLU BALIKÇI) =====
+  yusuf: {
+    id: 'yusuf',
+    name: 'Yusuf Karadeniz',
+    homeName: 'Trabzon • Yusuf’un Balıkçı Evi',
+    homePos: { x: 1600, y: 0, z: 40 },
+    pos: { x: 1600, y: 0, z: 40 },
+    velY: 0,
+    hp: 100,
+    stamina: 100,
+    yaw: Math.PI,
+    pitch: -0.04,
+    outfitId: 'yusuf_fisher',
+    hairStyle: 'classic',
+    hairColor: '#292524',
+    beardStyle: 'full',
+    skinColor: 0xe0ac69,
+    skinFixed: false,
+    mesh: null,
+    aiTask: 'limanda ağ topluyor',
+    aiTimer: 0,
+    aiTarget: null,
+    taskLog: []
   }
 };
+const O_ORDER = ['osman', 'defne', 'yusuf'];
 
 let defneMesh = null;
 
@@ -894,8 +921,9 @@ function getActiveChar() {
   return CHARACTERS[gameState.activeChar] || CHARACTERS.osman;
 }
 function getInactiveChar() {
-  return CHARACTERS[gameState.activeChar === 'osman' ? 'defne' : 'osman'];
+  return CHARACTERS[O_ORDER[(O_ORDER.indexOf(gameState.activeChar) + 1) % O_ORDER.length]] || CHARACTERS.osman;
 }
+function getInactiveChars() { return O_ORDER.filter(id => id !== gameState.activeChar).map(id => CHARACTERS[id]).filter(Boolean); }
 function getActiveMesh() {
   const c = getActiveChar();
   if (c && c.mesh) return c.mesh;
@@ -941,27 +969,13 @@ function loadCharIntoPlayer(c) {
   if (vehHud) vehHud.classList.add('hidden');
 }
 
-function styleDefneHair(mesh) {
+function styleDefneHair(mesh, beard = 'stubble') {
+  // ===== [O] ERKEK KAHRAMAN: KISA SAÇ + SAKAL =====
   if (!mesh || !mesh.userData || !mesh.userData.headGroup) return;
   const hg = mesh.userData.headGroup;
-  const hairCol = parseInt((CHARACTERS.defne.hairColor || '#3b1f0b').replace('#', ''), 16);
-  const hairMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.82 });
-  // Uzun saç katmanları
-  const longHair = [
-    [0, 0.05, -0.08, 0.22, 0.32, 0.2],
-    [0, -0.12, -0.1, 0.2, 0.28, 0.18],
-    [-0.12, -0.05, 0.02, 0.08, 0.22, 0.1],
-    [0.12, -0.05, 0.02, 0.08, 0.22, 0.1],
-    [0, -0.28, -0.05, 0.16, 0.2, 0.14]
-  ];
-  longHair.forEach(([x, y, z, sx, sy, sz]) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), hairMat);
-    m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
-    m.userData.hair = true;
-    m.userData.defneExtra = true;
-    hg.add(m);
-  });
+  const beardMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
+  const parts = beard === 'full' ? [[0, -0.12, 0.1, 0.15, 0.1, 0.09], [-0.1, -0.06, 0.08, 0.05, 0.1, 0.07], [0.1, -0.06, 0.08, 0.05, 0.1, 0.07]] : [[0, -0.13, 0.11, 0.12, 0.05, 0.05]];
+  parts.forEach(([x, y, z, sx, sy, sz]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), beardMat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.userData.hair = true; m.userData.defneExtra = true; hg.add(m); });
 }
 
 function buildDefneCharacter() {
@@ -972,12 +986,16 @@ function buildDefneCharacter() {
     skinColor: CHARACTERS.defne.skinColor,
     hairColor: parseInt(CHARACTERS.defne.hairColor.replace('#', ''), 16)
   });
-  styleDefneHair(defneMesh);
+  styleDefneHair(defneMesh, 'stubble');
   defneMesh.position.set(CHARACTERS.defne.pos.x, CHARACTERS.defne.pos.y, CHARACTERS.defne.pos.z);
   defneMesh.rotation.y = CHARACTERS.defne.yaw;
   scene.add(defneMesh);
   CHARACTERS.defne.mesh = defneMesh;
   CHARACTERS.osman.mesh = osmanMesh;
+  // ===== [O] YUSUF GÖVDESİ =====
+  const yp = OUTFIT_PRESETS.yusuf_fisher, Y = CHARACTERS.yusuf;
+  const ym = createHumanCharacter({ shirtColor: yp.shirt, pantsColor: yp.pants, skinColor: Y.skinColor, hairColor: parseInt(Y.hairColor.replace('#', ''), 16) });
+  styleDefneHair(ym, 'full'); ym.position.set(Y.pos.x, Y.pos.y, Y.pos.z); ym.rotation.y = Y.yaw; scene.add(ym); Y.mesh = ym;
 }
 
 // ===== [A] TEK KARAKTER GÖRÜNÜRLÜĞÜ =====
@@ -990,9 +1008,9 @@ function updateCharMeshesVisibility() {
     active.mesh.rotation.y = gameState.yaw + Math.PI;
     active.mesh.visible = !hidden && (!!GAME.cut || gameState.cameraMode !== 'first' || gameState.isSitting);
   }
-  if (inactive.mesh) {
-    inactive.mesh.visible = Math.hypot(inactive.pos.x-osmanPos.x,inactive.pos.z-osmanPos.z) < 85;
-    inactive.mesh.position.set(inactive.pos.x, inactive.pos.y, inactive.pos.z);
+  for (const other of getInactiveChars()) if (other.mesh) {
+    other.mesh.visible = Math.hypot(other.pos.x-osmanPos.x,other.pos.z-osmanPos.z) < 85;
+    other.mesh.position.set(other.pos.x, other.pos.y, other.pos.z);
   }
   if (fpHandsGroup) fpHandsGroup.visible = !hidden && !GAME.cut && gameState.phase === 'playing' && gameState.cameraMode === 'first' && !gameState.isSitting;
 }
@@ -1035,12 +1053,12 @@ function switchActiveCharacter() {
   applyActiveOutfitVisual();
 
   const btn = document.getElementById('btn-char-name');
-  if (btn) btn.textContent = nextId === 'osman' ? 'Defne' : 'Osman';
+  if (btn) btn.textContent = nextId === 'osman' ? 'Mert' : 'Osman';
   const label = document.getElementById('hud-char-label');
   if (label) label.textContent = `SAĞLIK (${next.name.toUpperCase()})`;
 
   showToast(`🔄 Şimdi ${next.name} ile oynuyorsun! ${prev.name} arka planda: ${prev.aiTask}`, 'blue');
-  gameState.missionText = `${next.name} aktif. ${prev.name} şu an: ${prev.aiTask}. [C] ile tekrar değiş.`;
+  gameState.missionText = `${next.name} aktif. ${prev.name} şu an: ${prev.aiTask}. [2] ile tekrar değiş.`;
 }
 
 function applyActiveOutfitVisual() {
@@ -1065,7 +1083,7 @@ const DEFNE_AI_SPOTS = [
   { x: 0, z: 223, name: 'Pendik merkezi' },
   { x: 32, z: 200, name: 'Liman Restoranı' },
   { x: -28, z: 190, name: 'Pendik parkı' },
-  { x: 18, z: 248, name: "Defne'nin evi" },
+  { x: 18, z: 248, name: "Mert'in evi" },
   { x: 0, z: 255, name: 'Kültür Merkezi' },
   { x: 40, z: 210, name: 'Doğu cadde' },
   { x: -35, z: 270, name: 'Park Villası' }
@@ -4667,7 +4685,7 @@ function updateHUD() {
     else if (osmanPos.x > 94 && osmanPos.x < 114 && osmanPos.z > 17 && osmanPos.z < 35) loc = "Kartal • Kordon Banka";
   } else {
     if (osmanPos.x > -104 && osmanPos.x < -88 && osmanPos.z > -30 && osmanPos.z < -14) loc = "Üsküdar • Osman'ın Dairesi";
-    if (osmanPos.x > 10 && osmanPos.x < 26 && osmanPos.z > 240 && osmanPos.z < 256) loc = "Pendik • Defne'nin Evi";
+    if (osmanPos.x > 10 && osmanPos.x < 26 && osmanPos.z > 240 && osmanPos.z < 256) loc = "Pendik • Mert'in Evi";
     else if (osmanPos.x > -66 && osmanPos.x < -42 && osmanPos.z > 18 && osmanPos.z < 38) loc = "Üsküdar • Devlet Hastanesi";
     else if (osmanPos.z < -78) loc = "Üsküdar • Cezaevi Kompleksi";
   }
@@ -4936,6 +4954,7 @@ function simulateWorld(dt, now) {
       // Pasif karakter mesh'i oyuncu konumuna yapışmasın
       if (osmanMesh && _body !== osmanMesh) osmanMesh.visible = true;
       if (typeof defneMesh !== 'undefined' && defneMesh && _body !== defneMesh) defneMesh.visible = true;
+      if (CHARACTERS.yusuf.mesh && _body !== CHARACTERS.yusuf.mesh) CHARACTERS.yusuf.mesh.visible = true;
     }
 
     if (fpRightArm && fpLeftArm) {
@@ -5258,12 +5277,12 @@ function initGameWorld() {
       buildVehicles();
       loadCarModels();
       spawnAllNPCs();
-      // Defne evi (Pendik)
+      // Mert evi (Pendik)
       try {
         fStructure(18,248,15,13,()=>{buildEnterableBuilding({
           x: 18, z: 248, w: 14, d: 12, h: 4.8,
           wallColor: 0xf5d0fe, roofColor: 0x86198f,
-          signText: "DEFNE’NİN EVİ • KURYE KONAK"
+          signText: "MERT’İN EVİ • KURYE KONAK"
         });
         furnishHomeInterior(18, 248, 14, 12, 'villa');});
         const home=fMappedPoint(18,248);Object.assign(CHARACTERS.defne.homePos,home);Object.assign(CHARACTERS.defne.pos,home);
@@ -6041,7 +6060,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
       } else if (osmanMesh.rotation.x !== 0) osmanMesh.rotation.x = 0;
     }
     if (sw) {
-      gameState.stamina = Math.max(0, gameState.stamina - 18 * dt);
+      gameState.stamina = Math.max(0, gameState.stamina - 18 * dt * (gameState.activeChar === 'yusuf' ? .35 : 1));
       if (gameState.stamina <= 1) { drownT -= dt; if (drownT <= 0) { drownT = 1; damageOsman(6, 'Yüzme gücün tükendi ve boğuldun.'); } } else drownT = 1;
     }
   }
@@ -6841,7 +6860,7 @@ function installWaterPoints() {
       openModal('context-modal');
     };
   }
-  const locations=[[-96,-22,'Osman’ın ev musluğu'],[18,248,'Defne’nin ev musluğu'],[-64,12,'Park çeşmesi'],[64,12,'Kartal çeşmesi'],[1700,-65,'Trabzon çeşmesi'],[-70,-36,'Mahalle marketi']];
+  const locations=[[-96,-22,'Osman’ın ev musluğu'],[18,248,'Mert’in ev musluğu'],[-64,12,'Park çeşmesi'],[64,12,'Kartal çeşmesi'],[1700,-65,'Trabzon çeşmesi'],[-70,-36,'Mahalle marketi']];
   for(const [x,z,name] of locations) {
     const paid=name.includes('market');
     const g=new THREE.Group();g.position.set(x,0,z);
@@ -7142,7 +7161,7 @@ function mergeParts(parts) {
 function batchStaticWorld() {
   scene.updateMatrixWorld(true);
   const protectedObjects=new Set(),protect=o=>{if(o)o.traverse(n=>protectedObjects.add(n));};
-  [camera,waterMesh,osmanMesh,defneMesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...elevators.map(e=>e.mesh),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh),...tvScreens.map(t=>t.mesh),...SPINNERS,...(GAME.protectExtension?.()||[])].forEach(protect);
+  [camera,waterMesh,osmanMesh,defneMesh,CHARACTERS.yusuf.mesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...elevators.map(e=>e.mesh),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh),...tvScreens.map(t=>t.mesh),...SPINNERS,...(GAME.protectExtension?.()||[])].forEach(protect);
   trafficLights.forEach(t=>[t.redBulb,t.yellowBulb,t.greenBulb].forEach(protect));
   scene.traverse(o=>{if(o.userData.dynamic||o.userData.headGroup||o.isInstancedMesh)protect(o);});
   const batches=new Map(),removed=[],oldGeometry=new Set(),oldMaterial=new Set();
@@ -8079,7 +8098,7 @@ function cCreateBody(){
 function cApplyProfile(){
   if(!scene||!osmanMesh)return;const old=getActiveMesh(),body=cCreateBody();body.position.copy(old.position);body.rotation.copy(old.rotation);scene.add(body);
   if(GAME.humans){const i=GAME.humans.indexOf(old);if(i>=0)GAME.humans.splice(i,1);GAME.humans.push(body);}disposeObject(old);
-  const active=getActiveChar();active.mesh=body;active.name=gameState.life.profile.name;if(gameState.activeChar==='osman')osmanMesh=body;else defneMesh=body;
+  const active=getActiveChar();active.mesh=body;active.name=gameState.life.profile.name;if(gameState.activeChar==='osman')osmanMesh=body;else if(gameState.activeChar==='defne')defneMesh=body;
   gameState.currentHairStyle=gameState.life.profile.hair;gameState.currentHairColor=gameState.life.profile.hairColor;gameState.currentBeardStyle=gameState.life.profile.beard||'none';
   for(const arm of [fpLeftArm,fpRightArm])arm?.traverse(o=>{if(o.isMesh&&o.parent===arm){if(o.geometry.type==='BoxGeometry')o.material.color.set(gameState.life.profile.clothes);if(o.geometry.type==='SphereGeometry')o.material.color.set(gameState.life.profile.skin);}});
   cBodyShape();updateCharMeshesVisibility();
@@ -9326,7 +9345,7 @@ function gApplyModels(){
 const G_SHOPS=[['ayakkabi','ADIM AYAKKABI','👟',0xefb35f],['giyim','ADA GİYİM','👕',0x9bb7c8],['telefon','CEP TELEFON','📱',0x619eb0],['kirtasiye','RENK KIRTASİYE','📚',0xcba1b2],['firin','TAŞ FIRIN','🥖',0xc78864],['dondurma','SAHİL DONDURMA','🍦',0xd6b8a6]];
 function gEquipment(){const l=gameState.life;if(!l.stageG)l.stageG={shoe:'terlik',shoes:['terlik'],phoneLevel:0};const e=l.stageG;if(!['spor','bot','terlik'].includes(e.shoe))e.shoe='terlik';if(!Array.isArray(e.shoes))e.shoes=['terlik'];if(!e.shoes.includes(e.shoe))e.shoes.push(e.shoe);e.phoneLevel=e.phoneLevel?1:0;return e;}
 function gRunFactor(){return gEquipment().shoe==='spor'?1.08:1;}
-function gAppearance(){const e=gEquipment(),key=e.shoe+':'+gameState.life.profile.clothes;for(const body of [osmanMesh,defneMesh]){if(!body||body.userData.gLook===key)continue;body.userData.gLook=key;body.traverse(o=>{if(!o.userData.gShoe)return;const bot=e.shoe==='bot',spor=e.shoe==='spor';o.material.color.setHex(bot?0x754c28:spor?0xe9f1f5:0xe59867);o.scale.set(.068,bot?.11:spor?.065:.028,bot?.14:spor?.15:.125);o.position.y=bot?-.34:-.37;});}}
+function gAppearance(){const e=gEquipment(),key=e.shoe+':'+gameState.life.profile.clothes;for(const body of [osmanMesh,defneMesh,CHARACTERS.yusuf.mesh]){if(!body||body.userData.gLook===key)continue;body.userData.gLook=key;body.traverse(o=>{if(!o.userData.gShoe)return;const bot=e.shoe==='bot',spor=e.shoe==='spor';o.material.color.setHex(bot?0x754c28:spor?0xe9f1f5:0xe59867);o.scale.set(.068,bot?.11:spor?.065:.028,bot?.14:spor?.15:.125);o.position.y=bot?-.34:-.37;});}}
 function gShopPanel(id){const s=G.shops.find(s=>s.id===id);if(!s)return false;const e=gEquipment();const buttons={
   ayakkabi:`<p>Spor: koşu +%8. Bot: dağda ve karda kayma −%78. Terlik: günlük kullanım.</p>${['spor','bot','terlik'].map((v,i)=>cBtn((e.shoes.includes(v)?'Giy':'Satın al · ₺'+[450,650,80][i])+' · '+v,'g-buy:'+v)).join('')}<p>Giyilen: ${e.shoe}</p>`,
   giyim:`<p>Kıyafet rengini seç · ₺120</p>${['2563eb','b91c1c','15803d','d6b98c','111827'].map(v=>cBtn('● #'+v,'g-buy:renk_'+v)).join('')}`,
@@ -9375,7 +9394,7 @@ function gSanitizeProps(){
   scene.traverse(o=>{if(!o.isInstancedMesh)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrixG);worldG.multiplyMatrices(o.matrixWorld,matrixG);boxG.copy(o.geometry.boundingBox).applyMatrix4(worldG);boxG.getSize(sizeG);boxG.getCenter(centerG);if(fRoadOverlap(centerG.x,centerG.z,sizeG.x,sizeG.z)){o.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0));G.cleared++;}else gTrackProp('instanced eşya',centerG.x,centerG.z,sizeG.x,sizeG.z);}o.instanceMatrix.needsUpdate=true;});
   // Parked cars are static obstacles; moving traffic deliberately uses the lanes.
   for(const v of vehicles)if(!v.aiPatrol&&!v.isPolice&&!v.isAmbulance){const w=v.bicycle?1.2:5,d=v.bicycle?2:5,p=gPropSpot(v.mesh.position.x,v.mesh.position.z,w,d);if(p){v.mesh.position.set(p.x,groundHeight(p.x,p.z),p.z);gTrackProp(v.bicycle?'bisiklet':'park aracı',p.x,p.z,w,d);}else{v.mesh.visible=false;v.gUnavailable=true;}}
-  scene.updateMatrixWorld(true);const protectedSet=new Set();for(const root of [camera,waterMesh,osmanMesh,defneMesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh)])root?.traverse(o=>protectedSet.add(o));
+  scene.updateMatrixWorld(true);const protectedSet=new Set();for(const root of [camera,waterMesh,osmanMesh,defneMesh,CHARACTERS.yusuf.mesh,...vehicles.map(v=>v.mesh),...npcs.map(n=>n.mesh),...doors.map(d=>d.pivot),...friendlyPets.map(p=>p.mesh),...surpriseCrates.map(c=>c.mesh)])root?.traverse(o=>protectedSet.add(o));
   const small=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||protectedSet.has(o)||o.userData.gProp)return;for(let p=o;p;p=p.parent)if(p.userData.dynamic)return;const box=new THREE.Box3().setFromObject(o),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());if(size.x>12||size.z>12||size.y>12||size.y<.15||box.min.y>groundHeight(c.x,c.z)+1.5)return;if(F.plots.some(p=>Math.abs(c.x-p.x)<p.w/2+.5&&Math.abs(c.z-p.z)<p.d/2+.5))return;small.push({o,box,size,c});});
   for(const {o,box,size,c}of small){if(fRoadOverlap(c.x,c.z,size.x,size.z)){o.parent?.remove(o);G.cleared++;for(const collider of colliders)if(collider.minX>=box.min.x-.2&&collider.maxX<=box.max.x+.2&&collider.minZ>=box.min.z-.2&&collider.maxZ<=box.max.z+.2&&!collider.door)collider.disabled=true;}else gTrackProp('sokak eşyası',c.x,c.z,size.x,size.z);}
   Physics.count=-1;Physics.rebuild();
@@ -9508,7 +9527,7 @@ function hPart(key,parent,colors,x=0,y=0,z=0){const source=H.models[key];if(!sou
 }
 function hInstallHuman(body,cfg={}){
   if(body.userData.hK1||!body.parent&&H.ready&&H.humanQueue.get(body)===null)return;const u=body.userData;if(!u.leftArm)return;
-  const female=cfg.gender==='female'||body===CHARACTERS.defne.mesh||cfg.hDefne;const colors={Skin:cfg.skinColor??0xd9a577,Hair:cfg.hairColor??0x171717,Shirt:cfg.shirtColor??0x2563eb,Pants:cfg.pantsColor??0x0f172a,Shoe:0x292524,Eye:cfg.eyeColor??0x3f5a3a};
+  const female=cfg.gender==='female';const colors={Skin:cfg.skinColor??0xd9a577,Hair:cfg.hairColor??0x171717,Shirt:cfg.shirtColor??0x2563eb,Pants:cfg.pantsColor??0x0f172a,Shoe:0x292524,Eye:cfg.eyeColor??0x3f5a3a};
   const parts=[u.leftArm,u.rightArm,u.leftFore,u.rightFore,u.leftLeg,u.rightLeg,u.leftShin,u.rightShin,u.headGroup,body];
   for(const parent of parts)for(const o of parent.children.slice())if(o.isMesh&&o!==u.lod&&!o.userData.cCoat&&!o.userData.cLaptop)parent.remove(o);
   u.headGroup.children.slice().forEach(o=>u.headGroup.remove(o));u.headGroup.position.set(0,1.47,0);hPart('bas',u.headGroup,colors);hPart(female?'sac_uzun':'sac_kisa',u.headGroup,colors);
@@ -9543,16 +9562,17 @@ enterVehicleDirect=function(v){if(H.ready)return hCarTransition(v);return enterV
 function hCaptureHero(){syncActiveFromOsmanPos();const c=getActiveChar();for(const key of ['money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx','currentOutfitId'])c[key]=gameState[key];c.profile=JSON.parse(JSON.stringify(gameState.life.profile));c.equipment=JSON.parse(JSON.stringify(gEquipment()));c.ownedCar=gameState.ownedCar;}
 function hHeroData(c){const v=c.ownedCar;return {id:c.id,name:c.name,pos:{...c.pos},hp:c.hp,stamina:c.stamina,yaw:c.yaw,pitch:c.pitch,outfitId:c.outfitId,hairColor:c.hairColor,money:c.money,bank:c.bank,heat:c.heat,wanted:c.wanted,wantedTimer:c.wantedTimer,thirst:c.thirst,ammoCount:c.ammoCount,currentWeaponIdx:c.currentWeaponIdx,profile:c.profile,equipment:c.equipment,car:v?{motor:!!v.hMotor,model:v.modelId,name:v.name,bodyType:v.bodyType,color:v.color,baseSpeed:v.baseSpeed||v.maxSpeed,baseAccel:v.baseAccel||v.accel,damage:v.damage,upgrades:{...v.upgrades},pos:{x:v.mesh.position.x,y:v.mesh.position.y,z:v.mesh.position.z}}:null};}
 function hSnapshot(){if(!H.ready)return null;hCaptureHero();return {version:1,active:gameState.activeChar,heroes:Object.fromEntries(Object.values(CHARACTERS).map(c=>[c.id,hHeroData(c)])),introDone:!!H.introDone,partnerOrigin:H.partnerOrigin?{...H.partnerOrigin}:null};}
-function hLoadHero(c){loadCharIntoPlayer(c);const charLabel=document.getElementById('hud-char-label');if(charLabel)charLabel.textContent='SAĞLIK ('+c.name.toUpperCase()+')';const charButton=document.getElementById('btn-char-name');if(charButton)charButton.textContent=c.id==='osman'?'Defne':'Osman';for(const k of ['money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx'])if(Number.isFinite(c[k]))gameState[k]=c[k];gameState.ownedCar=c.ownedCar||null;if(c.profile)gameState.life.profile=JSON.parse(JSON.stringify(c.profile));if(c.equipment)gameState.life.stageG=JSON.parse(JSON.stringify(c.equipment));B.motion.mode='walk';B.motion.speed=0;B.motion.apex=osmanPos.y;osmanVel.set(0,0,0);isGrounded=true;dScope(false);D.reload=null;D.dispatch=0;C.rebuildClock=0;cApplyProfile();updateFpWeaponVisual();hStyleK1();updateCharMeshesVisibility();}
-function hRestore(s){if(!s?.heroes)return;hClearStones();H.dialogue=null;H.weapon=null;H.transition=null;H.pose=null;H.packing=0;for(const id of ['osman','defne']){const data=s.heroes[id];if(!data||!data.pos||!['x','y','z'].every(k=>Number.isFinite(data.pos[k])))continue;const c=CHARACTERS[id];for(const k of ['pos','hp','stamina','yaw','pitch','outfitId','hairColor','money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx','profile','equipment'])if(data[k]!==undefined)c[k]=data[k];
+function hLoadHero(c){loadCharIntoPlayer(c);const charLabel=document.getElementById('hud-char-label');if(charLabel)charLabel.textContent='SAĞLIK ('+c.name.toUpperCase()+')';const charButton=document.getElementById('btn-char-name');if(charButton)charButton.textContent=getInactiveChar().name.split(' ')[0];for(const k of ['money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx'])if(Number.isFinite(c[k]))gameState[k]=c[k];gameState.ownedCar=c.ownedCar||null;if(c.profile)gameState.life.profile=JSON.parse(JSON.stringify(c.profile));if(c.equipment)gameState.life.stageG=JSON.parse(JSON.stringify(c.equipment));B.motion.mode='walk';B.motion.speed=0;B.motion.apex=osmanPos.y;osmanVel.set(0,0,0);isGrounded=true;dScope(false);D.reload=null;D.dispatch=0;C.rebuildClock=0;cApplyProfile();updateFpWeaponVisual();hStyleK1();updateCharMeshesVisibility();}
+function hRestore(s){if(!s?.heroes)return;hClearStones();H.dialogue=null;H.weapon=null;H.transition=null;H.pose=null;H.packing=0;for(const id of O_ORDER){const data=s.heroes[id];if(!data||!data.pos||!['x','y','z'].every(k=>Number.isFinite(data.pos[k])))continue;const c=CHARACTERS[id];for(const k of ['pos','hp','stamina','yaw','pitch','outfitId','hairColor','money','bank','heat','wanted','wantedTimer','thirst','ammoCount','currentWeaponIdx','profile','equipment'])if(data[k]!==undefined)c[k]=data[k];
     const saved=data.car;if(saved?.pos&&['x','y','z'].every(k=>Number.isFinite(saved.pos[k]))){let v=saved.motor?H.motor:c.ownedCar;if(!v||v.hMotor||v.name!==saved.name){v=saved.motor?H.motor:createCar({...(D_MODELS.find(m=>m.id===saved.model)||{}),name:saved.name,bodyType:saved.bodyType,x:saved.pos.x,z:saved.pos.z,color:saved.color,hasDriver:false});v.modelId=saved.model;}dCarSetup(v);v.mesh.position.set(saved.pos.x,saved.pos.y,saved.pos.z);v.baseSpeed=saved.baseSpeed;v.baseAccel=saved.baseAccel;v.upgrades={...v.upgrades,...saved.upgrades};v.damage=saved.damage||0;v.exploded=v.damage>=100;v.color=saved.color;v.chassis.material=v.chassis.material.clone();v.chassis.material.color.setHex(v.color);v.velocity.set(0,0,0);c.ownedCar=v;}else c.ownedCar=null;
-  }gameState.activeChar=s.active==='defne'?'defne':'osman';H.introDone=!!s.introDone;H.partnerOrigin=s.partnerOrigin?{...s.partnerOrigin}:null;hLoadHero(getActiveChar());}
-switchActiveCharacter=function(){
+  }gameState.activeChar=CHARACTERS[s.active]?s.active:'osman';H.introDone=!!s.introDone;H.partnerOrigin=s.partnerOrigin?{...s.partnerOrigin}:null;hLoadHero(getActiveChar());}
+switchActiveCharacter=function(targetId){
+  if(CHARACTERS[targetId]&&targetId===gameState.activeChar)return false;
   if(!canPlay()||modalOpen()||gameState.isDead||gameState.inPrison||gameState.inVehicle||GAME.flight||GAME.voyage||GAME.cut||G.trip||C.animation||H.transition||H.weapon||B.motion.mode!=='walk'||!isGrounded){showToast('Karakter değiştirmek için yerde ve serbest olmalısın.','amber');return false;}
   hCaptureHero();const previous=getActiveChar();hClearStones();H.dialogue=null;previous.aiTask='bıraktığın yerde bekliyor';previous.aiTarget=null;
-  gameState.activeChar=previous.id==='osman'?'defne':'osman';hLoadHero(getActiveChar());gameState.missionText=getActiveChar().name+' aktif • Tab: karakter değiştir';showToast(getActiveChar().name+' ile oynuyorsun. '+previous.name+' bıraktığın yerde bekliyor.','blue');cSave();return true;
+  gameState.activeChar=CHARACTERS[targetId]?targetId:O_ORDER[(O_ORDER.indexOf(previous.id)+1)%O_ORDER.length];hLoadHero(getActiveChar());gameState.missionText=getActiveChar().name+' aktif • 2: karakter değiştir';window.oAfterSwitch?.(previous);showToast(getActiveChar().name+' ile oynuyorsun. '+previous.name+' bıraktığın yerde bekliyor.','blue');cSave();return true;
 };
-updateInactiveCharacterAI=function(dt){const c=getInactiveChar();if(c.mesh){c.mesh.position.set(c.pos.x,c.pos.y,c.pos.z);c.mesh.rotation.y=c.yaw+Math.PI;if(c.mesh.visible)animateHumanBody(c.mesh,dt,false,H.clock*1000);}};
+updateInactiveCharacterAI=function(dt){for(const c of getInactiveChars())if(c.mesh){c.mesh.position.set(c.pos.x,c.pos.y,c.pos.z);c.mesh.rotation.y=c.yaw+Math.PI;if(c.mesh.visible)animateHumanBody(c.mesh,dt,false,H.clock*1000);}};
 function hStyleK1(){const p=gameState.life.profile,body=getActiveMesh(),shirt=gameState.life.job.shift?(C_JOBS[gameState.life.job.id]?.color||p.clothes):p.clothes;body?.traverse(o=>{if(!o.isMesh||!o.userData.hMaterials)return;for(const m of [].concat(o.material)){const color={Shirt:shirt,Pants:p.pants||'#0f172a',Skin:p.skin,Hair:p.hairColor,Eye:p.eyes,Shoe:gEquipment().shoe==='bot'?'#754c28':gEquipment().shoe==='spor'?'#e9f1f5':'#e59867'}[m.name];if(color)m.color.set(color);}});for(const arm of [fpLeftArm,fpRightArm])arm?.traverse(o=>{if(o.isMesh&&o.userData.hMaterials)for(const m of [].concat(o.material))if(m.name==='Shirt'||m.name==='Skin')m.color.set(m.name==='Shirt'?shirt:p.skin);});}
 
 // ===== [H] SİLAH, SOYGUN VE BEDEN HAREKETLERİ =====
@@ -9581,17 +9601,17 @@ function hAnimate(dt){const body=getActiveMesh(),u=body?.userData;if(!u?.leftArm
 }
 
 // ===== [H] DEFNE'NİN TANITIMI VE ÜÇ HİKÂYE GÖREVİ =====
-function hRegisterMissions(){const home=CHARACTERS.defne.homePos,culture=fMappedPoint(0,255),contact={name:'Defne Yıldız',x:home.x,z:home.z,col:0xf472b6};
+function hRegisterMissions(){const home=CHARACTERS.defne.homePos,culture=fMappedPoint(0,255),contact={name:'Mert Aydın',x:home.x,z:home.z,col:0xf472b6};
   const defs=[
-    ['defne_tanitim','Pendik’in hızlı kuryesi',700,[],()=>[dActionStep('Defne olarak evindeki kurye notunu oku',home.x,home.z,()=>{H.introDone=true;},()=>gameState.activeChar==='defne'),{type:'goto',x:45,z:286,r:5,text:'Pendik iskelesine koş; şehrin rotasını öğren'}]],
+    ['defne_tanitim','Pendik’in hızlı kuryesi',700,[],()=>[dActionStep('Mert olarak evindeki kurye notunu oku',home.x,home.z,()=>{H.introDone=true;},()=>gameState.activeChar==='defne'),{type:'goto',x:45,z:286,r:5,text:'Pendik iskelesine koş; şehrin rotasını öğren'}]],
     ['defne_paket','Hikâye 1 • Son teslimat',1800,['defne_tanitim'],()=>[dActionStep('Pendik’te teslimat paketini al',45,286),dActionStep('Paketi kültür merkezine teslim et',culture.x,culture.z+8)]],
     ['defne_cati','Hikâye 2 • Çatıdaki iz',2400,['defne_paket'],()=>{const c=H.defneClimb;return [dActionStep('Ev yanındaki merdivende kurye izini bul',c.x,c.z),dMissionStep('Merdivene tutun ve çatıya çık',c.tx,c.tz,()=>gameState.activeChar==='defne'&&Math.hypot(osmanPos.x-c.tx,osmanPos.z-c.tz)<4&&osmanPos.y>=c.top-.4),dActionStep('İpucunu Pendik iskelesine ulaştır',45,286)];}],
-    ['defne_ortak','Hikâye 3 • Boğaz’da buluşma',4500,['defne_cati'],m=>{const meet=fMappedPoint(-380,17),actor=CHARACTERS.osman;H.partnerOrigin={...actor.pos};Object.assign(actor.pos,{x:meet.x+2,y:groundHeight(meet.x+2,meet.z),z:meet.z});return [dActionStep('Osman ile buluş; kayıp teslimatın izini paylaş',meet.x,meet.z,()=>hSay(H.vendors.find(v=>v.type==='market'),'İkiniz de aynı paketin peşindesiniz!'),()=>gameState.activeChar==='defne'&&Math.hypot(CHARACTERS.osman.pos.x-meet.x,CHARACTERS.osman.pos.z-meet.z)<5),dActionStep('Osman: Tab ile geç ve ortak planı onayla',meet.x+2,meet.z,null,()=>gameState.activeChar==='osman'),dActionStep('Defne: Tab ile dön; Pendik’te paketi teslim et',45,286,null,()=>gameState.activeChar==='defne')];}]
+    ['defne_ortak','Hikâye 3 • Boğaz’da buluşma',4500,['defne_cati'],m=>{const meet=fMappedPoint(-380,17),actor=CHARACTERS.osman;H.partnerOrigin={...actor.pos};Object.assign(actor.pos,{x:meet.x+2,y:groundHeight(meet.x+2,meet.z),z:meet.z});return [dActionStep('Osman ile buluş; kayıp teslimatın izini paylaş',meet.x,meet.z,()=>hSay(H.vendors.find(v=>v.type==='market'),'İkiniz de aynı paketin peşindesiniz!'),()=>gameState.activeChar==='defne'&&Math.hypot(CHARACTERS.osman.pos.x-meet.x,CHARACTERS.osman.pos.z-meet.z)<5),dActionStep('Osman: 2 tuşuyla geç ve ortak planı onayla',meet.x+2,meet.z,null,()=>gameState.activeChar==='osman'),dActionStep('Mert: 2 tuşuyla dön; Pendik’te paketi teslim et',45,286,null,()=>gameState.activeChar==='defne')];}]
   ];
-  for(const [id,title,reward,req,steps]of defs)GAME.registerMission({id,title,reward,req,giver:'H',stageH:true,canStart:()=>gameState.activeChar==='defne',lines:[['g','Defne Yıldız',title+' • Kurye rotası telefonda; hedefe git ve E ile etkileş.']],steps,cleanup:keep=>{if(!keep&&H.partnerOrigin)Object.assign(CHARACTERS.osman.pos,H.partnerOrigin);H.partnerOrigin=null;}},contact);
-  bPlace('defne_ev','Defne Yıldız’ın Evi','🏠',home.x,home.z,home.y);bInteract(home.x,home.y,home.z,'Defne • Kurye notları / Hikâye',hDefneMissions,{radius:3});
+  for(const [id,title,reward,req,steps]of defs)GAME.registerMission({id,title,reward,req,giver:'H',stageH:true,canStart:()=>gameState.activeChar==='defne',lines:[['g','Mert Aydın',title+' • Kurye rotası telefonda; hedefe git ve E ile etkileş.']],steps,cleanup:keep=>{if(!keep&&H.partnerOrigin)Object.assign(CHARACTERS.osman.pos,H.partnerOrigin);H.partnerOrigin=null;}},contact);
+  bPlace('defne_ev','Mert Aydın’ın Evi','🏠',home.x,home.z,home.y);bInteract(home.x,home.y,home.z,'Mert • Kurye notları / Hikâye',hDefneMissions,{radius:3});
 }
-function hDefneMissions(){return hShowStones('Defne Yıldız • Kurye hikâyesi',GAME.missionRegistry.filter(m=>m.stageH).map(m=>({label:(GAME.missions.done[m.id]?'✓ ':'')+m.title,disabled:!!GAME.missions.done[m.id]||!!GAME.missions.active||(m.req||[]).some(id=>!GAME.missions.done[id]),run:()=>{if(gameState.activeChar!=='defne')return showToast('Bu görevi Defne ile al. Tab ile geçebilirsin.','amber');GAME.startMission(m.id);}})));}
+function hDefneMissions(){return hShowStones('Mert Aydın • Kurye hikâyesi',GAME.missionRegistry.filter(m=>m.stageH).map(m=>({label:(GAME.missions.done[m.id]?'✓ ':'')+m.title,disabled:!!GAME.missions.done[m.id]||!!GAME.missions.active||(m.req||[]).some(id=>!GAME.missions.done[id]),run:()=>{if(gameState.activeChar!=='defne')return showToast('Bu görevi Mert ile al. 2 tuşuyla geçebilirsin.','amber');GAME.startMission(m.id);}})));}
 
 // ===== [H] KURULUM, OYUN DÖNGÜSÜ VE GERİYE UYUMLU BAĞLANTILAR =====
 function hHandleAction(action,down){if(!down)return false;if(action==='settings'&&H.stones){hClearStones();H.dialogue=null;return true;}if(action==='interact'&&C.animation?.kind==='cook'){cTakeMeal();return true;}if(H.transition&&['vehicle','interact','attack','character'].includes(action))return true;if(H.weapon&&['attack','weapon','wheel'].includes(action))return true;
@@ -9613,7 +9633,7 @@ function buildStageH(){
   const style=document.createElement('style');style.textContent=`#h-hint,#h-speech{position:fixed;z-index:32;pointer-events:none;width:max-content;max-width:min(620px,92vw);left:50%;transform:translateX(-50%);padding:7px 12px;border:1px solid #6ee7b7;border-radius:12px;background:#071d30ed;font-size:12px;text-align:center}#h-hint{bottom:54px}#h-speech{top:145px}#h-cook{position:fixed;z-index:33;left:50%;transform:translateX(-50%);top:35%;padding:10px;background:#071d30ed;border-radius:12px;max-width:85vw}#h-cook button{padding:8px;background:#065f46;border-radius:8px}.h-heroes{font-size:12px;color:#b9cedd;line-height:1.5}.a-overlay .a-panel{max-height:94dvh;overflow:auto}.touch-device #h-hint{bottom:184px}.h-selecting #interact-prompt{visibility:hidden}.h-selecting.touch-device #c-life-hud,.h-selecting.touch-device #d-status{display:none}.h-selecting.touch-device #toast-container{bottom:calc(250px + env(safe-area-inset-bottom))}.touch-device #h-speech{top:154px}@media(max-height:480px){.h-selecting.touch-device #toast-container{bottom:auto;top:94px;max-width:38vw;left:45%}#h-speech,.touch-device #h-speech{top:75px;left:52%;max-width:43vw;font-size:10px}#h-hint,.touch-device #h-hint{bottom:10px;max-width:38vw;font-size:10px}#h-cook{top:24%}}`;
   document.head.appendChild(style);for(const [key,id]of [['hint','h-hint'],['speech','h-speech'],['cook','h-cook']]){H[key]=document.createElement('div');H[key].id=id;H[key].hidden=true;if(key==='speech')H[key].setAttribute('aria-live','polite');document.body.appendChild(H[key]);}
   window.addEventListener('resize',()=>{const stones=H.stones;if(stones)hShowStones(stones.title,stones.entries,stones.page,stones.anchor);});
-  const biography='<p class="h-heroes"><b>Osman</b> — Üsküdar’da yaşayan, silah kullanmada deneyimli kahraman.<br><b>Defne Yıldız</b> — Pendikli kurye; motoruyla şehri tanır, hızlı koşar, yükseğe sıçrar ve çevik tırmanır. Silah kontrolü daha zayıftır.<br>Tab veya Telefon → Karakter değiştir.</p>';
+  const biography='<p class="h-heroes"><b>Osman</b> — Üsküdar’da yaşayan, silah kullanmada deneyimli kahraman.<br><b>Mert Aydın</b> — Pendikli kurye; motoruyla şehri tanır, hızlı koşar, yükseğe sıçrar ve çevik tırmanır. Silah kontrolü daha zayıftır.<br>Tab veya Telefon → Karakter değiştir.</p>';
   document.querySelector('#main-menu .a-panel')?.insertAdjacentHTML('beforeend',biography);
   const oldPanel=cPanel;cPanel=function(title,html,kind='page'){
     if(kind==='creator'){const result=oldPanel(title,biography+html,kind);return result;}
@@ -9654,17 +9674,17 @@ function buildStageH(){
   const oldCreateBody=cCreateBody;cCreateBody=function(){const body=oldCreateBody();if(!body.userData.hK1)hQueueHuman(body,{shirtColor:parseInt(gameState.life.profile.clothes.slice(1),16),pantsColor:parseInt((gameState.life.profile.pants||'#0f172a').slice(1),16),skinColor:parseInt(gameState.life.profile.skin.slice(1),16),hairColor:parseInt(gameState.life.profile.hairColor.slice(1),16),gender:gameState.life.profile.gender,hDefne:gameState.activeChar==='defne'});return body;};
   const oldApply=cApplyProfile;cApplyProfile=function(){const result=oldApply();hStyleK1();return result;};
   const oldAppearance=gAppearance;gAppearance=function(){if(getActiveMesh()?.userData.hK1){hStyleK1();return;}return oldAppearance();};
-  CHARACTERS.defne.name='Defne Yıldız';CHARACTERS.defne.homeName='Pendik • Defne Yıldız’ın Evi';
-  for(const c of Object.values(CHARACTERS)){c.money=c.id==='defne'?6500:gameState.money;c.bank=c.id==='defne'?1200:gameState.bank;c.heat=0;c.wanted=0;c.wantedTimer=0;c.thirst=100;c.ammoCount=48;c.currentWeaponIdx=0;c.equipment={shoe:'terlik',shoes:['terlik'],phoneLevel:0};c.profile={...gameState.life.profile,name:c.name,gender:c.id==='defne'?'female':'male',hair:c.id==='defne'?'long':'classic',hairColor:c.hairColor,clothes:c.id==='defne'?'#c026d3':'#2563eb'};}
+  CHARACTERS.defne.name='Mert Aydın';CHARACTERS.defne.homeName='Pendik • Mert Aydın’ın Evi';
+  for(const c of Object.values(CHARACTERS)){c.money=c.id==='defne'?6500:c.id==='yusuf'?5000:gameState.money;c.bank=c.id==='defne'?1200:c.id==='yusuf'?2500:gameState.bank;c.heat=0;c.wanted=0;c.wantedTimer=0;c.thirst=100;c.ammoCount=48;c.currentWeaponIdx=0;c.equipment={shoe:'terlik',shoes:['terlik'],phoneLevel:0};c.profile={...gameState.life.profile,name:c.name,gender:'male',hair:c.id==='defne'?'short':'classic',hairColor:c.hairColor,clothes:c.id==='defne'?'#ea580c':c.id==='yusuf'?'#0e7490':'#2563eb'};}
   if(CHARACTERS.defne.mesh){const cfg=H.humanQueue.get(CHARACTERS.defne.mesh)||{};cfg.hDefne=true;H.humanQueue.set(CHARACTERS.defne.mesh,cfg);}
-  const home=CHARACTERS.defne.homePos;bClimb('Defne’nin kurye merdiveni',home.x+5,home.z-2,home.y,home.y+4.8,home.x+3,home.z-2,'ladder');H.defneClimb=B.climbs[B.climbs.length-1];
-  const motorSpot=dFreeSpot({x:home.x,z:home.z+7},3)||{x:home.x,z:home.z+8};const motor=dBicycle(motorSpot.x,motorSpot.z);motor.bicycle=false;motor.hMotor=true;motor.modelApplied=true;motor.name='Defne’nin Kurye Motoru';motor.maxSpeed=motor.baseSpeed=27;motor.accel=motor.baseAccel=5;motor.mass=180;motor.price=0;
+  const home=CHARACTERS.defne.homePos;bClimb('Mert’in kurye merdiveni',home.x+5,home.z-2,home.y,home.y+4.8,home.x+3,home.z-2,'ladder');H.defneClimb=B.climbs[B.climbs.length-1];
+  const motorSpot=dFreeSpot({x:home.x,z:home.z+7},3)||{x:home.x,z:home.z+8};const motor=dBicycle(motorSpot.x,motorSpot.z);motor.bicycle=false;motor.hMotor=true;motor.modelApplied=true;motor.name='Mert’in Kurye Motoru';motor.maxSpeed=motor.baseSpeed=27;motor.accel=motor.baseAccel=5;motor.mass=180;motor.price=0;
   cMesh('BoxGeometry',[.48,.45,.62],0xc026d3,motor.mesh,0,.85,0);cMesh('BoxGeometry',[.5,.4,.5],0x262b38,motor.mesh,0,1.1,-.75);cMesh('SphereGeometry',[.13,10,6],0xfef3c7,motor.mesh,0,1.2,.78);CHARACTERS.defne.ownedCar=motor;CHARACTERS.osman.ownedCar=gameState.ownedCar;H.motor=motor;
   H.initialHeroes=JSON.parse(JSON.stringify({active:'osman',heroes:Object.fromEntries(Object.values(CHARACTERS).map(c=>[c.id,hHeroData(c)]))}));
   const oldNewGame=fNewGame;fNewGame=function(){const result=oldNewGame();if(result){GAME.cancelMission();resetTransientStates();hRestore(JSON.parse(JSON.stringify(H.initialHeroes)));H.introDone=false;}return result;};
   hRegisterMissions();
   bInteract(-340,0,-65,'Spor salonu • Makine seç',()=>hShowStones('Spor salonu makineleri',[['weights','🏋 Ağırlık'],['treadmill','🏃 Koşu bandı'],['pullup','🧗 Barfiks'],['bag','🥊 Kum torbası']].map(([id,label])=>({label,run:()=>cExercise(id)}))),{radius:4});
-  const phone=document.getElementById('c-phone-apps');if(phone){const button=document.createElement('button');button.className='c-phone-button';button.textContent='🔄 Karakter değiştir • 2';button.onclick=()=>{document.getElementById('phone-ui').classList.add('hidden');switchActiveCharacter();};phone.appendChild(button);const missions=document.createElement('button');missions.className='c-phone-button';missions.textContent='🏍 Defne’nin hikâyesi';missions.onclick=hDefneMissions;phone.appendChild(missions);}
+  const phone=document.getElementById('c-phone-apps');if(phone){const button=document.createElement('button');button.className='c-phone-button';button.textContent='🔄 Karakter değiştir • 2';button.onclick=()=>{document.getElementById('phone-ui').classList.add('hidden');switchActiveCharacter();};phone.appendChild(button);const missions=document.createElement('button');missions.className='c-phone-button';missions.textContent='🏍 Mert’in hikâyesi';missions.onclick=hDefneMissions;phone.appendChild(missions);}
   keybinds.character={label:'Karakter değiştir',code:'Digit2'};DEFAULT_KEYBINDS.character={...keybinds.character};updateHudKeyBadges();
   const oldBank=dBankSteps;dBankSteps=function(m){const steps=oldBank(m),plan=steps[0].fn,threat=steps[2].fn;steps[0].fn=()=>{const ok=plan();if(ok&&gameState.weapons[gameState.currentWeaponIdx].magSize)equipWeaponById('fist');return ok;};steps[2].fn=()=>{const ok=threat();if(ok)hPose('aim',1.6);return ok;};return steps;};
   for(const n of npcs)if(!H.humanQueue.has(n.mesh))hQueueHuman(n.mesh,{});
@@ -9675,7 +9695,7 @@ function buildStageH(){
 
 // ===== [H] TEST MENÜSÜ: TARAYICI KONSOLUNDA GAME.testH.help() =====
 function hInstallTests(){GAME.testH={
-  help:()=>({'state()':'Taşlar, diyalog, animasyon ve aktif karakter','kitchen() / market() / gym() / clothes() / jobs() / garage() / upgrades()':'Dünya içi seçim taşlarını aç','stones()':'Taş konumları ve etiketleri; 2–5 seçenek, uzun listelerde sayfalama','select(index)':'Yakındaki taşa E ile basmayı dene; yürüyerek de seçilir','vendors() / shop(id)':'Satıcılar ve dükkân diyalogları','bargain()':'Yakındaki satıcıyla pazarlık (karizma / takipçi / şans)','characters() / switch()':'İki kahraman ve karakter değişimi','missions() / mission(id)':'Defne tanıtımı ve üç hikâye görevi','door(index=0)':'Bir araç kapısını menteşesinde aç / kapat','models()':'K1 parça durumları, yakın modeller ve FP kollar','animate(kind)':'door, pack, punch, roll hareketlerini göster','save() / reload()':'İki karakteri kaydet / yükle','selfCheck()':'Kurulum, görünür mekanlar, K1 ve görev denetimi'}),
+  help:()=>({'state()':'Taşlar, diyalog, animasyon ve aktif karakter','kitchen() / market() / gym() / clothes() / jobs() / garage() / upgrades()':'Dünya içi seçim taşlarını aç','stones()':'Taş konumları ve etiketleri; 2–5 seçenek, uzun listelerde sayfalama','select(index)':'Yakındaki taşa E ile basmayı dene; yürüyerek de seçilir','vendors() / shop(id)':'Satıcılar ve dükkân diyalogları','bargain()':'Yakındaki satıcıyla pazarlık (karizma / takipçi / şans)','characters() / switch()':'İki kahraman ve karakter değişimi','missions() / mission(id)':'Mert tanıtımı ve üç hikâye görevi','door(index=0)':'Bir araç kapısını menteşesinde aç / kapat','models()':'K1 parça durumları, yakın modeller ve FP kollar','animate(kind)':'door, pack, punch, roll hareketlerini göster','save() / reload()':'İki karakteri kaydet / yükle','selfCheck()':'Kurulum, görünür mekanlar, K1 ve görev denetimi'}),
   state:()=>({active:gameState.activeChar,stones:!!H.stones,panel:C.panel,dialogue:H.dialogue?{seller:H.dialogue.vendor.name,discount:H.dialogue.discount,attempted:H.dialogue.attempted}:null,animation:C.animation?.kind||H.pose?.kind,weaponTransition:!!H.weapon,carTransition:!!H.transition,worldTime:gameState.timeMinutes}),
   kitchen:()=>cKitchen({x:osmanPos.x,y:osmanPos.y+1,z:osmanPos.z-1}),market:()=>cFoodShop(),gym:()=>hShowStones('Spor',[['weights','Ağırlık'],['treadmill','Koşu bandı'],['pullup','Barfiks'],['bag','Kum torbası']].map(([id,label])=>({label,run:()=>cExercise(id)}))),clothes:()=>openClothingModal(),jobs:()=>cJobs(),garage:()=>dGarage(),upgrades:()=>dUpgradePanel(),
   stones:()=>H.stones?{title:H.stones.title,page:H.stones.page,pages:H.stones.pages,tiles:H.stones.tiles.map(t=>({label:t.entry.label,disabled:!!t.entry.disabled,x:t.mesh.position.x,y:t.mesh.position.y,z:t.mesh.position.z}))}:null,
@@ -9684,7 +9704,7 @@ function hInstallTests(){GAME.testH={
   bargain:()=>{const v=H.vendors.filter(v=>dDistance(v.n.mesh.position)<7)[0];if(!v)return false;return hOffer(v,'Ürünlere göz at', [{label:'Ürünler',run:()=>v.type==='silah'?openGunShopModal():v.type==='galeri'?dGarage():cFoodShop()}]);},
   characters:()=>{hCaptureHero();return Object.values(CHARACTERS).map(hHeroData);},switch:()=>switchActiveCharacter(),missions:()=>GAME.missionRegistry.filter(m=>m.stageH).map(m=>({id:m.id,title:m.title,req:m.req,done:!!GAME.missions.done[m.id]})),mission:id=>{if(!GAME.missionRegistry.some(m=>m.stageH&&m.id===id)||gameState.activeChar!=='defne')return false;return GAME.startMission(id);},
   door:(i=0)=>{const v=vehicles[i];if(!v)return false;hOpenCarDoor(v);return {car:v.name,hinge:v.hDoor?.pivot.position.toArray()};},models:()=>({status:{...H.modelStatus},parts:Object.keys(H.models),near:(GAME.humans||[]).filter(h=>h.userData.hK1).length,fp:!!fpRightArm?.userData.hK1,shoePlateRemoved:!!H.models.ayakkabi}),animate:kind=>{if(!['door','pack','punch','roll'].includes(kind))return false;hPose(kind,kind==='roll'?.6:1);return true;},save:()=>cSave(),reload:()=>cLoad(),
-  selfCheck:()=>({ready:H.ready,defne:CHARACTERS.defne.name==='Defne Yıldız',separateWallets:Object.values(CHARACTERS).every(c=>Number.isFinite(c.money)&&Number.isFinite(c.heat)),publicPlaces:GAME.places().every(p=>!/^f_-?\d+_-?\d+$/.test(p.ad)),missions:GAME.missionRegistry.filter(m=>m.stageH).length===4,vendorLines:H.vendors.every(v=>H_LINES[v.type].length>=6),models:Object.keys(H.models).length===11,fpArms:!!fpRightArm?.userData.hK1,tab:keybinds.character.code==='Digit2',stoneLimit:!H.stones||H.stones.tiles.length<=5,nonModal:!H.stones||!C.panel,oldHelpers:['testB','testC','testD','testF','testG'].every(k=>!!GAME[k])})
+  selfCheck:()=>({ready:H.ready,defne:CHARACTERS.defne.name==='Mert Aydın',separateWallets:Object.values(CHARACTERS).every(c=>Number.isFinite(c.money)&&Number.isFinite(c.heat)),publicPlaces:GAME.places().every(p=>!/^f_-?\d+_-?\d+$/.test(p.ad)),missions:GAME.missionRegistry.filter(m=>m.stageH).length===4,vendorLines:H.vendors.every(v=>H_LINES[v.type].length>=6),models:Object.keys(H.models).length===11,fpArms:!!fpRightArm?.userData.hK1,tab:keybinds.character.code==='Digit2',stoneLimit:!H.stones||H.stones.tiles.length<=5,nonModal:!H.stones||!C.panel,oldHelpers:['testB','testC','testD','testF','testG'].every(k=>!!GAME[k])})
 };}
 
 // ===== [I] AKSİYON VERİSİ, KAHRAMAN EKİPMANI VE ORTAK YARDIMCILAR =====
@@ -9867,17 +9887,17 @@ function iMissionCleanup(success){const s=I.mission;if(!s)return;for(const n of 
   s.props.forEach(disposeObject);for(const c of s.colliders||[]){c.disabled=true;const index=colliders.indexOf(c);if(index>=0)colliders.splice(index,1);}Physics.count=-1;I.mission=null;I.grenades.splice(0).forEach(g=>{disposeObject(g.mesh);disposeObject(g.ring);});iMoveMarker(null);if(success)I.pendingSave=true;
 }
 function iRegisterMissions(){const giver={name:'Aksiyon Merkezi',x:I.pads[0].x,z:I.pads[0].z,col:0xfb923c};
-  const make=(id,title,hero,reward,steps,kind)=>GAME.registerMission({id:'i_'+id,title,reward,hero,kind,stageI:true,giver:'I',canStart:()=>hero==='both'||gameState.activeChar===hero,lines:[['g','Operasyon Merkezi',title+' • '+(hero==='both'?'İki kahraman da katılabilir.':hero==='defne'?'Defne’ye özel görev.':'Osman’a özel görev.')+' Hedefler haritada. Telefon → Aksiyon I menüsünde kontroller var.']],steps,cleanup:iMissionCleanup},giver);
+  const make=(id,title,hero,reward,steps,kind)=>GAME.registerMission({id:'i_'+id,title,reward,hero,kind,stageI:true,giver:'I',canStart:()=>hero==='both'||gameState.activeChar===hero,lines:[['g','Operasyon Merkezi',title+' • '+(hero==='both'?'İki kahraman da katılabilir.':hero==='defne'?'Mert’e özel görev.':'Osman’a özel görev.')+' Hedefler haritada. Telefon → Aksiyon I menüsünde kontroller var.']],steps,cleanup:iMissionCleanup},giver);
   I_COMBAT.forEach(spec=>make(spec[0],spec[1],spec[2],3200+I_COMBAT.indexOf(spec)*250,m=>iCombatSteps(m,spec),'combat'));
   [['gunner','Kapı nişancısı • Arkadaşını koru','osman'],['medic','Ada → Hastane hava ambulansı','defne'],['pursuit','Havadan takip ve ateş','both'],['rescue','Dağda helikopterle kurtarma','both']].forEach(([kind,title,hero])=>make('heli_'+kind,title,hero,5200,m=>iHeliSteps(m,kind),'heli'));
-  [['courier','Defne • Zamanlı bisiklet kuryesi','defne'],['downhill','Çınar Dağı iniş yarışı','both'],['chase','Bisikletli kovalamaca','defne'],['course','Bisiklet parkur rotası','both']].forEach(([kind,title,hero])=>make('bike_'+kind,title,hero,1700,m=>iBikeSteps(m,kind),'bike'));
+  [['courier','Mert • Zamanlı bisiklet kuryesi','defne'],['downhill','Çınar Dağı iniş yarışı','both'],['chase','Bisikletli kovalamaca','defne'],['course','Bisiklet parkur rotası','both']].forEach(([kind,title,hero])=>make('bike_'+kind,title,hero,1700,m=>iBikeSteps(m,kind),'bike'));
 }
-function iStartMission(id){const d=GAME.missionRegistry.find(m=>m.stageI&&m.id===id);if(!d||GAME.missions.active||I.flight||I.jetActive||D.parachute||gameState.life.job.shift)return false;if(d.hero!=='both'&&d.hero!==gameState.activeChar)return iNotify('Bu görev '+(d.hero==='defne'?'Defne':'Osman')+' için. Tab ile değiştir.');if(d.kind==='bike')delete GAME.missions.done[d.id];cClose();hClearStones();return GAME.startMission(id);}
+function iStartMission(id){const d=GAME.missionRegistry.find(m=>m.stageI&&m.id===id);if(!d||GAME.missions.active||I.flight||I.jetActive||D.parachute||gameState.life.job.shift)return false;if(d.hero!=='both'&&d.hero!==gameState.activeChar)return iNotify('Bu görev '+(d.hero==='defne'?'Mert':'Osman')+' için. 2 tuşuyla değiştir.');if(d.kind==='bike')delete GAME.missions.done[d.id];cClose();hClearStones();return GAME.startMission(id);}
 
 // ===== [I] TELEFON, MOBİL KONTROLLER VE DÜNYA ERİŞİMİ =====
 function iBtn(label,action,disabled=false){return `<button type="button" data-i="${cEsc(action)}" ${disabled?'disabled':''}>${cEsc(label)}</button>`;}
 function iMenu(){cPanel('Boğaz 2028 • Aksiyon I',`<p>${cEsc(getActiveDisplayName())} • 20 yeni görev • E / İşlem: görev, yolcu, kurtarma</p>${iBtn('Çatışma görevleri','missions:combat')}${iBtn('Helikopter görevleri','missions:heli')}${iBtn('Bisiklet görevleri / rekorlar','missions:bike')}${iBtn('Şoförlük / Mesai','jobs')}${iBtn('Yerler ve ekipman','places')}${iBtn('Kontroller','help')}${GAME.missions.active?iBtn('Aktif görevi iptal et','cancel'):''}`,'stageI');}
-function iMissionPanel(kind){const defs=GAME.missionRegistry.filter(m=>m.stageI&&m.kind===kind);cPanel('Aksiyon • '+({combat:'Çatışma',heli:'Helikopter',bike:'Bisiklet'}[kind]||'Görevler'),defs.map(m=>`<article><b>${cEsc(m.title)}</b><p>${m.hero==='both'?'Ortak':m.hero==='defne'?'Defne’ye özel':'Osman’a özel'} • ₺${m.reward}${m.kind==='bike'?' • Rekor '+(iData().records[m.id.slice(7)]?.toFixed(1)||'—')+' sn':''}</p>${iBtn(GAME.missions.done[m.id]?(m.kind==='bike'?'Tekrar yarış':'✓ Tamamlandı'):'Görevi al','mission:'+m.id,!!GAME.missions.active||m.hero!=='both'&&m.hero!==gameState.activeChar||m.kind!=='bike'&&!!GAME.missions.done[m.id])}</article>`).join('')+iBtn('Aksiyon menüsü','menu'),'stageI');}
+function iMissionPanel(kind){const defs=GAME.missionRegistry.filter(m=>m.stageI&&m.kind===kind);cPanel('Aksiyon • '+({combat:'Çatışma',heli:'Helikopter',bike:'Bisiklet'}[kind]||'Görevler'),defs.map(m=>`<article><b>${cEsc(m.title)}</b><p>${m.hero==='both'?'Ortak':m.hero==='defne'?'Mert’e özel':'Osman’a özel'} • ₺${m.reward}${m.kind==='bike'?' • Rekor '+(iData().records[m.id.slice(7)]?.toFixed(1)||'—')+' sn':''}</p>${iBtn(GAME.missions.done[m.id]?(m.kind==='bike'?'Tekrar yarış':'✓ Tamamlandı'):'Görevi al','mission:'+m.id,!!GAME.missions.active||m.hero!=='both'&&m.hero!==gameState.activeChar||m.kind!=='bike'&&!!GAME.missions.done[m.id])}</article>`).join('')+iBtn('Aksiyon menüsü','menu'),'stageI');}
 function iPlaces(){cPanel('Aksiyon • Yerler',`<p>Haritada H: heliport, A: atölye, D: durak. Yerleri seçerek hedef halkasını göster.</p>${['i_heli_pendik','i_heli_ada','i_otogar','i_atolye','i_sokak_alici','i_liman_alici'].map(id=>iBtn(B.places[id].name,'mark:'+id)).join('')}${iBtn('Heliport ekipmanları','gear')}${iBtn('Aksiyon menüsü','menu')}`,'stageI');}
 function iJobsPanel(){const j=gameState.life.job,r=j.iRide;cPanel('Şoförlük • Hatlar ve vardiya',`<p>Meslek: ${C_JOBS[j.id]?.name||'Serbest'} • Çalışma ${(j.minutes/60).toFixed(1)} saat • Mesai ${j.shift?'açık':'kapalı'}</p><p>Otogardaki uygun araca bin. E / İşlem veya buradan vardiyayı başlat. Durakta tam durup E ile yolcu al / indir.</p>${['bus','minibus','taxi'].map(id=>iBtn(C_JOBS[id].name+' • ₺'+C_JOBS[id].hourly+'/saat','job:'+id,j.shift)).join('')}${iTransportJob()?iBtn(j.shift?'Vardiyayı bitir':'Vardiyayı başlat',j.shift?'endshift':'shift'):''}${r?'<p>Memnuniyet %'+Math.round(r.rating)+' • Bilet geliri ₺'+r.paid+' • Tamamlanan sefer '+r.cycles+'</p>':''}${iBtn('Otogarı işaretle','mark:i_otogar')}${iBtn('Diğer meslekler','alljobs')}`,'stageI');}
 function iGear(){const e=iEquipment();cPanel('Heliport • Ekipman',`<p>Satın alma ve dolum için bir heliporta yaklaş.</p><p>Jetpack ${e.jet?'var':'yok'} • Yakıt %${Math.round(e.fuel)} • Paraşüt ${e.chute?'var':'yok'}</p>${iBtn('Jetpack · ₺4500','buy:jet',e.jet)}${iBtn('Yakıt doldur · ₺250','buy:fuel',!e.jet||e.fuel>=100)}${iBtn('Paraşüt · ₺650','buy:chute',e.chute)}${iBtn('K ile jetpack kullan','jet')}`,'stageI');}
@@ -9958,13 +9978,13 @@ function buildStageI(){if(I.ready)return;
   const oldJobVisual=cJobVisualFrame;cJobVisualFrame=function(dt){if(iTransportJob()){if(C.jobVisual)C.jobVisual.group.visible=C.jobVisual.actor.visible=C.jobVisual.packageMesh.visible=false;return;}oldJobVisual(dt);};
   const oldSave=cSave;cSave=function(){if(I.ready)iData().runtime=iRuntimeSnapshot();return oldSave();};
   const oldRestore=fRestoreCheckpoint;fRestoreCheckpoint=function(){oldRestore();if(!I.loading)iRestoreRuntime();};const oldLoad=cLoad;cLoad=function(){if(!readSetting(C_SAVE,null)?.created)return false;resetTransientStates();I.loading=true;let ok;try{ok=oldLoad();}finally{I.loading=false;}if(ok){iSanitizeData();if(!F.pendingCheckpoint)iRestoreRuntime();}return ok;};
-  const oldSwitch=switchActiveCharacter;switchActiveCharacter=function(){if(I.flight||I.jetActive||GAME.missions.active?.def.stageI)return false;I.crouch=false;I.cover=null;I.lock=null;return oldSwitch();};
+  const oldSwitch=switchActiveCharacter;switchActiveCharacter=function(id){if(I.flight||I.jetActive||GAME.missions.active?.def.stageI)return false;I.crouch=false;I.cover=null;I.lock=null;return oldSwitch(id);};
   const oldTeleport=GAME.teleport;GAME.teleport=function(id){if(I.flight)I.flight.returning=true;I.flight=null;I.jetActive=false;D.parachute=null;I.crouch=false;I.cover=null;return oldTeleport(id);};
   const oldNew=fNewGame;fNewGame=function(){const result=oldNew();if(result){gameState.life.stageI={version:1,heroes:{},records:{}};for(const kind of ['bus','minibus','taxi']){const v=I[kind],k=['bus','minibus','taxi'].indexOf(kind);v.mesh.position.set(-380,0,-155-k*14);v.damage=0;v.exploded=false;v.velocity.set(0,0,0);}}return result;};
   const oldSea=fSeaTick;fSeaTick=function(dt){if(I.flight||I.jetActive){F.seaTime=0;return;}return oldSea(dt);};
   I.ready=true;updaters.push(iTick);GAME.resetters.push(iReset);iSanitizeData();iInstallTests();GAME.testC.jobs=cJobs;GAME.testC.save=()=>cSave();GAME.testC.reload=()=>cLoad();
 }
-function iSanitizeData(){const d=iData();d.version=1;d.heroes||={};d.records||={};for(const id of ['osman','defne']){const e=d.heroes[id]||={};e.jet=!!e.jet;e.chute=!!e.chute;e.fuel=cClamp(Number.isFinite(e.fuel)?e.fuel:100,0,100);e.materials||={};e.goods||={};for(const key of Object.keys(I_GOODS)){e.materials[key]=cClamp(Math.floor(Number(e.materials[key])||0),0,20);e.goods[key]=cClamp(Math.floor(Number(e.goods[key])||0),0,100);}if(e.production&&(!I_GOODS[e.production.id]||!Number.isFinite(e.production.t)))e.production=null;}}
+function iSanitizeData(){const d=iData();d.version=1;d.heroes||={};d.records||={};for(const id of O_ORDER){const e=d.heroes[id]||={};e.jet=!!e.jet;e.chute=!!e.chute;e.fuel=cClamp(Number.isFinite(e.fuel)?e.fuel:100,0,100);e.materials||={};e.goods||={};for(const key of Object.keys(I_GOODS)){e.materials[key]=cClamp(Math.floor(Number(e.materials[key])||0),0,20);e.goods[key]=cClamp(Math.floor(Number(e.goods[key])||0),0,100);}if(e.production&&(!I_GOODS[e.production.id]||!Number.isFinite(e.production.t)))e.production=null;}}
 
 // ===== [I] TEST MENÜSÜ: TARAYICI KONSOLUNDA GAME.testI.help() =====
 function iInstallTests(){GAME.testI={
@@ -9988,7 +10008,7 @@ function jReconcile(){
   const d=jData(),cap=d.capsule,l=gameState.life;
   for(const w of gameState.weapons){if(!jWeaponAllowed(w.id)){if(w.owned){cap.weapons[w.id]={mag:w.mag};w.owned=false;}}else if(cap.weapons[w.id]){w.owned=true;if(Number.isFinite(cap.weapons[w.id].mag))w.mag=cap.weapons[w.id].mag;delete cap.weapons[w.id];}}
   // Kahramanların ayrı G ve I ekipmanlarını kapsülde tut; kayıt sırasında sahiplik kaybolmaz.
-  for(const id of ['osman','defne']){const h=cap.heroes[id]||={},c=CHARACTERS[id],e=iData().heroes[id];const g=id===gameState.activeChar?gEquipment():c.equipment;
+  for(const id of O_ORDER){const h=cap.heroes[id]||={},c=CHARACTERS[id],e=iData().heroes[id];const g=id===gameState.activeChar?gEquipment():c.equipment;
     if(J.year!==2028){if(g?.phoneLevel){h.phoneLevel=g.phoneLevel;g.phoneLevel=0;}if(e?.jet){h.jet=true;e.jet=false;}if(e?.goods?.elektronik){h.elektronik=(h.elektronik||0)+e.goods.elektronik;e.goods.elektronik=0;}if(e?.materials?.elektronik){h.materials=(h.materials||0)+e.materials.elektronik;e.materials.elektronik=0;}if(e?.production?.id==='elektronik'){h.production=e.production;e.production=null;}}
     else{if(g&&h.phoneLevel){g.phoneLevel=Math.max(g.phoneLevel,h.phoneLevel);delete h.phoneLevel;}if(e&&h.jet){e.jet=true;delete h.jet;}if(e&&h.elektronik){e.goods.elektronik+=h.elektronik;delete h.elektronik;}if(e&&h.materials){e.materials.elektronik+=h.materials;delete h.materials;}if(e&&h.production&&!e.production){e.production=h.production;delete h.production;}}}
   if(J.year!==2028){if(l.laptop){cap.items.laptop=true;l.laptop=false;l.carryingLaptop=false;}if(l.inventory.powerbank){cap.items.powerbank=(cap.items.powerbank||0)+l.inventory.powerbank;l.inventory.powerbank=0;}}
@@ -10133,7 +10153,7 @@ function buildStageJ(){if(J.ready)return;J.vector=new THREE.Vector3();J.regions.
   style.textContent+='@media(min-width:1001px){#j-badge{left:calc(50% - 128px)}}@media(min-width:701px) and (max-width:1000px) and (min-height:501px){#j-badge{top:202px;left:14px;transform:none}}@media(min-width:601px) and (max-height:500px){#j-badge{left:auto;right:12px;top:calc(100dvh - 120px);transform:none}}';
   J.continuePlay=fContinuePlay;fContinuePlay=function(){if(!J.menuAccepted)return jEraPanel('menu');J.menuAccepted=false;return J.continuePlay();};const oldModal=modalOpen;modalOpen=function(){return !J.selector.hidden||!!J.transition||oldModal();};
   const oldSave=cSave;cSave=function(){if(J.ready){jReconcile();jData().year=J.year;}return oldSave();};const oldLoad=cLoad;cLoad=function(){const ok=oldLoad();if(ok)jApply(jData().year,{save:false,restore:true});return ok;};const oldNew=fNewGame;fNewGame=function(){const ok=oldNew();if(ok){J.menuAccepted=false;jApply(2028,{save:false,restore:true});}return ok;};
-  const oldSwitch=switchActiveCharacter;switchActiveCharacter=function(){const ok=oldSwitch();if(ok){jReconcile();cSave();}return ok;};
+  const oldSwitch=switchActiveCharacter;switchActiveCharacter=function(id){const ok=oldSwitch(id);if(ok){jReconcile();cSave();}return ok;};
   const oldStart=GAME.startMission;GAME.startMission=function(id){const def=GAME.missionRegistry.find(m=>m.id===id);if(J.year!==2028&&(!def?.stageJ||def.era!==J.year)){showToast('Bu hikâye 2028’de geçiyor. Dönem görevlerini PTT veya menüden al.','amber');return false;}return oldStart(id);};
   const oldStep=stepBPlayer;stepBPlayer=function(dt){if(J.ride||J.transition)return true;return oldStep(dt);};const oldLand=isOnWalkableLand;isOnWalkableLand=function(x,z){return !jForbiddenWater(x,z)&&oldLand(x,z);};
   const oldPhone=togglePhone;togglePhone=function(){return J.year===2028?oldPhone():J.year===1990?jFeaturePhone():showToast('Cep telefonu zaman kapsülünde. PTT kulübesini kullan.','amber');};const oldUse=fUsePhone;fUsePhone=function(cost=0){return J.year===1950?false:oldUse(J.year===1990?cost*3:cost);};const oldBattery=fBatteryTick;fBatteryTick=function(dt){if(J.year===1950)return;return oldBattery(J.year===1990?dt*(C.panel==='j-feature'?12:3):dt);};
@@ -10698,6 +10718,269 @@ function nInit() {
 }
 nInit();
 </script>
+
+<script>
+// ===== [O] KAHRAMANLAR: KARAKTER ÇARKI, ÖZEL GEÇİŞ ANİMASYONLARI, KADİR KAVGASI, SESLİ DİYALOG, AKSESUARLAR =====
+const O = { ready: false, wheel: null, wheelOpen: false, wheelT0: 0, sel: 0, vx: 0, vy: 0, special: null, card: null, kadirTimer: 360, kadir: null, voice: true, prevCam: null };
+const O_HEROES = {
+  osman: { icon: '🎯', short: 'Osman', tag: 'Üsküdarlı gece vardiyası işçisi', perk: 'Silah ustası • isabetli atış', anim: 'cay', line: 'Önce bir çay içelim, sonra işe bakarız.', pitch: .95, color: '#38bdf8' },
+  defne: { icon: '🤼', short: 'Mert', tag: 'Pendikli kurye, eski güreşçi', perk: 'Güçlü yumruk • hızlı koşu • yüksek zıplama', anim: 'esneme', line: 'Hadi bakalım, ısınalım biraz!', pitch: .82, color: '#fb923c' },
+  yusuf: { icon: '🎣', short: 'Yusuf', tag: 'Trabzonlu balıkçı', perk: 'Uzun yüzer • denizi iyi bilir', anim: 'horon', line: 'Ula uşaklar, haydi horona!', pitch: .75, color: '#2dd4bf' }
+};
+
+// ---------- Karakter çarkı (silah çarkı gibi) ----------
+function oBuildWheel() {
+  const el = document.createElement('div'); el.id = 'o-wheel'; el.className = 'hidden';
+  el.innerHTML = '<div class="o-ring"></div><div class="o-center"><b>KARAKTER</b><span>Fareyle / oklarla seç, bırak</span></div>' + O_ORDER.map((id, i) => `<button class="o-slot" data-id="${id}" style="--a:${i * 120 - 90}deg"><span class="o-ico">${O_HEROES[id].icon}</span><b>${O_HEROES[id].short}</b><small>${O_HEROES[id].perk}</small></button>`).join('');
+  document.body.appendChild(el);
+  el.querySelectorAll('.o-slot').forEach((b, i) => { b.addEventListener('pointerenter', () => { O.sel = i; oRenderWheel(); }); b.addEventListener('click', e => { e.preventDefault(); O.sel = i; oCloseWheel(true); }); });
+  el.addEventListener('click', e => { if (e.target === el) oCloseWheel(false); });
+  O.wheel = el;
+}
+function oOpenWheel() {
+  if (O.wheelOpen || !canPlay() || GAME.cut) return;
+  if (!O.wheel) oBuildWheel();
+  O.wheelOpen = true; O.wheelT0 = performance.now(); O.vx = O.vy = 0; O.sel = O_ORDER.indexOf(gameState.activeChar);
+  O.wheel.classList.remove('hidden'); O.wheel.classList.remove('o-in'); void O.wheel.offsetWidth; O.wheel.classList.add('o-in'); oRenderWheel();
+  tone(520, .05, .03, 'triangle');
+}
+function oRenderWheel() {
+  if (!O.wheel) return;
+  O.wheel.querySelectorAll('.o-slot').forEach((b, i) => { const id = O_ORDER[i], c = CHARACTERS[id]; b.classList.toggle('sel', i === O.sel); b.classList.toggle('cur', id === gameState.activeChar); const sm = b.querySelector('small'); const money = Number.isFinite(c.money) && id !== gameState.activeChar ? ' • ₺' + Math.round(c.money).toLocaleString('tr-TR') : ''; sm.textContent = O_HEROES[id].perk + money; });
+  O.wheel.style.setProperty('--sel', (O.sel * 120 - 90) + 'deg');
+}
+function oCloseWheel(apply, quick = false) {
+  if (!O.wheelOpen) return; O.wheelOpen = false; O.wheel.classList.add('hidden');
+  if (!apply) return;
+  if (quick) return switchActiveCharacter();
+  const id = O_ORDER[O.sel]; if (id !== gameState.activeChar) switchActiveCharacter(id);
+}
+window.oOpenWheel = oOpenWheel;
+
+// ---------- Geçiş sonrası: kart + özel animasyon + replik ----------
+function oAfterSwitch(prev) {
+  const id = gameState.activeChar, h = O_HEROES[id], c = CHARACTERS[id]; if (!h) return;
+  let card = document.getElementById('o-card'); if (!card) { card = document.createElement('div'); card.id = 'o-card'; document.body.appendChild(card); }
+  card.style.setProperty('--c', h.color);
+  card.innerHTML = `<div class="o-card-ico">${h.icon}</div><div><div class="o-card-name">${c.name.toLocaleUpperCase('tr-TR')}</div><div class="o-card-tag">${h.tag}</div><div class="o-card-perk">${h.perk}</div></div>`;
+  card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
+  clearTimeout(O.cardTimer); O.cardTimer = setTimeout(() => card.classList.remove('show'), 2600);
+  O.special = { kind: h.anim, t: 0, dur: h.anim === 'horon' ? 2.8 : 2.4 };
+  if (gameState.cameraMode === 'first') { O.prevCam = 'first'; gameState.cameraMode = 'third'; }
+  oSay(c.name.split(' ')[0], h.line, h.pitch);
+  tone(330, .12, .04, 'triangle'); tone(495, .14, .04, 'triangle', 'effects', .12);
+}
+window.oAfterSwitch = oAfterSwitch;
+function oProp(kind) {
+  if (!O.props) O.props = {};
+  if (O.props[kind]) return O.props[kind];
+  let m;
+  if (kind === 'cay') { m = new THREE.Group(); const glass = new THREE.Mesh(new THREE.CylinderGeometry(.03, .022, .08, 12), new THREE.MeshStandardMaterial({ color: 0xb45309, transparent: true, opacity: .85, roughness: .1 })); const plate = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .006, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); plate.position.y = -.045; m.add(glass, plate); }
+  O.props[kind] = m; return m;
+}
+function oSpecialPose(g, dt) {
+  const s = O.special, u = g?.userData; if (!s || !u?.rightArm) return;
+  s.t += dt; const t = s.t, k = Math.min(1, t * 4, (s.dur - t) * 4);
+  if (s.kind === 'cay') {
+    const cup = oProp('cay'); if (cup.parent !== u.rightFore) { u.rightFore.add(cup); cup.position.set(0, -.3, .05); }
+    cup.visible = true; const sip = Math.sin(t * 2.2) > .2 ? 1 : .7;
+    u.rightArm.rotation.x = -1.2 * k * sip; u.rightArm.rotation.z = .25 * k; u.rightFore.rotation.x = -1.6 * k;
+    if (u.headGroup) u.headGroup.rotation.x = -.15 * k * (sip > .9 ? 1 : 0);
+  } else if (s.kind === 'esneme') {
+    const ph = t < 1.2 ? 0 : 1;
+    if (!ph) { u.leftArm.rotation.z = -2.3 * k; u.rightArm.rotation.z = 2.3 * k; u.leftArm.rotation.x = u.rightArm.rotation.x = 0; if (u.headGroup) u.headGroup.rotation.z = Math.sin(t * 5) * .35 * k; }
+    else { u.leftArm.rotation.x = u.rightArm.rotation.x = -1.1 * k; u.leftArm.rotation.z = -.35 * k; u.rightArm.rotation.z = .35 * k; u.leftFore.rotation.x = u.rightFore.rotation.x = -.9 * k; u.leftLeg.rotation.x = -.35 * k; u.rightLeg.rotation.x = .25 * k; u.leftShin.rotation.x = u.rightShin.rotation.x = .5 * k; if (u.headGroup) u.headGroup.rotation.z = 0; }
+  } else if (s.kind === 'horon') {
+    const b = t * 9;
+    u.leftArm.rotation.z = -1.5 * k; u.rightArm.rotation.z = 1.5 * k; u.leftFore.rotation.x = u.rightFore.rotation.x = -.4 * k;
+    u.leftArm.rotation.x = u.rightArm.rotation.x = Math.sin(b) * .15 * k;
+    u.leftLeg.rotation.x = Math.max(0, Math.sin(b)) * -.7 * k; u.rightLeg.rotation.x = Math.max(0, -Math.sin(b)) * -.7 * k;
+    u.leftShin.rotation.x = Math.max(0, Math.sin(b)) * .9 * k; u.rightShin.rotation.x = Math.max(0, -Math.sin(b)) * .9 * k;
+    if (u.headGroup) u.headGroup.rotation.z = Math.sin(b * .5) * .12 * k;
+  }
+  if (t >= s.dur) { O.special = null; if (O.props?.cay) O.props.cay.visible = false; if (u.headGroup) u.headGroup.rotation.set(0, 0, 0); if (O.prevCam) { gameState.cameraMode = O.prevCam; O.prevCam = null; } }
+}
+
+// ---------- Sesli diyalog ----------
+function oPitchFor(name) { const n = String(name || ''); for (const [id, h] of Object.entries(O_HEROES)) if (n.startsWith(h.short) || n.startsWith(CHARACTERS[id]?.name)) return h.pitch; if (/Kadir/.test(n)) return .9; if (/Komiser|Polis|Başkan/.test(n)) return .8; if (/Selin|Anne|Ayşe|Zeynep|Elif/.test(n)) return 1.25; let x = 0; for (const ch of n) x = (x * 31 + ch.charCodeAt(0)) % 997; return .8 + (x % 40) / 100; }
+function oSay(name, text, pitch) {
+  if (O.voice) mSpeak(text, { pitch: pitch ?? oPitchFor(name) });
+  let bar = document.getElementById('o-say'); if (!bar) { bar = document.createElement('div'); bar.id = 'o-say'; document.body.appendChild(bar); }
+  bar.innerHTML = `<b>${name}:</b> <span></span>`; bar.classList.add('show');
+  const span = bar.querySelector('span'); let i = 0; clearInterval(O.typeT); O.typeT = setInterval(() => { i += 2; span.textContent = text.slice(0, i); if (i >= text.length) clearInterval(O.typeT); }, 28);
+  clearTimeout(O.sayT); O.sayT = setTimeout(() => bar.classList.remove('show'), 2200 + text.length * 55);
+}
+window.oSay = oSay;
+
+// ---------- Kadir arada bir kavga çıkarır ----------
+const O_KADIR_START = [
+  ['Bana bak! Dün telefonumu niye açmadın?', 'Sen kendini ne sanıyorsun? Gel buraya!'],
+  ['Arabamı çizen sensin, değil mi?', 'Ben de seni kardeşim sanıyordum!'],
+  ['Mahallede benim hakkımda konuşuyormuşsun.', 'Hadi bakalım, göster kendini!'],
+  ['Borcunu ne zaman vereceksin, ha?', 'Bugün hesaplaşıyoruz!']
+];
+function oKadirNpc() { return npcs.find(n => /^Kadir 'Karga'/.test(n.name || '')); }
+function oKadirStart(force) {
+  const k = oKadirNpc(); if (!k || O.kadir) return false;
+  if (!force && (!canPlay() || gameState.inVehicle || gameState.wanted > 0 || gameState.inPrison || GAME.missions?.active || GAME.flight || GAME.cut || osmanPos.x > 1000 || mPhoneOpen?.())) return false;
+  const ang = gameState.yaw + Math.PI + (Math.random() - .5); let sx = osmanPos.x - Math.sin(ang) * 5, sz = osmanPos.z - Math.cos(ang) * 5;
+  if (!isOnWalkableLand(sx, sz)) { sx = osmanPos.x + 3; sz = osmanPos.z + 3; }
+  k.mesh.position.set(sx, getGroundHeightAt(sx, sz, osmanPos.y + 1), sz); k.mesh.visible = true; k.knockedDown = false; k.ragdoll = null;
+  O.kadir = { npc: k, role: k.role, speed: k.speed, damage: k.damage, hp: k.hp, maxHp: k.maxHp, t: 0, phase: 'talk' };
+  const lines = O_KADIR_START[Math.floor(Math.random() * O_KADIR_START.length)];
+  oSay('Kadir', lines[0]); setTimeout(() => { if (O.kadir) oSay('Kadir', lines[1]); }, 2600);
+  k.mesh.rotation.y = Math.atan2(osmanPos.x - sx, osmanPos.z - sz);
+  setTimeout(() => { if (!O.kadir) return; O.kadir.phase = 'fight'; k.role = 'keko'; k.oKadirFight = true; k.speed = 3.4; k.damage = 5; k.maxHp = k.hp = 120; k.tauntCooldown = 99; k.attackCooldown = 1; showToast('🥊 Kadir kavga çıkardı! Yumrukla (R / sol tık), blokla (Q / sağ tık). Polis karışmaz.', 'amber'); }, 4200);
+  return true;
+}
+function oKadirEnd(playerWon) {
+  const s = O.kadir; if (!s) return; O.kadir = null; const k = s.npc;
+  k.role = s.role || 'friend'; k.oKadirFight = false; k.speed = s.speed; k.damage = s.damage; k.maxHp = s.maxHp || 100; k.hp = k.maxHp; k.dAlert = false;
+  if (playerWon) { try { dRagdoll(k, null, 2.5); k.knockdownTimer = 3; } catch (e) { } setTimeout(() => oSay('Kadir', 'Tamam, tamam! Haklısın kanka, kafam bozuktu. Kusura bakma.'), 900); if (gameState.life) gameState.life.strength = Math.min(100, (gameState.life.strength || 0) + 1.5); showToast('🏆 Kavgayı kazandın. Kadir barıştı. Güç +1.5', 'emerald'); }
+  else { oSay('Kadir', 'Gördün mü gücümü? Neyse, gel barışalım. Kardeşiz biz.'); showToast('🤝 Kadir kavgayı bıraktı, barıştınız.', 'blue'); }
+}
+function oKadirTick(dt) {
+  if (O.kadir) {
+    const s = O.kadir, k = s.npc; s.t += dt;
+    if (s.phase === 'fight') { if (gameState.hp < 35) { gameState.hp = Math.max(gameState.hp, 30); return oKadirEnd(false); } if (s.t > 70 || Math.hypot(k.mesh.position.x - osmanPos.x, k.mesh.position.z - osmanPos.z) > 45 || gameState.isDead || gameState.inVehicle) return oKadirEnd(false); }
+    return;
+  }
+  O.kadirTimer -= dt; if (O.kadirTimer <= 0) { O.kadirTimer = oKadirStart() ? 420 + Math.random() * 240 : 45; }
+}
+
+// ---------- Aksesuarlar ----------
+const O_ACC = {
+  saat: { label: '⌚ Saat', items: [['spor_saat', 'Spor Saat', 600, 0x111827], ['gumus_saat', 'Gümüş Saat', 1500, 0xd1d5db], ['altin_saat', 'Altın Saat', 4000, 0xfacc15]] },
+  kolye: { label: '📿 Kolye', items: [['ip_kolye', 'İp Kolye', 300, 0x92400e], ['gumus_kolye', 'Gümüş Kolye', 1200, 0xe5e7eb], ['altin_zincir', 'Altın Zincir', 3500, 0xfbbf24]] },
+  bileklik: { label: '🔗 Bileklik', items: [['deri_bileklik', 'Deri Bileklik', 250, 0x78350f], ['boncuk_bileklik', 'Boncuk Bileklik', 400, 0x2563eb], ['gumus_bileklik', 'Gümüş Bileklik', 1100, 0xcbd5e1]] },
+  gozluk: { label: '🕶️ Gözlük', items: [['gunes_gozlugu', 'Güneş Gözlüğü', 700, 0x0f172a], ['aviator', 'Pilot Gözlüğü', 1300, 0xa16207]] },
+  sapka: { label: '🧢 Şapka', items: [['kasket', 'Kasket', 350, 0x334155], ['bordo_bere', 'Bordo-Mavi Bere', 500, 0x7f1d1d]] },
+  yuzuk: { label: '💍 Yüzük', items: [['gumus_yuzuk', 'Gümüş Yüzük', 800, 0xe5e7eb], ['altin_yuzuk', 'Altın Yüzük', 2500, 0xfacc15]] }
+};
+function oAccState(id = gameState.activeChar) { const l = gameState.life; if (!l) return { owned: [], worn: {} }; l.oAcc ||= {}; l.oAcc[id] ||= { owned: [], worn: {} }; return l.oAcc[id]; }
+function oAccItem(itemId) { for (const [slot, c] of Object.entries(O_ACC)) { const it = c.items.find(i => i[0] === itemId); if (it) return { slot, id: it[0], name: it[1], price: it[2], color: it[3] }; } return null; }
+function oApplyAcc(id) {
+  const c = CHARACTERS[id], g = c?.mesh, u = g?.userData; if (!u?.headGroup) return;
+  (u.oAccParts || []).forEach(m => m.parent?.remove(m)); u.oAccParts = [];
+  const st = oAccState(id), add = (parent, mesh, x, y, z, rx = 0, ry = 0, rz = 0) => { if (!parent) return; mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); mesh.castShadow = false; parent.add(mesh); u.oAccParts.push(mesh); };
+  const mat = (col, metal = true) => new THREE.MeshStandardMaterial({ color: col, metalness: metal ? .8 : .1, roughness: metal ? .25 : .7 });
+  for (const [slot, itemId] of Object.entries(st.worn || {})) {
+    const it = oAccItem(itemId); if (!it) continue; const m = mat(it.color, !/deri|ip_|boncuk|kasket|bere/.test(itemId));
+    if (slot === 'saat') { add(u.leftFore, new THREE.Mesh(new THREE.TorusGeometry(.052, .014, 8, 18), m), 0, -.25, 0, Math.PI / 2); add(u.leftFore, new THREE.Mesh(new THREE.BoxGeometry(.05, .02, .05), mat(0x0f172a)), 0, -.25, .055, Math.PI / 2); }
+    if (slot === 'bileklik') add(u.rightFore, new THREE.Mesh(new THREE.TorusGeometry(.055, .012, 8, 18), m), 0, -.24, 0, Math.PI / 2);
+    if (slot === 'yuzuk') add(u.rightFore, new THREE.Mesh(new THREE.TorusGeometry(.016, .005, 6, 12), m), .02, -.36, .03, Math.PI / 2);
+    if (slot === 'kolye') { add(u.headGroup, new THREE.Mesh(new THREE.TorusGeometry(.105, .009, 8, 24), m), 0, -.25, .01, Math.PI / 2 + .35); add(u.headGroup, new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), m), 0, -.33, .1); }
+    if (slot === 'gozluk') { for (const sx of [-1, 1]) add(u.headGroup, new THREE.Mesh(new THREE.BoxGeometry(.065, .035, .012), mat(it.color, false)), sx * .045, .025, .125); add(u.headGroup, new THREE.Mesh(new THREE.BoxGeometry(.03, .008, .01), mat(0x111827)), 0, .03, .128); }
+    if (slot === 'sapka') { if (/bere/.test(itemId)) add(u.headGroup, new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m), 0, .07, -.01); else { add(u.headGroup, new THREE.Mesh(new THREE.CylinderGeometry(.13, .135, .08, 16), m), 0, .12, 0); add(u.headGroup, new THREE.Mesh(new THREE.BoxGeometry(.14, .012, .1), m), 0, .085, .14); } }
+  }
+}
+function oAccShop(online = false) {
+  let el = document.getElementById('o-acc'); if (!el) { el = document.createElement('div'); el.id = 'o-acc'; el.className = 'hidden'; document.body.appendChild(el); }
+  const st = oAccState(), who = getActiveChar().name.split(' ')[0];
+  el.innerHTML = `<section><header><b>💍 Aksesuar ${online ? 'Siparişi' : 'Mağazası'} • ${who}</b><button data-o="close">✕</button></header><p class="o-acc-note">${online ? 'Telefondan sipariş: kargo +₺50. ' : ''}Satın aldığın aksesuarı istediğin zaman tak ya da çıkar. Nakit: ₺${Math.round(gameState.money).toLocaleString('tr-TR')}</p>` +
+    Object.entries(O_ACC).map(([slot, c]) => `<h4>${c.label}</h4><div class="o-acc-row">${c.items.map(([id, name, price, col]) => { const own = st.owned.includes(id), worn = st.worn[slot] === id; return `<button data-o="${own ? (worn ? 'off' : 'wear') : 'buy'}:${id}" class="${worn ? 'worn' : own ? 'own' : ''}"><i style="background:#${col.toString(16).padStart(6, '0')}"></i>${name}<small>${worn ? '✓ Takılı • çıkar' : own ? 'Tak' : '₺' + (price + (online ? 50 : 0)).toLocaleString('tr-TR')}</small></button>`; }).join('')}</div>`).join('') + '</section>';
+  el.classList.remove('hidden'); Input.clear(); if (document.pointerLockElement) document.exitPointerLock?.();
+  el.onclick = e => {
+    const b = e.target.closest('[data-o]'); if (!b) { if (e.target === el) el.classList.add('hidden'); return; }
+    const [act, id] = b.dataset.o.split(':'); if (act === 'close') return el.classList.add('hidden');
+    const it = oAccItem(id); if (!it) return;
+    if (act === 'buy') { if (!spendMoney(it.price + (online ? 50 : 0))) return; st.owned.push(id); st.worn[it.slot] = id; showToast(`💍 ${it.name} alındı ve takıldı.`, 'emerald'); tone(1400, .08, .03); }
+    else if (act === 'wear') { st.worn[it.slot] = id; showToast(`💍 ${it.name} takıldı.`, 'blue'); }
+    else if (act === 'off') { delete st.worn[it.slot]; showToast(`${it.name} çıkarıldı.`, 'blue'); }
+    oApplyAcc(gameState.activeChar); try { cSave(); } catch (err) { } oAccShop(online);
+  };
+}
+window.oAccShop = oAccShop;
+
+// ---------- Kurulum ----------
+function oInit() {
+  if (O.ready) return; if (!window.GAME?.ready || !GAME.H || typeof H === 'undefined' || !H.ready || typeof M === 'undefined' || !M.ready || typeof N === 'undefined' || !N.ready) return setTimeout(oInit, 500);
+  O.ready = true;
+  O.voice = readSetting?.('bogaz2028-voice', true) !== false;
+  // 2 tuşu: kısa bas = sıradaki karakter, basılı tut = çark.
+  addEventListener('keydown', e => {
+    if (e.code !== keybinds.character?.code || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
+    if (!canPlay() || modalOpen()) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) oOpenWheel();
+  }, true);
+  addEventListener('keyup', e => { if (e.code !== keybinds.character?.code || !O.wheelOpen) return; e.preventDefault(); e.stopImmediatePropagation(); const quick = performance.now() - O.wheelT0 < 220; oCloseWheel(true, quick); }, true);
+  addEventListener('keydown', e => { if (!O.wheelOpen) return; const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.code]; if (d) { e.preventDefault(); e.stopImmediatePropagation(); O.sel = (O.sel + d + 3) % 3; oRenderWheel(); } else if (/^Digit[1-3]$/.test(e.code) && e.code !== keybinds.character?.code) { e.preventDefault(); e.stopImmediatePropagation(); O.sel = +e.code.slice(-1) - 1; oRenderWheel(); } else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); oCloseWheel(false); } }, true);
+  addEventListener('mousemove', e => { if (!O.wheelOpen || document.pointerLockElement !== canvas) return; e.stopImmediatePropagation(); O.vx += e.movementX || 0; O.vy += e.movementY || 0; const m = Math.hypot(O.vx, O.vy); if (m > 120) { O.vx *= 120 / m; O.vy *= 120 / m; } if (m > 28) { const a = Math.atan2(O.vy, O.vx) * 180 / Math.PI + 90; O.sel = ((Math.round(((a + 360) % 360) / 120)) % 3 + 3) % 3; oRenderWheel(); } }, true);
+  // Dokunmatik ve telefondan: çarkı aç.
+  const charBtn = [...document.querySelectorAll('#c-phone-apps button')].find(b => /Karakter değiştir/.test(b.textContent)); if (charBtn) charBtn.onclick = () => { document.getElementById('phone-ui').classList.add('hidden'); oOpenWheel(); };
+  const ta = document.getElementById('touch-actions'); if (ta && !ta.querySelector('[data-o-char]')) { const b = document.createElement('button'); b.dataset.oChar = '1'; b.setAttribute('aria-label', 'Karakter çarkı'); b.innerHTML = '<span class="l-ico">👥</span><span class="l-txt">Karakter</span>'; b.addEventListener('click', e => { e.preventDefault(); oOpenWheel(); }); ta.appendChild(b); }
+  const apps = document.getElementById('c-phone-apps'); if (apps && !apps.querySelector('[data-o-acc]')) { const b = document.createElement('button'); b.className = 'c-phone-button'; b.dataset.oAcc = '1'; b.textContent = '💍 Aksesuar'; b.onclick = () => { document.getElementById('phone-ui').classList.add('hidden'); oAccShop(true); }; apps.appendChild(b); }
+  // N giyim mağazaları: kıyafet mi aksesuar mı?
+  for (const it of interactables) if (it.nType === 'giyim') { const old = it.action; it.label = it.label.replace('Giyim Mağazası', 'Giyim & Aksesuar'); it.action = () => hShowStones('Giyim & Aksesuar', [{ label: '👕 Kıyafet', run: old }, { label: '💍 Aksesuar', run: () => oAccShop(false) }]); }
+  // Ses ayarı (ayarlar penceresi).
+  const box = document.querySelector('#settings-modal .overflow-y-auto'); if (box && !document.getElementById('o-voice')) { const d = document.createElement('label'); d.className = 'flex items-center gap-2 text-sm text-slate-200 border-t border-slate-800 pt-4'; d.innerHTML = '<input id="o-voice" type="checkbox"> 🗣️ Sesli konuşmalar (tarayıcı sesi)'; box.appendChild(d); const cb = d.querySelector('input'); cb.checked = O.voice; cb.onchange = () => { O.voice = cb.checked; saveSetting?.('bogaz2028-voice', O.voice); if (!O.voice) try { speechSynthesis.cancel(); } catch (e) { } }; }
+  // Konuşmaları seslendir: satıcı balonları, ara sahne altyazıları, 🗣️ bildirimleri.
+  const oldSay = hSay; hSay = function (v, text) { const r = oldSay(v, text); if (v && O.voice) mSpeak(text, { pitch: oPitchFor(v.name) }); return r; };
+  const sub = [...document.querySelectorAll('div')].find(d => d.style.zIndex === '71' && d.style.bottom === '13vh');
+  if (sub) new MutationObserver(() => { if (!O.voice || sub.style.display === 'none') return; const t = sub.textContent || '', i = t.indexOf(':'); if (i > 0 && t !== O.lastSub) { O.lastSub = t; mSpeak(t.slice(i + 1).trim(), { pitch: oPitchFor(t.slice(0, i)) }); } }).observe(sub, { childList: true, subtree: true, characterData: true });
+  const oldToast = showToast; showToast = function (msg, ...rest) { const r = oldToast(msg, ...rest); try { const m = /^🗣️\s*([^:]+):\s*["“]?(.+?)["”]?$/.exec(String(msg)); if (m && O.voice) mSpeak(m[2], { pitch: oPitchFor(m[1]), interrupt: false }); } catch (e) { } return r; };
+  // Kadir kavgası: polis karışmaz, ölüm yok.
+  const oldAggro = dAggro; dAggro = function (npc) { if (npc?.oKadirFight) return; return oldAggro(npc); };
+  const oldReg = registerNpcHit; registerNpcHit = function (npc, hit, base) {
+    const w = gameState.weapons[gameState.currentWeaponIdx]; if (gameState.activeChar === 'defne' && ['fist', 'knife', 'bat'].includes(w?.id)) base *= 1.35;
+    if (npc?.oKadirFight) { const dmg = Math.round(base * ({ head: 1.5, torso: 1, arm: .6, leg: .6 }[hit.region] || 1) * .55); npc.hp = Math.max(1, npc.hp - dmg); try { hitEffect(hit.point); } catch (e) { } if (npc.hp <= 15) oKadirEnd(true); return dmg; }
+    return oldReg(npc, hit, base);
+  };
+  // Özel animasyon pozu, aksesuarlar.
+  const oldAnim = animateHumanBody; animateHumanBody = function (g, dt, ...rest) { const r = oldAnim(g, dt, ...rest); try { if (O.special && g === getActiveMesh()) oSpecialPose(g, dt || .016); } catch (e) { } return r; };
+  for (const id of O_ORDER) oApplyAcc(id);
+  const oldLoad = hLoadHero; hLoadHero = function (c) { const r = oldLoad(c); try { oApplyAcc(c.id); } catch (e) { } return r; };
+  let last = performance.now(); setInterval(() => { const now = performance.now(), dt = Math.min(.5, (now - last) / 1000); last = now; try { if (gameState.phase === 'playing' && !modalOpen()) oKadirTick(dt); } catch (e) { console.error('[O]', e); } }, 250);
+  GAME.resetters?.push(() => { if (O.kadir) oKadirEnd(false); O.special = null; oCloseWheel(false); });
+  GAME.testO = {
+    help: () => 'GAME.testO.wheel() • .switchTo(id) • .kadir() • .acc(itemId) • .selfCheck()',
+    wheel: () => (oOpenWheel(), O.wheelOpen), switchTo: id => switchActiveCharacter(id), kadir: () => oKadirStart(true), endKadir: w => oKadirEnd(!!w),
+    acc: itemId => { const it = oAccItem(itemId); if (!it) return false; const st = oAccState(); if (!st.owned.includes(itemId)) st.owned.push(itemId); st.worn[it.slot] = itemId; oApplyAcc(gameState.activeChar); return (getActiveMesh().userData.oAccParts || []).length; },
+    selfCheck: () => ({ ready: O.ready, threeHeroes: O_ORDER.every(id => CHARACTERS[id]?.mesh), allMale: Object.values(CHARACTERS).every(c => (c.profile?.gender || 'male') === 'male'), noDefneName: !Object.values(CHARACTERS).some(c => /Defne/.test(c.name)), key2: keybinds.character?.code === 'Digit2', kadirNpc: !!oKadirNpc(), accCatalog: Object.keys(O_ACC).length >= 6, heroesSaved: Object.keys(hSnapshot()?.heroes || {}).length === 3 })
+  };
+}
+oInit();
+</script>
+<style id="o-style">
+#o-wheel{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#0008 0,#000a 60%);--sel:-90deg}
+#o-wheel.hidden{display:none}
+#o-wheel.o-in .o-ring,#o-wheel.o-in .o-slot{animation:oPop .22s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes oPop{from{transform:translate(-50%,-50%) scale(.6) rotate(-20deg);opacity:0}}
+#o-wheel .o-ring{position:absolute;left:50%;top:50%;width:340px;height:340px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffffff22;background:conic-gradient(from calc(var(--sel) + 30deg),#facc1555 0 120deg,transparent 120deg);box-shadow:0 0 60px #000c inset}
+#o-wheel .o-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#e2e8f0;font:12px system-ui;display:flex;flex-direction:column;gap:2px}
+#o-wheel .o-center b{font-size:15px;letter-spacing:.12em}
+#o-wheel .o-center span{color:#94a3b8;font-size:10px}
+#o-wheel .o-slot{position:absolute;left:50%;top:50%;width:132px;transform:translate(-50%,-50%) rotate(var(--a)) translate(120px) rotate(calc(-1 * var(--a)));background:#0f172ae8;border:2px solid #334155;border-radius:18px;color:#fff;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 13px system-ui;transition:border-color .12s,box-shadow .12s}
+#o-wheel .o-slot .o-ico{font-size:30px}
+#o-wheel .o-slot small{font:500 9.5px system-ui;color:#cbd5e1;text-align:center}
+#o-wheel .o-slot.sel{border-color:#facc15;box-shadow:0 0 22px #facc1588;transform:translate(-50%,-50%) rotate(var(--a)) translate(120px) rotate(calc(-1 * var(--a))) scale(1.1)}
+#o-wheel .o-slot.cur::after{content:'ŞU AN';position:absolute;top:-9px;background:#16a34a;font:800 8px system-ui;padding:2px 6px;border-radius:6px}
+#o-card{position:fixed;left:-460px;top:38%;z-index:57;display:flex;gap:14px;align-items:center;padding:14px 22px 14px 18px;background:linear-gradient(90deg,#020617f2,#0f172ad0 80%,transparent);border-left:6px solid var(--c);color:#fff;transition:left .45s cubic-bezier(.2,.9,.25,1);pointer-events:none;min-width:320px}
+#o-card.show{left:0}
+#o-card .o-card-ico{font-size:44px}
+#o-card .o-card-name{font:900 26px system-ui;letter-spacing:.06em;color:var(--c)}
+#o-card .o-card-tag{font:600 13px system-ui;color:#e2e8f0}
+#o-card .o-card-perk{font:500 11px system-ui;color:#94a3b8}
+#o-say{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(20px);z-index:44;background:#020617e6;border:1px solid #334155;border-radius:14px;padding:8px 14px;color:#f8fafc;font:600 14px system-ui;max-width:min(680px,92vw);opacity:0;transition:.25s;pointer-events:none}
+#o-say.show{opacity:1;transform:translateX(-50%)}
+#o-say b{color:#facc15}
+body.touch-device #o-say{bottom:250px;font-size:12px}
+#o-acc{position:fixed;inset:0;z-index:59;background:#000a;display:flex;align-items:center;justify-content:center;padding:10px}
+#o-acc.hidden{display:none}
+#o-acc section{background:#0b1220;border:1px solid #334155;border-radius:20px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:14px;color:#e2e8f0;font:13px system-ui}
+#o-acc header{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:4px}
+#o-acc header button{width:34px;height:34px;border-radius:50%;background:#1e293b}
+#o-acc .o-acc-note{color:#94a3b8;font-size:11px;margin-bottom:6px}
+#o-acc h4{margin:10px 0 4px;font-weight:800;color:#facc15}
+#o-acc .o-acc-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#o-acc .o-acc-row button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;border-radius:12px;background:#111c30;border:1px solid #334155;text-align:left;font-weight:700}
+#o-acc .o-acc-row button i{width:18px;height:18px;border-radius:50%;border:1px solid #fff5}
+#o-acc .o-acc-row button small{color:#94a3b8;font-weight:500}
+#o-acc .o-acc-row button.own{border-color:#2563eb}
+#o-acc .o-acc-row button.worn{border-color:#16a34a;background:#052e1a}
+body.touch-device #touch-actions [data-o-char]{right:168px;bottom:4px;width:44px;height:44px}
+body.touch-device #touch-actions [data-o-char] .l-txt{display:none}
+@media (max-width:520px){#o-wheel .o-ring{width:280px;height:280px}#o-wheel .o-slot{width:112px;transform:translate(-50%,-50%) rotate(var(--a)) translate(100px) rotate(calc(-1 * var(--a)))}#o-wheel .o-slot.sel{transform:translate(-50%,-50%) rotate(var(--a)) translate(100px) rotate(calc(-1 * var(--a))) scale(1.08)}}
+</style>
 
 </body>
 </html>
