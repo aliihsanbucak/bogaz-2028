@@ -6635,7 +6635,7 @@ function later(fn, ms) {
   GAME.timers.add(timer); return timer;
 }
 function canPlay() { return gameState.phase === 'playing' && !gameState.isDead && !gameState.hospitalTimer; }
-function modalOpen() { return !!GAME.C?.panel || ['f-controls-modal','settings-modal','context-modal','tuning-modal','help-modal','age-modal','phone-ui','menu-drawer'].some(id => !document.getElementById(id).classList.contains('hidden')); }
+function modalOpen() { return !!GAME.C?.panel || ['f-controls-modal','settings-modal','context-modal','tuning-modal','help-modal','age-modal','menu-drawer','m-map'].some(id => { const el = document.getElementById(id); return !!el && !el.classList.contains('hidden'); }); }
 function toggleDrawer() { Input.clear(); document.getElementById('menu-drawer').classList.toggle('hidden'); }
 function openHelp() { Input.clear(); document.getElementById('help-modal').classList.remove('hidden'); }
 // ===== [F] KONTROL SEÇİMİNDEN SONRA YAŞ / DEVAM =====
@@ -6713,7 +6713,7 @@ function dispatchAction(action, down) {
   }
   const handlers={interact:triggerInteract,vehicle:toggleVehicle,phone:togglePhone,camera:cycleCameraMode,
     attack:performAttack,block:()=>setBlock(true),weapon:weaponWheelOpen,wheel:()=>WHEEL.open?weaponWheelClose():weaponWheelOpen(),
-    horn:honkHorn,character:switchActiveCharacter,race:()=>GAME.toggleRace?.(),radio:()=>GAME.toggleRadio?.(),rain:()=>GAME.toggleRain?.()};
+    horn:honkHorn,character:switchActiveCharacter,race:()=>GAME.toggleRace?.(),radio:()=>GAME.toggleRadio?.(),rain:()=>GAME.toggleRain?.(),map:()=>window.mToggleMap?.()};
   if(handlers[action]) handlers[action]();
 }
 window.addEventListener('keydown', e => {
@@ -10170,5 +10170,369 @@ initializeStageA();
 initializeStageF();
 
 </script>
+<script>
+// ===== [M] TELEFON: CEPTE TELEFON, DURMAYAN OYUN, OK TUŞLARI, SAAT, ARAMALAR, HACK, TAM EKRAN HARİTA =====
+const M = { focus: null, hack: null, hackCooldown: new Map(), callTimer: 75, ring: null, call: null, map: { open: false, x: 0, z: 0, scale: .55, drag: null }, waypoint: null, phoneMesh: null, ready: false };
+
+// ---------- Sesli konuşma (tarayıcı sesi) ----------
+function mSpeak(text, opt = {}) {
+  try {
+    if (!('speechSynthesis' in window) || !text) return;
+    const vol = (AudioSystem?.volume?.master ?? 1) * (AudioSystem?.volume?.effects ?? 1);
+    if (vol <= .01) return;
+    const u = new SpeechSynthesisUtterance(String(text).replace(/[“”"«»]/g, ''));
+    u.lang = 'tr-TR'; u.rate = opt.rate || 1.02; u.pitch = opt.pitch || 1; u.volume = Math.min(1, vol);
+    const v = speechSynthesis.getVoices().find(v => /tr/i.test(v.lang)); if (v) u.voice = v;
+    if (opt.interrupt !== false) speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) { console.warn('[M] ses', e); }
+}
+window.mSpeak = mSpeak;
+
+// ---------- Saat ----------
+function mClockText() { const t = gameState.timeMinutes; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(Math.floor(t % 60)).padStart(2, '0'); }
+function mPhoneOpen() { const el = document.getElementById('phone-ui'); return !!el && !el.classList.contains('hidden'); }
+
+// ---------- Ok tuşlarıyla telefon ----------
+function mButtons() { return [...document.querySelectorAll('#phone-ui button')].filter(b => b.offsetParent && !b.disabled && b.getBoundingClientRect().width > 0); }
+function mSetFocus(b) {
+  document.querySelectorAll('#phone-ui .m-focus').forEach(x => x.classList.remove('m-focus'));
+  M.focus = b || null; if (!b) return;
+  b.classList.add('m-focus'); b.scrollIntoView({ block: 'nearest' });
+}
+function mMoveFocus(dx, dy) {
+  const list = mButtons(); if (!list.length) return;
+  if (!M.focus || !list.includes(M.focus)) return mSetFocus(list[0]);
+  const a = M.focus.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const b of list) {
+    if (b === M.focus) continue;
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay;
+    const along = dx ? x * dx : y * dy, across = dx ? Math.abs(y) : Math.abs(x);
+    if (along <= 2) continue;
+    const score = along + across * 2.2; if (score < bestScore) { bestScore = score; best = b; }
+  }
+  if (best) mSetFocus(best);
+}
+
+// ---------- Telefon açma: cepten çıkarma animasyonu ----------
+function mOnPhoneOpened() {
+  const el = document.getElementById('phone-ui');
+  el.classList.remove('m-open'); void el.offsetWidth; el.classList.add('m-open');
+  if (document.pointerLockElement) document.exitPointerLock?.();
+  tone(1320, .05, .03, 'sine'); tone(1760, .06, .025, 'sine', 'effects', .06);
+  mRenderStatus(); setTimeout(() => mSetFocus(document.getElementById('ptab-' + (gameState.phoneTab || 'contacts')) || mButtons()[1]), 60);
+}
+
+// ---------- Durum çubuğu (oyun saati) ----------
+function mRenderStatus() {
+  const c = document.getElementById('m-clock'); if (c) { const t = mClockText(); if (c.textContent !== t) c.textContent = t; }
+  const b = document.getElementById('m-battery'); if (b) { const v = Math.round(fPhoneCharge?.() ?? 100) + '%'; if (b.textContent !== v) b.textContent = '🔋 ' + v; }
+  const n = document.getElementById('m-owner'); if (n) { const name = (getActiveChar?.()?.name || 'Osman').toLocaleUpperCase('tr-TR'); const t = name + ' MOBİL'; if (n.textContent !== t) n.textContent = t; }
+}
+
+// ---------- Gelen aramalar ----------
+const M_CALLERS = [
+  { id: 'anne', name: 'Annem', lines: ['Oğlum, akşam yemeğe gel; mercimek çorbası yaptım.', 'Bir de su içmeyi unutma, tamam mı?'], pitch: 1.25 },
+  { id: 'selin', name: 'Selin Arslan', lines: ['Yeni bir iş hazır.', 'Telefondan Görev sekmesine bakarsan ayrıntılar orada.'], pitch: 1.2 },
+  { id: 'furkan', name: 'Furkan', lines: ['Abi, şehirde ilginç bir yer buldum.', 'Haritana işaretledim, vaktin olursa bir uğra.'], pitch: .95, effect: 'waypoint' },
+  { id: 'banka', name: 'Boğaz Bankası', lines: ['Merhaba, düzenli müşterimiz olduğunuz için hesabınıza 250 lira bonus yatırıldı.', 'İyi günler dileriz.'], pitch: 1.1, effect: 'bonus' },
+  { id: 'huseyin', name: 'Hüseyin Amca', lines: ['Evladım, kira günü yaklaşıyor.', 'Unutma da sonra sıkıntı olmasın.'], pitch: .8 },
+  { id: 'bilinmeyen', name: 'Bilinmeyen Numara', lines: ['Telefonuna bir hack uygulaması yükledim.', 'Dikkatli kullan; birini hacklersen polis peşine düşer.'], pitch: .7 },
+  { id: 'ahmet', name: 'Komiser Ahmet', lines: ['Kaçmayı bırak, teslim ol.', 'Ne kadar kaçarsan cezan o kadar ağırlaşır.'], pitch: .85, when: () => gameState.wanted > 0 }
+];
+function mEnsureRingEl() {
+  let el = document.getElementById('m-ring'); if (el) return el;
+  el = document.createElement('div'); el.id = 'm-ring'; el.className = 'hidden';
+  el.innerHTML = '<div class="m-ring-title">📞 <span id="m-ring-name"></span> arıyor…</div><div class="m-ring-actions"><button id="m-ring-yes">✅ Aç (T)</button><button id="m-ring-no">❌ Reddet</button></div>';
+  document.body.appendChild(el);
+  el.querySelector('#m-ring-yes').onclick = () => mAnswer(true);
+  el.querySelector('#m-ring-no').onclick = () => mAnswer(false);
+  return el;
+}
+function mRing(caller) {
+  if (M.ring || M.call) return false;
+  const el = mEnsureRingEl(); M.ring = { caller, t: 0, beep: 0 };
+  el.querySelector('#m-ring-name').textContent = caller.name; el.classList.remove('hidden');
+  return true;
+}
+function mAnswer(yes) {
+  const r = M.ring; if (!r) return; M.ring = null; document.getElementById('m-ring')?.classList.add('hidden');
+  if (!yes) { gameState.smsList?.unshift({ sender: r.caller.name, time: mClockText(), text: 'Cevapsız arama. Müsait olunca dönüş yap.' }); return; }
+  if (!mPhoneOpen()) { const el = document.getElementById('phone-ui'); if (!fUsePhone(.3)) return; el.classList.remove('hidden'); renderPhoneTab(); mOnPhoneOpened(); }
+  M.call = { caller: r.caller, i: 0, t: 0 };
+  const box = document.getElementById('active-call-box'); box.classList.remove('hidden');
+  document.getElementById('active-caller-title').textContent = '📞 ' + r.caller.name;
+  document.getElementById('active-call-actions').innerHTML = '<button onclick="mHangUp()" class="py-1.5 rounded-lg bg-rose-600 text-[11px] font-bold">📵 Kapat</button>';
+  mCallLine();
+}
+function mCallLine() {
+  const c = M.call; if (!c) return;
+  const line = c.caller.lines[c.i]; if (!line) return mHangUp(true);
+  document.getElementById('active-call-text').textContent = '“' + line + '”';
+  mSpeak(line, { pitch: c.caller.pitch });
+  c.t = Math.max(2.6, line.length * .075);
+}
+function mHangUp(finished) {
+  const c = M.call; M.call = null; try { speechSynthesis.cancel(); } catch {}
+  document.getElementById('active-call-box')?.classList.add('hidden');
+  if (!c || !finished) return;
+  if (c.caller.effect === 'bonus') { gameState.bank += 250; showToast('🏦 Hesabına ₺250 bonus yattı.', 'emerald'); }
+  if (c.caller.effect === 'waypoint') { const ps = Object.values(B?.places || {}).filter(p => !p.internal && Math.hypot(p.x - osmanPos.x, p.z - osmanPos.z) > 60); const p = ps[Math.floor(Math.random() * ps.length)]; if (p) { mSetWaypoint(p.x, p.z, p.name); showToast('📍 Furkan haritana işaret koydu: ' + p.name, 'blue'); } }
+}
+window.mHangUp = mHangUp;
+function mCallsTick(dt) {
+  if (M.ring) {
+    M.ring.t += dt; M.ring.beep -= dt;
+    if (M.ring.beep <= 0) { M.ring.beep = 1.6; tone(880, .18, .05, 'sine'); tone(988, .18, .05, 'sine', 'effects', .22); }
+    if (M.ring.t > 14) mAnswer(false);
+  }
+  if (M.call) { M.call.t -= dt; if (M.call.t <= 0) { M.call.i++; mCallLine(); } }
+  if (!canPlay() || GAME.cut || GAME.flight || gameState.inPrison || J?.year === 1950) return;
+  M.callTimer -= dt;
+  if (M.callTimer <= 0) {
+    M.callTimer = 80 + Math.random() * 70;
+    const pool = M_CALLERS.filter(c => !c.when || c.when());
+    mRing(pool[Math.floor(Math.random() * pool.length)]);
+  }
+}
+
+// ---------- Hack uygulaması ----------
+const M_ARROWS = { ArrowUp: '⬆', ArrowDown: '⬇', ArrowLeft: '⬅', ArrowRight: '➡' };
+function mHackTargets() {
+  return npcs.filter(n => n.mesh?.visible !== false && !n.knockedDown && n.hp > 0 && n.name && !n.dProtected && !n.iSwat && dDistance(n.mesh.position) < 30)
+    .sort((a, b) => dDistance(a.mesh.position) - dDistance(b.mesh.position)).slice(0, 6);
+}
+function mRenderHack(el) {
+  const h = M.hack;
+  if (h) {
+    const seq = h.seq.map((k, i) => `<span class="m-arrow ${i < h.i ? 'done' : i === h.i ? 'now' : ''}">${M_ARROWS[k]}</span>`).join('');
+    el.innerHTML = `<div class="bg-slate-900 p-3 rounded-xl border border-lime-500/40 space-y-2 font-mono">
+      <div class="text-[11px] text-lime-300">&gt; ${h.name} cihazına bağlanılıyor…</div>
+      <div class="text-[10px] text-slate-400">Okları sırayla bas (klavye ok tuşları ya da aşağıdaki düğmeler)</div>
+      <div class="flex gap-1 justify-center text-lg">${seq}</div>
+      <div class="h-1.5 bg-slate-700 rounded"><div class="h-1.5 bg-lime-400 rounded" style="width:${Math.max(0, h.time / h.max * 100)}%"></div></div>
+      <div class="grid grid-cols-4 gap-1">${Object.entries(M_ARROWS).map(([k, a]) => `<button onclick="mHackKey('${k}')" class="py-1.5 rounded bg-slate-700 text-base">${a}</button>`).join('')}</div>
+      <button onclick="mHackEnd(false,'İptal edildi.')" class="w-full py-1 rounded bg-slate-700 text-[10px]">✖ Vazgeç</button></div>`;
+    return;
+  }
+  const list = mHackTargets();
+  el.innerHTML = `<div class="bg-slate-900 p-3 rounded-xl border border-lime-500/30 space-y-1.5">
+    <div class="text-xs font-bold text-lime-300">💻 Hack • Yakındaki telefonlar</div>
+    <div class="text-[10px] text-amber-300">Uyarı: birini hacklemek suçtur, aranma seviyen artar.</div>
+    ${list.length ? list.map((n, i) => { const police = n.role === 'police' || n.dPolice; return `<button onclick="mHackStart(${npcs.indexOf(n)})" class="w-full py-1.5 px-2 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-left flex justify-between"><span>${police ? '🚓' : '📱'} ${n.name}</span><span class="text-slate-400">${Math.round(dDistance(n.mesh.position))} m</span></button>`; }).join('') : '<div class="text-[11px] text-slate-400">Yakında telefon sinyali yok. İnsanlara yaklaş (30 m).</div>'}
+  </div>`;
+}
+function mHackStart(idx) {
+  const n = npcs[idx]; if (!n) return;
+  if (n.role === 'police' || n.dPolice) { showToast('🔒 Polis telefonu şifreli. Bu cihaz hacklenemez.', 'amber'); return; }
+  const last = M.hackCooldown.get(n) || -1e9; if (performance.now() / 1000 - last < 90) { showToast('Bu kişinin telefonu zaten taranmış.', 'amber'); return; }
+  if (!fUsePhone(2)) return;
+  const keys = Object.keys(M_ARROWS), len = 4 + Math.min(3, Math.floor((gameState.life?.hackXp || 0) / 3));
+  M.hack = { npc: n, name: n.name, seq: Array.from({ length: len }, () => keys[Math.floor(Math.random() * 4)]), i: 0, time: 3 + len * 1.1, max: 3 + len * 1.1 };
+  renderPhoneTab();
+}
+function mHackKey(code) {
+  const h = M.hack; if (!h) return;
+  if (h.seq[h.i] === code) { h.i++; tone(1200 + h.i * 90, .05, .03, 'square'); if (h.i >= h.seq.length) return mHackEnd(true); }
+  else { h.time -= 1.2; tone(160, .12, .04, 'sawtooth'); }
+  renderPhoneTab();
+}
+window.mHackStart = mHackStart; window.mHackKey = mHackKey;
+function mHackEnd(ok, msg) {
+  const h = M.hack; M.hack = null; if (!h) return;
+  M.hackCooldown.set(h.npc, performance.now() / 1000);
+  if (ok) {
+    const amount = 150 + Math.floor(Math.random() * 550); gameState.money += amount;
+    if (gameState.life) gameState.life.hackXp = (gameState.life.hackXp || 0) + 1;
+    showToast(`💻 ${h.name} hacklendi: +₺${amount}. Polis siber suçu fark etti!`, 'rose');
+    addWanted('hack'); if (gameState.wanted < 1) { fSetHeat(F.thresholds[1]); gameState.wantedTimer = 12; }
+    if (h.npc.mesh) { h.npc.dAlert = false; h.npc.mesh.rotation.y = Math.atan2(osmanPos.x - h.npc.mesh.position.x, osmanPos.z - h.npc.mesh.position.z); }
+  } else {
+    showToast('💻 ' + (msg || 'Bağlantı koptu. Hedef şüphelendi.'), 'amber');
+    if (!msg) addWanted(10, 'hack-fail');
+  }
+  renderPhoneTab();
+}
+window.mHackEnd = mHackEnd;
+function mHackTick(dt) { const h = M.hack; if (!h) return; h.time -= dt; if (h.time <= 0) return mHackEnd(false); if (!mPhoneOpen()) return mHackEnd(false, 'Telefon kapandı, bağlantı kesildi.'); if (dDistance(h.npc.mesh.position) > 40) return mHackEnd(false, 'Hedef sinyal alanından çıktı.'); const bar = document.querySelector('#phone-tab-content .bg-lime-400'); if (bar) bar.style.width = Math.max(0, h.time / h.max * 100) + '%'; }
+
+// ---------- Tam ekran harita ----------
+function mEnsureMap() {
+  let el = document.getElementById('m-map'); if (el) return el;
+  el = document.createElement('div'); el.id = 'm-map'; el.className = 'hidden';
+  el.innerHTML = '<canvas id="m-map-canvas"></canvas><div class="m-map-bar"><b>🗺️ Harita</b><span>Sürükle: kaydır • Tekerlek / + −: yakınlaş • Tıkla: hedef koy • M / Esc: kapat</span><button id="m-map-zin">＋</button><button id="m-map-zout">－</button><button id="m-map-me">📍 Ben</button><button id="m-map-clear">Hedefi sil</button><button id="m-map-close">✕</button></div><div id="m-map-legend"></div>';
+  document.body.appendChild(el);
+  const cv = el.querySelector('canvas');
+  cv.addEventListener('pointerdown', e => { M.map.drag = { x: e.clientX, y: e.clientY, sx: M.map.x, sz: M.map.z, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { const d = M.map.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); M.map.x = d.sx - dx / M.map.scale; M.map.z = d.sz - dy / M.map.scale; mDrawMap(); });
+  cv.addEventListener('pointerup', e => { const d = M.map.drag; M.map.drag = null; if (d && d.moved < 6) { const r = cv.getBoundingClientRect(); const x = M.map.x + (e.clientX - r.left - r.width / 2) / M.map.scale, z = M.map.z + (e.clientY - r.top - r.height / 2) / M.map.scale; const near = Object.values(B?.places || {}).filter(p => !p.internal).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; const snap = near && Math.hypot(near.x - x, near.z - z) * M.map.scale < 18; mSetWaypoint(snap ? near.x : x, snap ? near.z : z, snap ? near.name : 'İşaretli nokta'); mDrawMap(); } });
+  cv.addEventListener('wheel', e => { e.preventDefault(); mZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18); }, { passive: false });
+  el.querySelector('#m-map-zin').onclick = () => mZoom(1.25); el.querySelector('#m-map-zout').onclick = () => mZoom(.8);
+  el.querySelector('#m-map-me').onclick = () => { M.map.x = osmanPos.x; M.map.z = osmanPos.z; mDrawMap(); };
+  el.querySelector('#m-map-clear').onclick = () => { M.waypoint = null; mDrawMap(); };
+  el.querySelector('#m-map-close').onclick = () => mToggleMap(false);
+  addEventListener('resize', () => { if (M.map.open) mDrawMap(); });
+  return el;
+}
+function mZoom(f) { M.map.scale = Math.max(.12, Math.min(3, M.map.scale * f)); mDrawMap(); }
+function mToggleMap(force) {
+  const el = mEnsureMap(), open = force ?? el.classList.contains('hidden');
+  if (open && (!canPlay() || GAME.cut)) return;
+  M.map.open = open; el.classList.toggle('hidden', !open); Input.clear();
+  if (open) { if (document.pointerLockElement) document.exitPointerLock?.(); M.map.x = osmanPos.x; M.map.z = osmanPos.z; mDrawMap(); }
+}
+window.mToggleMap = mToggleMap;
+function mDrawMap() {
+  const cv = document.getElementById('m-map-canvas'); if (!cv) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = M.map.scale, cx = W / 2 + (osmanPos.x - M.map.x) * s, cz = H / 2 + (osmanPos.z - M.map.z) * s;
+  const P = (x, z) => [W / 2 + (x - M.map.x) * s, H / 2 + (z - M.map.z) * s];
+  ctx.fillStyle = '#0b4a6e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#ffffff10'; ctx.lineWidth = 1; for (let g = -1200; g <= 1200; g += 100) { const [x0] = P(g, 0), [, z0] = P(0, g); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.moveTo(0, z0); ctx.lineTo(W, z0); ctx.stroke(); }
+  try { if (G?.ready) gDrawMap(ctx, cx, cz, s); } catch (e) { }
+  try { drawBMinimap(ctx, cx, cz, s); } catch (e) { }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const places = Object.values(B?.places || {}).filter(p => !p.internal);
+  const fontPx = Math.max(10, Math.min(18, 10 + s * 6));
+  const taken = [];
+  for (const p of places) { const [x, y] = P(p.x, p.z); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue; ctx.font = fontPx + 'px sans-serif'; ctx.fillText(p.icon || '•', x, y); const lw = p.name.length * fontPx * .36, ly = y + fontPx * .9; if (s > .45 && !taken.some(t => Math.abs(t[0] - x) < (t[2] + lw) / 2 + 4 && Math.abs(t[1] - ly) < fontPx * .8)) { taken.push([x, ly, lw]); ctx.font = '600 ' + Math.round(fontPx * .62) + 'px sans-serif'; ctx.fillStyle = '#0008'; ctx.fillText(p.name, x + 1, y + fontPx * .9 + 1); ctx.fillStyle = '#f8fafc'; ctx.fillText(p.name, x, y + fontPx * .9); } }
+  try { if (window.drawMissionBlips) window.drawMissionBlips(ctx, cx, cz, s); } catch (e) { }
+  if (gameState.ownedCar) { const [x, y] = P(gameState.ownedCar.mesh.position.x, gameState.ownedCar.mesh.position.z); ctx.font = '16px sans-serif'; ctx.fillText('🚗', x, y); }
+  if (M.waypoint) { const [x, y] = P(M.waypoint.x, M.waypoint.z); ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('H', x, y + .5); }
+  for (const n of npcs) if ((n.dPolice || n.role === 'police') && !n.knockedDown && gameState.wanted) { const [x, y] = P(n.mesh.position.x, n.mesh.position.z); ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+  const [px, py] = P(osmanPos.x, osmanPos.z); ctx.save(); ctx.translate(px, py); ctx.rotate(-gameState.yaw); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 8); ctx.lineTo(0, 4); ctx.lineTo(-8, 8); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  const lg = document.getElementById('m-map-legend'); if (lg) lg.textContent = (getActiveChar?.()?.name || 'Osman') + ' • ' + (document.getElementById('hud-location')?.textContent || '') + ' • ' + mClockText() + (M.waypoint ? ' • Hedef: ' + M.waypoint.name + ' (' + Math.round(Math.hypot(M.waypoint.x - osmanPos.x, M.waypoint.z - osmanPos.z)) + ' m)' : '');
+}
+function mSetWaypoint(x, z, name) { M.waypoint = { x, z, name: name || 'Hedef' }; tone(990, .06, .03); }
+window.mSetWaypoint = mSetWaypoint;
+function mWaypointHud() {
+  let el = document.getElementById('m-wp');
+  if (!M.waypoint) { if (el) el.classList.add('hidden'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'm-wp'; document.body.appendChild(el); }
+  const d = Math.hypot(M.waypoint.x - osmanPos.x, M.waypoint.z - osmanPos.z);
+  if (d < 12) { showToast('📍 Hedefe vardın: ' + M.waypoint.name, 'emerald'); M.waypoint = null; el.classList.add('hidden'); return; }
+  const ang = Math.atan2(M.waypoint.x - osmanPos.x, M.waypoint.z - osmanPos.z), rel = ang - gameState.yaw + Math.PI;
+  const t = `📍 ${M.waypoint.name} • ${d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'}`;
+  el.innerHTML = `<span style="display:inline-block;transform:rotate(${(-rel * 180 / Math.PI).toFixed(0)}deg)">⬆</span> ${t}`; el.classList.remove('hidden');
+}
+
+// ---------- Elde telefon (3D) ----------
+function mPhonePose(charGroup) {
+  const u = charGroup?.userData; if (!u?.rightArm || !u.rightFore) return;
+  if (!M.phoneMesh) { M.phoneMesh = new THREE.Mesh(new THREE.BoxGeometry(.075, .15, .012), new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x2563eb, emissiveIntensity: .35, roughness: .4 })); }
+  const show = mPhoneOpen() && !gameState.inVehicle && !GAME.flight;
+  if (show) {
+    u.rightArm.rotation.x = -1.05; u.rightArm.rotation.z = .18; u.rightFore.rotation.x = -1.35;
+    if (M.phoneMesh.parent !== u.rightFore) { u.rightFore.add(M.phoneMesh); M.phoneMesh.position.set(0, -.32, .07); M.phoneMesh.rotation.set(-.5, 0, 0); }
+    M.phoneMesh.visible = true;
+  } else if (M.phoneMesh.parent === u.rightFore) M.phoneMesh.visible = false;
+}
+
+// ---------- Kurulum ----------
+function mInit() {
+  if (M.ready || !window.GAME?.ready) return setTimeout(mInit, 400);
+  M.ready = true;
+  try { F.crimes.hack = 22; } catch (e) { }
+  // Tuşlar: M = tam ekran harita, radyo N'ye geçti.
+  DEFAULT_KEYBINDS.map = { label: 'Tam ekran harita', code: 'KeyM' }; keybinds.map = { ...DEFAULT_KEYBINDS.map };
+  if (DEFAULT_KEYBINDS.radio) { DEFAULT_KEYBINDS.radio = { label: 'Radyo', code: 'KeyN' }; keybinds.radio = { ...DEFAULT_KEYBINDS.radio }; }
+  try { updateHudKeyBadges(); } catch (e) { }
+  document.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && e.textContent === 'J yarış • M radyo • Y yağmur') e.textContent = 'J yarış • N radyo • M harita • Y yağmur'; });
+  // Harita kısayolu: mini haritaya dokun.
+  document.getElementById('minimap')?.addEventListener('click', () => mToggleMap(true));
+  // Telefon sekmelerine Harita ve Hack ekle.
+  const tabs = document.querySelector('#phone-ui .grid.grid-cols-5');
+  if (tabs) {
+    tabs.classList.remove('grid-cols-5'); tabs.classList.add('grid-cols-4');
+    for (const [id, label] of [['map', '🗺️ Harita'], ['hack', '💻 Hack'], ['clock', '⏰ Saat']]) { const b = document.createElement('button'); b.id = 'ptab-' + id; b.className = 'py-1.5 rounded-lg text-[9px] font-bold text-slate-300 hover:bg-slate-800'; b.textContent = label; b.onclick = () => switchPhoneTab(id); tabs.appendChild(b); }
+  }
+  // Başlık: büyük oyun saati + şarj.
+  const head = document.querySelector('#phone-ui > div:first-child');
+  if (head) { const left = head.querySelector('.flex.items-center.gap-2'); if (left) left.innerHTML = '<span id="m-clock" class="text-xl font-black text-white tabular-nums">22:30</span><span class="flex flex-col leading-tight"><span id="m-owner" class="text-[10px] font-bold text-slate-300">OSMAN MOBİL</span><span id="m-battery" class="text-[10px] text-emerald-300">🔋 100%</span></span>'; }
+  // Sekme sistemi yeni sekmeleri bilsin.
+  const oldSwitch = switchPhoneTab; switchPhoneTab = function (tab) { oldSwitch(tab); for (const t of ['map', 'hack', 'clock']) { const b = document.getElementById('ptab-' + t); if (b) b.className = 'py-1.5 rounded-lg text-[9px] font-bold ' + (t === tab ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'); } };
+  const oldRender = renderPhoneTab; renderPhoneTab = function () {
+    const el = document.getElementById('phone-tab-content'), tab = gameState.phoneTab;
+    if (el && tab === 'hack') return mRenderHack(el);
+    if (el && tab === 'map') { el.innerHTML = `<div class="bg-slate-800/90 p-3 rounded-xl space-y-2"><div class="text-xs font-bold text-sky-300">🗺️ Harita</div><div class="text-[11px] text-slate-300">${M.waypoint ? 'Hedef: ' + M.waypoint.name + ' • ' + Math.round(Math.hypot(M.waypoint.x - osmanPos.x, M.waypoint.z - osmanPos.z)) + ' m' : 'Hedef yok. Haritada bir yere dokun.'}</div><button onclick="mToggleMap(true)" class="w-full py-2 rounded-lg bg-sky-600 text-xs font-bold">Tam ekran haritayı aç (M)</button>${M.waypoint ? '<button onclick="M.waypoint=null;renderPhoneTab()" class="w-full py-1.5 rounded-lg bg-slate-700 text-[11px]">Hedefi sil</button>' : ''}</div>`; return; }
+    if (el && tab === 'clock') { el.innerHTML = `<div class="bg-slate-800/90 p-4 rounded-xl text-center space-y-1"><div class="text-4xl font-black tabular-nums" id="m-big-clock">${mClockText()}</div><div class="text-[11px] text-slate-400">Oyunda 1 gün = gerçek 10 dakika</div><div class="text-[11px] text-slate-300">Gün ${(gameState.life?.day ?? 0) + 1}</div></div>`; return; }
+    return oldRender();
+  };
+  // Ok tuşları, Enter, Geri; harita açıkken M / Esc.
+  addEventListener('keydown', e => {
+    if (M.map.open) {
+      if (e.code === 'Escape' || e.code === keybinds.map?.code) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) mToggleMap(false); return; }
+      const step = 60 / M.map.scale, mv = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0], KeyW: [0, -step], KeyS: [0, step], KeyA: [-step, 0], KeyD: [step, 0] }[e.code];
+      if (mv) { e.preventDefault(); e.stopImmediatePropagation(); M.map.x += mv[0]; M.map.z += mv[1]; mDrawMap(); return; }
+      if (e.key === '+' || e.code === 'NumpadAdd' || e.code === 'Equal') { e.preventDefault(); mZoom(1.2); } else if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); mZoom(1 / 1.2); }
+      e.stopImmediatePropagation(); return;
+    }
+    if (M.ring && e.code === keybinds.phone?.code) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) mAnswer(true); return; }
+    if (!mPhoneOpen() || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
+    if (M.hack && M_ARROWS[e.code]) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) mHackKey(e.code); return; }
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+    if (dir) { e.preventDefault(); e.stopImmediatePropagation(); mMoveFocus(dir[0], dir[1]); return; }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && M.focus && mButtons().includes(M.focus)) { M.focus.click(); setTimeout(() => { if (!mButtons().includes(M.focus)) mSetFocus(mButtons()[0]); }, 30); } return; }
+    if (e.code === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); if (M.hack) mHackEnd(false, 'İptal edildi.'); else if (M.call) mHangUp(); else switchPhoneTab('contacts'); setTimeout(() => mSetFocus(mButtons()[0]), 30); }
+  }, true);
+  // Telefon açılışı (cepten çıkarma) — sınıf değişimini izle.
+  const phone = document.getElementById('phone-ui'); let wasOpen = false;
+  new MutationObserver(() => { const open = mPhoneOpen(); if (open && !wasOpen) mOnPhoneOpened(); if (!open && wasOpen) { mSetFocus(null); if (M.hack) mHackEnd(false, 'Telefon kapandı, bağlantı kesildi.'); } wasOpen = open; }).observe(phone, { attributes: true, attributeFilter: ['class'] });
+  // Elde telefon pozu: oyuncu gövdesi animasyonundan sonra uygulanır.
+  const oldAnim = animateHumanBody; animateHumanBody = function (g, ...rest) { const r = oldAnim(g, ...rest); try { if (g && g === getActiveMesh?.()) mPhonePose(g); } catch (e) { } return r; };
+  // Mini haritada hedef.
+  const oldMini = drawMinimap; drawMinimap = function () { oldMini(); if (!M.waypoint || !mctx) return; const sc = G.ready ? .085 : .28; let x = 60 + (M.waypoint.x - osmanPos.x) * sc, y = 60 + (M.waypoint.z - osmanPos.z) * sc; x = Math.max(6, Math.min(114, x)); y = Math.max(6, Math.min(114, y)); mctx.fillStyle = '#facc15'; mctx.beginPath(); mctx.arc(x, y, 4.5, 0, Math.PI * 2); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke(); };
+  // Her kare: saat, aramalar, hack, hedef.
+  let lastT = performance.now();
+  (function loop(now) { const dt = Math.min(.1, (now - lastT) / 1000); lastT = now; try { if (gameState.phase === 'playing') { if (mPhoneOpen()) { mRenderStatus(); const bc = document.getElementById('m-big-clock'); if (bc) bc.textContent = mClockText(); } mCallsTick(dt); mHackTick(dt); mWaypointHud(); if (M.map.open && Math.floor(now / 250) !== M.map.lastDraw) { M.map.lastDraw = Math.floor(now / 250); mDrawMap(); } } } catch (e) { console.error('[M]', e); } requestAnimationFrame(loop); })(lastT);
+  GAME.resetters?.push(() => { M.hack = null; M.ring = null; M.call = null; document.getElementById('m-ring')?.classList.add('hidden'); mToggleMap(false); });
+  GAME.testM = {
+    help: () => 'GAME.testM.ring(i) • .hackNearest() • .map() • .waypoint(x,z) • .selfCheck()',
+    ring: (i = 0) => { M.ring = null; M.call = null; return mRing(M_CALLERS[i]); },
+    answer: () => mAnswer(true),
+    hackNearest: () => { const t = mHackTargets().find(n => n.role !== 'police' && !n.dPolice); if (!t) return false; mHackStart(npcs.indexOf(t)); return !!M.hack; },
+    solveHack: () => { if (!M.hack) return false; for (const k of [...M.hack.seq]) mHackKey(k); return true; },
+    map: () => mToggleMap(true), waypoint: (x, z) => mSetWaypoint(x, z, 'Test'),
+    selfCheck: () => ({ ready: M.ready, phoneNotModal: !modalOpen.toString().includes("'phone-ui'"), mapKey: keybinds.map?.code === 'KeyM', radioKey: !keybinds.radio || keybinds.radio.code === 'KeyN', hackCrime: F.crimes.hack === 22, clock: /^\d\d:\d\d$/.test(mClockText()), tabs: ['map', 'hack', 'clock'].every(t => document.getElementById('ptab-' + t)), mapOpen: (mToggleMap(true), M.map.open) && (mToggleMap(false), !M.map.open) })
+  };
+}
+mInit();
+</script>
+<style id="m-phone-style">
+#phone-ui{max-height:min(82vh,640px);overflow-y:auto;transform-origin:bottom right}
+#phone-ui.m-open{animation:mPocket .38s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes mPocket{0%{transform:translateY(115%) rotate(14deg) scale(.85);opacity:.3}100%{transform:none;opacity:1}}
+#phone-ui>*{flex-shrink:0}
+#phone-tab-content{min-height:96px}
+#c-phone-apps button{background:#173451;border:1px solid #3b6fa0;border-radius:12px;color:#fff;font-size:11px;min-height:40px;padding:4px}
+#c-phone-apps button:hover{background:#1f4a73}
+#phone-ui .m-focus{outline:3px solid #facc15!important;outline-offset:1px;box-shadow:0 0 0 5px #facc1533}
+#m-ring{position:fixed;right:16px;bottom:200px;z-index:45;background:#0b1f2ef2;border:1px solid #34d399;border-radius:18px;padding:10px 12px;color:#fff;box-shadow:0 10px 30px #000a;animation:mRingShake 1.6s infinite;min-width:220px}
+#m-ring.hidden{display:none}
+#m-ring .m-ring-title{font:700 13px system-ui;margin-bottom:8px}
+#m-ring .m-ring-actions{display:flex;gap:6px}
+#m-ring button{flex:1;min-height:38px;border-radius:12px;font:700 12px system-ui;background:#065f46;border:1px solid #34d399}
+#m-ring button+button{background:#7f1d1d;border-color:#f87171}
+@keyframes mRingShake{0%,70%,100%{transform:none}75%{transform:rotate(-3deg)}80%{transform:rotate(3deg)}85%{transform:rotate(-2deg)}90%{transform:rotate(2deg)}}
+.m-arrow{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:8px;background:#1e293b;border:1px solid #334155}
+.m-arrow.now{background:#365314;border-color:#a3e635;transform:scale(1.12)}
+.m-arrow.done{background:#14532d;color:#86efac;opacity:.7}
+#m-map{position:fixed;inset:0;z-index:60;background:#03111c}
+#m-map.hidden{display:none}
+#m-map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#m-map .m-map-bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#0f172ae8;color:#e2e8f0;padding:6px 10px;border-radius:14px;border:1px solid #334155;font:12px system-ui;max-width:96vw}
+#m-map .m-map-bar span{color:#94a3b8;font-size:11px}
+#m-map .m-map-bar button{min-height:34px;min-width:34px;padding:0 10px;border-radius:10px;background:#1e3a5f;border:1px solid #60a5fa;color:#fff;font-weight:700}
+#m-map-legend{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#0f172ae0;color:#f8fafc;padding:6px 12px;border-radius:12px;font:600 12px system-ui;max-width:94vw;text-align:center}
+#m-wp{position:fixed;left:12px;top:150px;z-index:30;background:#0f172ad9;color:#fde68a;border:1px solid #ca8a04;border-radius:12px;padding:5px 10px;font:700 11px system-ui;pointer-events:none}
+#m-wp.hidden{display:none}
+body.touch-device #m-wp{top:auto;bottom:250px;left:8px}
+body.touch-device #m-ring{bottom:250px;right:10px}
+@media (max-width:640px){#m-map .m-map-bar span{display:none}}
+</style>
+
 </body>
 </html>
