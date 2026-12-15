@@ -143,6 +143,48 @@
       #gm-objective { bottom:85px!important; max-width:40vw!important; }
     }
   </style>
+<style id="l-mobile-style">
+/* ===== [L] MOBİL DÜZEN: SOLDA JOYSTICK, SAĞDA YUVARLAK TUŞ KÜMESİ, ÜSTTE DAR HUD ===== */
+body.touch-device #touch-controls{height:236px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important}
+body.touch-device #joystick{left:calc(18px + env(safe-area-inset-left));bottom:14px;width:124px;height:124px}
+body.touch-device #joystick-knob{left:38px;top:38px}
+body.touch-device #touch-actions{display:block!important;position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:4px;width:236px!important;height:226px;grid-template-columns:none!important}
+body.touch-device #touch-actions button{position:absolute;min-height:0!important;border-radius:50%!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:10px!important;padding:0;box-shadow:0 4px 14px #0007;backdrop-filter:blur(3px)}
+body.touch-device #touch-actions button .l-ico{font-size:19px;line-height:1}
+body.touch-device #touch-actions [data-hold="attack"]{right:8px;bottom:8px;width:78px;height:78px;font-size:12px!important}
+body.touch-device #touch-actions [data-hold="attack"] .l-ico{font-size:26px}
+body.touch-device #touch-actions [data-hold="jump"]{right:96px;bottom:4px;width:58px;height:58px}
+body.touch-device #touch-actions [data-hold="sprint"]{right:16px;bottom:96px;width:58px;height:58px}
+body.touch-device #touch-actions [data-hold="block"]{right:84px;bottom:70px;width:50px;height:50px}
+body.touch-device #touch-actions [data-action="interact"]{right:146px;bottom:62px;width:62px;height:62px}
+body.touch-device #touch-actions [data-action="vehicle"]{right:80px;bottom:132px;width:56px;height:56px}
+body.touch-device #touch-actions [data-action="wheel"]{right:184px;bottom:148px;width:44px;height:44px}
+body.touch-device #touch-actions [data-action="phone"]{right:142px;bottom:178px;width:44px;height:44px}
+body.touch-device #touch-actions [data-action="camera"]{right:18px;bottom:166px;width:44px;height:44px}
+body.touch-device #touch-actions [data-action="wheel"] .l-txt,body.touch-device #touch-actions [data-action="phone"] .l-txt,body.touch-device #touch-actions [data-action="camera"] .l-txt{display:none}
+body.touch-device #menu-button{position:fixed!important;left:50%!important;top:calc(6px + env(safe-area-inset-top))!important;right:auto!important;transform:translateX(-110%)!important;min-height:38px!important;padding:6px 12px!important;font-size:13px!important}
+body.touch-device #j-badge{left:50%!important;top:calc(6px + env(safe-area-inset-top))!important;bottom:auto!important;transform:translateX(4px)!important;min-height:38px!important;padding:6px 10px!important;font-size:11px!important;max-width:42vw;width:auto!important;right:auto!important}
+body.touch-device #c-life-hud{display:none!important}
+body.touch-device #hud-right{top:6px!important;right:calc(6px + env(safe-area-inset-right))!important;transform:scale(.74);transform-origin:top right}
+body.touch-device #hud-right>.glass{min-width:150px!important;padding:6px 9px!important;gap:3px!important}
+body.touch-device #hud-right>.glass>*{font-size:10px}
+body.touch-device #hud-right #hud-money{font-size:13px!important}
+body.touch-device #hud-left{top:6px!important;left:calc(6px + env(safe-area-inset-left))!important;transform:scale(.86);transform-origin:top left}
+body.touch-device #i-controls{left:calc(8px + env(safe-area-inset-left))!important;right:auto!important;top:auto!important;bottom:150px!important;width:150px!important}body.touch-device #i-controls[open]{width:210px!important}
+body.touch-device #i-controls summary{padding:7px!important;min-height:34px!important}
+body.touch-device #d-status{left:150px!important;bottom:8px!important}
+body.touch-device #toast-container{bottom:auto!important;top:52px!important;max-width:340px}
+body.touch-device #l-police-eta{top:50px!important}
+@media (orientation:portrait){
+  body.touch-device #touch-actions{transform:scale(.9);transform-origin:bottom right}
+  body.touch-device #i-controls{bottom:160px!important}
+  body.touch-device #d-status{left:auto!important;right:8px!important;bottom:250px!important}
+  body.touch-device #menu-button,body.touch-device #j-badge{top:calc(150px + env(safe-area-inset-top))!important}
+  body.touch-device #toast-container{top:200px!important}
+  body.touch-device #l-police-eta{top:110px!important}
+}
+@media (max-height:360px){body.touch-device #touch-actions{transform:scale(.85);transform-origin:bottom right}body.touch-device #joystick{transform:scale(.9);transform-origin:bottom left}}
+</style>
 </head>
 <body class="menu-open">
 
@@ -293,9 +335,9 @@
 <div id="touch-controls">
   <div id="joystick" role="group" aria-label="Hareket joystick'i"><div id="joystick-knob"></div></div>
   <div id="touch-actions">
-    <button data-hold="attack" class="attack">Vur</button><button data-hold="block">Blok</button><button data-action="interact" class="interact">Etkileşim</button>
-    <button data-action="vehicle">Araç</button><button data-hold="jump">Zıpla</button><button data-hold="sprint">Koş</button>
-    <button data-action="wheel">Silah çarkı</button><button data-action="phone">Telefon</button><button data-action="camera">Kamera</button>
+    <button data-hold="attack" class="attack" aria-label="Vur"><span class="l-ico">👊</span><span class="l-txt">Vur</span></button><button data-hold="block" aria-label="Blok"><span class="l-ico">🛡️</span><span class="l-txt">Blok</span></button><button data-action="interact" class="interact" aria-label="Etkileşim"><span class="l-ico">✋</span><span class="l-txt">Etkileşim</span></button>
+    <button data-action="vehicle" aria-label="Araç"><span class="l-ico">🚗</span><span class="l-txt">Araç</span></button><button data-hold="jump" aria-label="Zıpla"><span class="l-ico">⤴️</span><span class="l-txt">Zıpla</span></button><button data-hold="sprint" aria-label="Koş"><span class="l-ico">🏃</span><span class="l-txt">Koş</span></button>
+    <button data-action="wheel" aria-label="Silah çarkı"><span class="l-ico">🔫</span><span class="l-txt">Silah</span></button><button data-action="phone" aria-label="Telefon"><span class="l-ico">📱</span><span class="l-txt">Telefon</span></button><button data-action="camera" aria-label="Kamera"><span class="l-ico">🎥</span><span class="l-txt">Kamera</span></button>
   </div>
   <div id="flight-actions" class="hidden">
     <button data-hold="forward">Gaz +</button><button data-hold="backward">Fren −</button><button data-action="attack" class="attack">Füze</button>
@@ -656,12 +698,16 @@ const DEFAULT_KEYBINDS = {
   block:    { label: 'Savun / Blok', code: 'KeyQ' },
   weapon:   { label: 'Silah Değiştir', code: 'Digit1' },
   horn:     { label: 'Araç Kornası', code: 'KeyH' },
-  character:{ label: 'Karakter Değiştir (Osman / Defne)', code: 'KeyC' }
+  character:{ label: 'Karakter Değiştir', code: 'Digit2' }
 };
 
 let keybinds = JSON.parse(JSON.stringify(DEFAULT_KEYBINDS));
 let listeningAction = null;
 
+// ===== [L] OYUNDA BİR GÜN = GERÇEK 10 DAKİKA (1440 dk / 600 sn) =====
+const GAME_MIN_PER_SEC = 2.4;
+// ===== [L] POLİS DURUMU: SON GÖRÜLEN YER, KELEPÇE, GELİŞ SÜRESİ =====
+const L = { policeAttackAt: -1e9, lastKnown: null, lastSeenAt: -1e9, cuff: 0, prevWanted: 0, etaEl: null };
 const gameState = {
   playMode: 'freeroam',
   money: 15000,
@@ -3511,9 +3557,13 @@ function addWanted(amount, event='legacy') {
   const key=typeof amount==='string'?amount:event;
   if(!Number.isFinite(points)||points<=0||gameState.isDead||gameState.inPrison)return false;
   const now=performance.now()/1000;
-  if(now-(F.crimeTimes.get(key)??-Infinity)<1.1)return false;
-  F.crimeTimes.set(key,now);fSetHeat(gameState.heat+points);gameState.wantedTimer=12;
-  if(GAME.D)D.dispatch=0;return gameState.heat;
+  if(now-(F.crimeTimes.get(key)??-Infinity)<2.2)return false;
+  F.crimeTimes.set(key,now);
+  // ===== [L] ARANMA YAVAŞ ARTAR: PUAN %60, TEK OLAY EN ÇOK BİR YILDIZ =====
+  if(key==='police')L.policeAttackAt=now;
+  const lCap=gameState.wanted<5?F.thresholds[gameState.wanted+1]:600;
+  fSetHeat(Math.max(gameState.heat,Math.min(gameState.heat+points*.6,lCap)));gameState.wantedTimer=12;
+  return gameState.heat;
 }
 
 function releaseFromPrison(reason = "Cezaevinden çıktın.") {
@@ -4361,6 +4411,8 @@ function applyCameraRotationDelta(dx, dy, touch = false) {
 canvas.addEventListener('mousedown', (e) => {
   if (!canPlay() || modalOpen() || GAME.cut || e.sourceCapabilities?.firesTouchEvents) return;
   initAudio();
+  // ===== [L] FARE: SOL TIK VUR / ATEŞ, SAĞ TIK NİŞAN (SİLAHSIZKEN BLOK), TEKERLEK SİLAH =====
+  if (e.button === 0 && document.pointerLockElement === canvas) { Input.press('attack',true,'mouse'); return; }
   if (e.button === 0) {
     isDraggingMouse = true;
     lastMouseX = e.clientX;
@@ -4372,13 +4424,25 @@ canvas.addEventListener('mousedown', (e) => {
       } catch (error) { console.error('[Boğaz 2028]', error); }
     }
   } else if (e.button === 2) {
-    Input.press('block',true,'mouse');
+    if (lIsGun()) { L.aim = true; if (gameState.weapons[gameState.currentWeaponIdx].id === 'sniper') dScope(true); }
+    else Input.press('block',true,'mouse');
   }
 });
+canvas.addEventListener('wheel', (e) => {
+  if (!canPlay() || modalOpen() || GAME.cut || gameState.inVehicle || GAME.flight) return;
+  e.preventDefault(); const now = performance.now(); if (now - (L.wheelAt || 0) < 140) return; L.wheelAt = now;
+  const owned = gameState.weapons.filter(w => w.owned); if (owned.length < 2) return;
+  const cur = owned.indexOf(gameState.weapons[gameState.currentWeaponIdx]);
+  const next = owned[((cur < 0 ? 0 : cur) + (e.deltaY > 0 ? 1 : -1) + owned.length) % owned.length];
+  equipWeaponById(next.id);
+}, { passive: false });
+function lIsGun() { const w = gameState.weapons[gameState.currentWeaponIdx]; return !!w && ['pistol','smg','shotgun','rifle','sniper'].includes(w.id); }
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 window.addEventListener('mouseup', (e) => {
+  if (e.button === 0) Input.press('attack',false,'mouse');
+  if (e.button === 2 && L.aim) { L.aim = false; if (D.scope) dScope(false); }
   if (e.button === 0) {
     isDraggingMouse = false;
     lastMouseX = null;
@@ -4711,7 +4775,7 @@ function simulateWorld(dt, now) {
     }
   }
 
-  if (!gameState.isDead) { gameState.timeMinutes = (gameState.timeMinutes + dt * 2) % 1440; gameState.livedMinutes += dt * 2; }
+  if (!gameState.isDead) { gameState.timeMinutes = (gameState.timeMinutes + dt * GAME_MIN_PER_SEC) % 1440; gameState.livedMinutes += dt * GAME_MIN_PER_SEC; }
   const hrs = String(Math.floor(gameState.timeMinutes / 60)).padStart(2, '0');
   const mins = String(Math.floor(gameState.timeMinutes % 60)).padStart(2, '0');
   document.getElementById('hud-time').textContent = `${hrs}:${mins}`;
@@ -5040,8 +5104,8 @@ function simulateWorld(dt, now) {
       npc.mesh.rotation.y = Math.atan2(dx, dz);
       npcMoving = true;
       npc.attackCooldown -= dt;
-      if (dOsman < 1.85 && !gameState.inVehicle) arrestOsman();
-      else if (gameState.wanted >= 2 && dOsman < 18 && npc.attackCooldown <= 0) {
+      if (dOsman < 1.85 && !gameState.inVehicle) lCuffTick(dt);
+      else if (lPoliceMayShoot() && dOsman < 18 && npc.attackCooldown <= 0) {
         npc.attackCooldown = 1.8;
         hitPlayerFrom(npc, "Polis müdahalesinde ağır yaralandın.");
       }
@@ -6840,7 +6904,7 @@ function stepSimulation(now) {
     Physics.advance(realDt,h=>{
       Physics.rebuild();const handled=GAME.beforeWorld?.(h);
       if(!handled){simulateWorld(h,now);for(const update of updaters){if(gameState.isDead||GAME.cut)break;update(h,now);}}
-      else if(!GAME.cut){gameState.livedMinutes+=h*2;gameState.timeMinutes=(gameState.timeMinutes+h*2)%1440;survivalTick(h);if(C.initialized)cLifeTick(h);}
+      else if(!GAME.cut){gameState.livedMinutes+=h*GAME_MIN_PER_SEC;gameState.timeMinutes=(gameState.timeMinutes+h*GAME_MIN_PER_SEC)%1440;survivalTick(h);if(C.initialized)cLifeTick(h);}
     });
     tickParticles(realDt);
   }
@@ -7012,6 +7076,8 @@ function findAttackHit(weapon) {
   return best;
 }
 function hitPlayerFrom(npc,reason) {
+  // ===== [L] POLİS KURALI: 1–3 YILDIZDA ATEŞ YOK; ATEŞTE YARI HASAR, KAFA = GÖVDE =====
+  const lPolice=!!(npc.dPolice||npc.role==='police'||npc.iSwat);if(lPolice&&!lPoliceMayShoot())return;
   const body=getActiveMesh();if(!body||!canPlay())return;
   body.position.set(osmanPos.x,osmanPos.y,osmanPos.z);body.updateWorldMatrix(true,true);
   const origin=npc.mesh.position.clone().add(new THREE.Vector3(0,1.5,0));
@@ -7021,7 +7087,7 @@ function hitPlayerFrom(npc,reason) {
   const target=part?body.userData[part].getWorldPosition(new THREE.Vector3()):new THREE.Vector3(osmanPos.x,osmanPos.y,osmanPos.z);
   target.y+=offset;
   const direction=target.clone().sub(origin).normalize(),hit=rayBody(body,origin,direction,24);
-  if(hit&&!wallInRay(origin,direction,hit.distance)){hitEffect(hit.point);damageOsman(npc.damage*(npc.armTimer>0?.4:1),reason,hit.region);}
+  if(hit&&!wallInRay(origin,direction,hit.distance)){hitEffect(hit.point);damageOsman(npc.damage*(npc.armTimer>0?.4:1)*(lPolice?.5:1),reason,lPolice&&hit.region==='head'?'torso':hit.region);}
 }
 function registerNpcHit(npc,hit,baseDamage) {
   if(npc.dProtected){showToast('Bu hikâye kanıt ve müdüre şikâyet ile çözülür.','blue');return 0;}
@@ -7636,7 +7702,7 @@ function kickBBall(power,dx,dz){const f=B.football;f.vel.set(dx*(10+power*20),3+
 function updateBFootball(dt){
   const f=B.football;if(!f.ball)return;
   const near=Math.hypot(osmanPos.x-f.x,osmanPos.z-f.z)<160;f.ball.visible=near;f.players.forEach(p=>p.body.visible=near);
-  const btn=document.querySelector('#touch-actions [data-hold="attack"]');if(btn)btn.textContent=onBField()?'Şut':'Vur';
+  const btn=document.querySelector('#touch-actions [data-hold="attack"] .l-txt');if(btn){const t=onBField()?'Şut':'Vur';if(btn.textContent!==t)btn.textContent=t;}
   if(!f.active)return;
   f.remaining=Math.max(0,f.remaining-dt);
   if(f.remaining===0){f.active=false;f.charge=null;f.vel.set(0,0,0);updateBScore();showToast(`⚽ Maç bitti: ${f.score[0]} – ${f.score[1]}`,'emerald');return;}
@@ -8468,7 +8534,7 @@ function dVehiclesTick(dt,now){if(!D.ready)return;
     if(player){gas=(Input.actions.forward?1:0)-(Input.actions.backward?1:0);steer=(Input.actions.left?1:0)-(Input.actions.right?1:0);brake=!!Input.actions.jump;if(v.bicycle){if(gameState.life.energy<=1)gas=0;if(gas){gameState.life.energy=Math.max(0,gameState.life.energy-dt*.65);gameState.life.strength=Math.min(100,gameState.life.strength+dt*.025);}}}
     // ===== [I] GÖREV KONVOYU / KAÇAN ARAÇ İÇİN AYNI ARAÇ FİZİĞİ =====
     else if(v.iRoute){const t=v.iRoute[Math.min(v.iRouteIndex||0,v.iRoute.length-1)];if(dDistance(v.mesh.position,t)<7){v.iRouteIndex=(v.iRouteIndex||0)+1;if(v.iRouteIndex>=v.iRoute.length){v.iArrived=true;v.iRouteIndex=v.iRoute.length-1;}}const desired=Math.atan2(t.x-v.mesh.position.x,t.z-v.mesh.position.z),angle=Math.atan2(Math.sin(desired-v.heading),Math.cos(desired-v.heading));steer=dClamp(angle*2,-1,1);gas=v.damage>=65||v.iArrived?0:.48;brake=v.damage>=65||v.iArrived||Math.abs(angle)>1.2;}
-    else if((v.isPolice||v.dAgent)&&gameState.wanted>0&&!gameState.inPrison){v.routeTimer=(v.routeTimer||0)-dt;const target={x:osmanPos.x+(v.dAgent?v.dFlank*12:0),z:osmanPos.z+(v.dAgent?10:0)};if(!v.route||v.routeTimer<=0){v.route=dRoadRoute(v.mesh.position,target);v.routeTimer=5;}while(v.route.length>1&&dDistance(v.route[0],v.mesh.position)<7)v.route.shift();const t=v.route[0]||target,desired=Math.atan2(t.x-v.mesh.position.x,t.z-v.mesh.position.z),angle=Math.atan2(Math.sin(desired-v.heading),Math.cos(desired-v.heading));steer=dClamp(angle*2,-1,1);gas=dDistance(target,v.mesh.position)>7?.65:0;brake=Math.abs(angle)>1.2||dDistance(target,v.mesh.position)<6;if(v.sirenLight)v.sirenLight.material.color.setHex(Math.floor(now/150)%2?0x3b82f6:0xef4444);}
+    else if((v.isPolice||v.dAgent)&&gameState.wanted>0&&!gameState.inPrison){v.routeTimer=(v.routeTimer||0)-dt;const target=lCarTarget(v);if(!v.route||v.routeTimer<=0){v.route=dRoadRoute(v.mesh.position,target);v.routeTimer=4;}while(v.route.length>1&&dDistance(v.route[0],v.mesh.position)<7)v.route.shift();const t=v.route[0]||target,desired=Math.atan2(t.x-v.mesh.position.x,t.z-v.mesh.position.z),angle=Math.atan2(Math.sin(desired-v.heading),Math.cos(desired-v.heading));steer=dClamp(angle*2,-1,1);gas=dDistance(target,v.mesh.position)>7?.55:0;brake=Math.abs(angle)>1.2||dDistance(target,v.mesh.position)<6;if(v.sirenLight)v.sirenLight.material.color.setHex(Math.floor(now/150)%2?0x3b82f6:0xef4444);}
     else if(v.aiPatrol&&!v.isPolice){gas=.28;brake=trafficLights.some(t=>t.state==='red'&&dDistance(t,v.mesh.position)<12);}
     const f=new THREE.Vector3(Math.sin(v.heading),0,Math.cos(v.heading)),side=new THREE.Vector3(f.z,0,-f.x),forward=v.velocity.dot(f),lateral=v.velocity.dot(side),massFactor=1200/v.mass;
     const accel=v.baseAccel*(1+u.turbo*.16)*(v.bicycle?.08:massFactor);v.velocity.addScaledVector(f,gas*accel*dt);v.velocity.addScaledVector(side,-lateral*(1-Math.exp(-(3+u.tires*1.3)*dt)));v.velocity.multiplyScalar(Math.exp(-(brake?5+u.brakes*1.7:gas?.12:1.1)*dt));
@@ -8534,9 +8600,10 @@ function dNpcTick(n,dt,now){if(!D.ready)return false;
   const police=n.dPolice||n.role==='police',p=n.mesh.position;let moving=false;
   if(n.dGuard){const j=D.prison;p.x=-450+Math.sin(D.clock*.3)*12;p.z=156;p.y=0;n.mesh.rotation.y=Math.cos(D.clock*.3)>=0?Math.PI/2:-Math.PI/2;moving=true;if(j&&n.dAlert){j.key=false;j.dig=0;n.dAlert=false;Object.assign(osmanPos,{x:-471,y:0,z:127});showToast('Gardiyan fark etti; hücreye döndün.','amber');}}
   else if((police&&gameState.wanted>0&&!gameState.inPrison)||(n.dAlert&&!gameState.inPrison)){
-    const see=dVisible(n,85),dist=dDistance(p),flank=n.dAgent?(n.dFlank||1)*8:0;const target={x:osmanPos.x+flank,z:osmanPos.z+(n.dAgent?6:0)};
-    if(see||dist<22){const dx=target.x-p.x,dz=target.z-p.z,len=Math.hypot(dx,dz)||1;if(dist>1.3){const speed=(n.speed||4.5)*(n.limpTimer>0?.45:1);p.x+=dx/len*speed*dt;p.z+=dz/len*speed*dt;moving=true;}n.mesh.rotation.y=Math.atan2(osmanPos.x-p.x,osmanPos.z-p.z);Physics.resolve(p,.45,1.8);n.attackCooldown-=dt;
-      if(police&&dist<1.7&&see&&!gameState.inVehicle&&!D.parachute)arrestOsman();else if(see&&dist<24&&n.attackCooldown<=0&&(gameState.wanted>=2||n.dAlert)){n.attackCooldown=n.dAgent?1.35:1.8;tone(280,.1,.04,'sawtooth');hitPlayerFrom(n,n.name+' ateşinde yaralandın.');emitParticles(p.clone().add(new THREE.Vector3(0,1.4,0)),0xffd166,4,1);}
+    // ===== [L] ZEKİ POLİS: KUŞATMA, SON GÖRÜLEN YERİ ARAMA, ÖNCE KELEPÇE =====
+    const see=dVisible(n,85),dist=dDistance(p),target=lFootTarget(n,see,dist,police,dt);
+    if(target){const dx=target.x-p.x,dz=target.z-p.z,len=Math.hypot(dx,dz)||1;if(len>1.3&&dist>1.3){const speed=(n.speed||4.5)*(n.limpTimer>0?.45:1)*(see?1:.72);p.x+=dx/len*speed*dt;p.z+=dz/len*speed*dt;moving=true;}n.mesh.rotation.y=see?Math.atan2(osmanPos.x-p.x,osmanPos.z-p.z):Math.atan2(dx,dz);Physics.resolve(p,.45,1.8);n.attackCooldown-=dt;
+      if(police&&dist<1.7&&see&&!gameState.inVehicle&&!D.parachute)lCuffTick(dt);else if(see&&dist<24&&n.attackCooldown<=0&&(police?lPoliceMayShoot():(gameState.wanted>=2||n.dAlert))){n.attackCooldown=n.dAgent?1.35:1.8;tone(280,.1,.04,'sawtooth');hitPlayerFrom(n,n.name+' ateşinde yaralandın.');emitParticles(p.clone().add(new THREE.Vector3(0,1.4,0)),0xffd166,4,1);}
     }
   }else if(n.dRoutine){const r=n.dRoutine,day=gameState.timeMinutes>=420&&gameState.timeMinutes<1140,target=day?r.work:r.home,dist=dDistance(p,target);if(dist>1){const dx=target.x-p.x,dz=target.z-p.z;n.velocity ||= new THREE.Vector3();n.velocity.set(dx/dist*n.speed,0,dz/dist*n.speed);Physics.integrate(p,n.velocity,dt,{radius:.4,height:1.8,friction:0});n.mesh.rotation.y=Math.atan2(dx,dz);moving=true;}else{n.mesh.rotation.y=r.facing;}}
   else if(!n.dStationary&&!police)return false;
@@ -8544,16 +8611,59 @@ function dNpcTick(n,dt,now){if(!D.ready)return false;
 }
 // ===== [F] ESKİ YILDIZ TEST API'SİNİ PUANA ÇEVİR =====
 function dSetWanted(level){const n=Number(level);if(!Number.isFinite(n))throw Error('Aranma 0–5 arasında olmalı.');fSetHeat(F.thresholds[dClamp(Math.round(n),0,5)]);gameState.wantedTimer=12;D.dispatch=0;return gameState.wanted;}
-function dDispatch(){if(!gameState.wanted||gameState.inPrison)return;const needed=gameState.wanted>=4?5:gameState.wanted>=2?3:2;for(let i=D.units.length;i<needed;i++){const spot=dFreeSpot(osmanPos,35+i*6);if(!spot)break;const agent=gameState.wanted>=4&&i>=2;const n=spawnNPC({x:spot.x,z:spot.z,name:agent?'Teşkilat Ajanı '+(i-1):'Devriye Memuru '+(i+1),role:'police',shirtColor:agent?0x111827:0x1e40af,hp:agent?150:110,speed:agent?5.6:4.8,damage:agent?8:6,hasBadge:!agent});n.dPolice=true;dArmNPC(n);n.dAgent=agent;n.dFlank=i%2?1:-1;D.units.push(n);const car=createCar({x:spot.x+3,z:spot.z,name:agent?'Siyah Teşkilat Aracı':'Polis Devriyesi',color:agent?0x080b10:0xf1f5f9,isPolice:!agent,hasDriver:true,maxSpeed:agent?48:40});car.dAgent=agent;car.dFlank=n.dFlank;D.policeCars.push(car);}
+function dDispatch(){if(!gameState.wanted||gameState.inPrison)return;const needed=gameState.wanted>=4?5:gameState.wanted>=2?3:2;for(let i=D.units.length;i<needed;i++){const spot=dFreeSpot(osmanPos,75+i*8)||dFreeSpot(osmanPos,45+i*6);if(!spot)break;const agent=gameState.wanted>=4&&i>=2;const n=spawnNPC({x:spot.x,z:spot.z,name:agent?'Teşkilat Ajanı '+(i-1):'Devriye Memuru '+(i+1),role:'police',shirtColor:agent?0x111827:0x1e40af,hp:agent?150:110,speed:agent?5.0:4.2,damage:agent?8:6,hasBadge:!agent});n.dPolice=true;dArmNPC(n);n.dAgent=agent;n.dFlank=i%2?1:-1;D.units.push(n);const car=createCar({x:spot.x+3,z:spot.z,name:agent?'Siyah Teşkilat Aracı':'Polis Devriyesi',color:agent?0x080b10:0xf1f5f9,isPolice:!agent,hasDriver:true,maxSpeed:agent?40:34});car.dAgent=agent;car.dFlank=n.dFlank;D.policeCars.push(car);}
   if(gameState.wanted>=4){const a=D.actors.ahmet;if(dDistance(a.mesh.position)>140){const p=dFreeSpot(osmanPos,65);if(p)a.mesh.position.set(p.x,0,p.z);}a.dPolice=true;}
 }
 // ===== [F] GÖRÜŞ DIŞINDA YAVAŞ PUAN KAYBI =====
 function dWantedTick(dt){
   if(!D.ready||gameState.isDead)return;
   if(gameState.inPrison){fSetHeat(0);D.seen=false;return;}
-  if(gameState.wanted>0){D.dispatch-=dt;if(D.dispatch<=0){dDispatch();D.dispatch=7;}}
+  // ===== [L] POLİS GELİŞ SÜRESİ: YILDIZ ARTINCA GERİ SAYIM =====
+  if(gameState.wanted>L.prevWanted){const alive=D.units.some(n=>!n.knockedDown&&n.hp>0);D.dispatch=Math.max(D.dispatch,alive?9:lEta());}
+  L.prevWanted=gameState.wanted;
+  if(gameState.wanted>0){D.dispatch-=dt;if(D.dispatch<=0){dDispatch();D.dispatch=12;}}
   D.seen=gameState.heat>0&&npcs.some(n=>(n.dPolice||n.role==='police'||n===D.actors.seller&&n.dAlert)&&dVisible(n,75));
-  fCoolHeat(dt,D.seen);
+  if(D.seen){L.lastKnown={x:osmanPos.x,z:osmanPos.z};L.lastSeenAt=D.clock;}
+  L.cuff=Math.max(0,L.cuff-dt*.6);
+  fCoolHeat(dt,D.seen);lEtaHud();
+}
+
+
+// ===== [L] POLİS YARDIMCILARI =====
+function lPoliceMayShoot(){return gameState.wanted>=4||performance.now()/1000-L.policeAttackAt<20;}
+function lEta(){return [0,30,24,18,14,11][Math.max(0,Math.min(5,gameState.wanted))];}
+function lCuffTick(dt){
+  if(gameState.spawnShieldTimer>0||gameState.inPrison)return;
+  L.cuff+=dt*1.6;
+  if(L.cuff<1.25){if(!L.cuffWarn||performance.now()-L.cuffWarn>1500){L.cuffWarn=performance.now();showToast('🔗 Polis seni kelepçelemeye çalışıyor! Uzaklaş!','amber');}return;}
+  L.cuff=0;showToast('🔗 Kelepçelendin. Polis seni karakola götürüyor.','amber');arrestOsman();
+}
+function lFootTarget(n,see,dist,police,dt){
+  const flank=(n.dFlank||1)*(n.dAgent?8:4),far=dist>12;
+  if(see||dist<10)return {x:osmanPos.x+(far?flank:0),z:osmanPos.z+(far&&n.dAgent?6:0)};
+  if(!police)return dist<22?{x:osmanPos.x,z:osmanPos.z}:null;
+  if(!L.lastKnown)return null;
+  n.lSearchT=(n.lSearchT||0)-dt;
+  if(!n.lSearch||n.lSearchT<=0||Math.hypot(n.mesh.position.x-n.lSearch.x,n.mesh.position.z-n.lSearch.z)<2){
+    const age=Math.max(0,D.clock-L.lastSeenAt),ang=Math.random()*Math.PI*2,r=age<3?1:3+Math.random()*Math.min(28,6+age*.9);
+    n.lSearch={x:L.lastKnown.x+Math.cos(ang)*r,z:L.lastKnown.z+Math.sin(ang)*r};n.lSearchT=5+Math.random()*3;
+  }
+  return n.lSearch;
+}
+function lCarTarget(v){
+  const fresh=D.seen||D.clock-L.lastSeenAt<4||!L.lastKnown,base=fresh?{x:osmanPos.x,z:osmanPos.z}:L.lastKnown;
+  const pv=fresh&&gameState.inVehicle?gameState.inVehicle.velocity:null,lead=pv?1.6:0;
+  const off=v.dAgent?{x:v.dFlank*12,z:10}:{x:(v.dFlank||0)*5,z:0};
+  return {x:base.x+(pv?pv.x*lead:0)+off.x,z:base.z+(pv?pv.z*lead:0)+off.z};
+}
+function lEtaHud(){
+  if(!L.etaEl){L.etaEl=document.createElement('div');L.etaEl.id='l-police-eta';L.etaEl.className='fixed top-[64px] left-1/2 -translate-x-1/2 z-30 glass rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-sky-100 shadow-xl hidden pointer-events-none';document.body.appendChild(L.etaEl);}
+  const el=L.etaEl;if(!gameState.wanted||gameState.inPrison||gameState.isDead){el.classList.add('hidden');return;}
+  const alive=D.units.some(n=>!n.knockedDown&&n.hp>0);let text;
+  if(!alive&&D.dispatch>0)text=`🚓 Polis ${Math.ceil(D.dispatch)} sn içinde geliyor`;
+  else if(D.seen)text=lPoliceMayShoot()?'👁️ Polis seni görüyor • ateş açabilir':'👁️ Polis seni görüyor • yakalamaya çalışıyor';
+  else text=`🔎 Polis son görüldüğün yeri arıyor • ${Math.ceil(Math.max(0,gameState.wantedTimer||0))} sn saklan`;
+  if(el.textContent!==text)el.textContent=text;el.classList.remove('hidden');
 }
 
 
@@ -8613,7 +8723,7 @@ function dHandleAction(action,down){if(!D.ready||!canPlay()||modalOpen()||GAME.c
 }
 function dAction(action){const [kind,arg]=action.split(':');if(!canPlay())return;
   const ops={missions:()=>dMissionPanel(),mission:()=>dStartMission(arg),contact:()=>dMissionPanel(arg),cancel:()=>{GAME.cancelMission();dMissionPanel();},car:()=>dBuyCar(arg),garage:dGarage,upgrade:()=>dUpgrade(arg),workshop:dUpgradePanel,callcar:dCallCar,repair:()=>{if(cService('repair')!==false)dUpgradePanel();},paint:()=>{if(!gameState.ownedCar||gameState.ownedCar.exploded)return;const col=gameState.ownedCar.color===0x0891b2?'#e11d48':'#0891b2';paintCar(col);cSave();dUpgradePanel();},'prison-day':dPrisonDay,dig:dDig,prison:dPrisonPanel,yard:()=>{if(!D.prison)return;cClose();dOpenDoor(D.prisonDoors.find(d=>Math.abs(d.x+471)<1));},tunnel:()=>{if(!D.prison?.tunnel)return;cClose();Object.assign(osmanPos,{x:-470,y:0,z:152});},loot:()=>{if(!D.actors.seller.knockedDown||D.shopLooted||!dNear(-445,-106,7))return;D.shopLooted=true;gameState.money+=4500;addWanted('bank');dShop();cSave();}};ops[kind]?.();}
-function dFrame(dt){const playing=canPlay()&&!modalOpen(),w=gameState.weapons[gameState.currentWeaponIdx];if(D.scope&&(w.id!=='sniper'||!playing||gameState.inVehicle))dScope(false);const fov=D.scope?22:75;if(Math.abs(camera.fov-fov)>.05){camera.fov+= (fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}D.scopeUI.hidden=!D.scope;D.status.hidden=!canPlay()||!!GAME.cut;D.controls.hidden=!canPlay()||modalOpen()||!!GAME.cut;
+function dFrame(dt){const playing=canPlay()&&!modalOpen(),w=gameState.weapons[gameState.currentWeaponIdx];if(D.scope&&(w.id!=='sniper'||!playing||gameState.inVehicle))dScope(false);const fov=D.scope?22:(L.aim&&lIsGun()&&!gameState.inVehicle?50:75);if(Math.abs(camera.fov-fov)>.05){camera.fov+= (fov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix();}D.scopeUI.hidden=!D.scope;D.status.hidden=!canPlay()||!!GAME.cut;D.controls.hidden=!canPlay()||modalOpen()||!!GAME.cut;
   D.scopeUI.querySelector('span').textContent='4× • '+Math.round(osmanPos.y)+' m yükseklik • Uzak hedeflerde yukarı nişan al';D.flashMesh.visible=D.flash>0&&playing;D.flashMesh.rotation.z=Math.random()*6;D.flash=Math.max(0,D.flash-dt);
   if(playing){camera.rotation.x+=Math.sin(D.clock*91)*D.recoil;camera.rotation.z+=Math.cos(D.clock*77)*D.recoil*.5;D.recoil*=Math.exp(-dt*20);if(D.reload){const k=Math.sin(D.reload.t/D.reload.duration*Math.PI);if(fpGunMesh){fpGunMesh.rotation.z=k*1.2;fpGunMesh.position.y-=k*.28;}const u=getActiveMesh()?.userData;if(u?.leftArm)u.leftArm.rotation.x=-1.5*k;}
     if(D.cinematic){const c=D.cinematic;c.t-=dt;const p=c.n.mesh.position;camera.position.set(p.x+3,p.y+2.4,p.z+3);camera.lookAt(p.x,p.y+1.1,p.z);if(c.t<=0)D.cinematic=null;}
@@ -9553,8 +9663,8 @@ function buildStageH(){
   const oldNewGame=fNewGame;fNewGame=function(){const result=oldNewGame();if(result){GAME.cancelMission();resetTransientStates();hRestore(JSON.parse(JSON.stringify(H.initialHeroes)));H.introDone=false;}return result;};
   hRegisterMissions();
   bInteract(-340,0,-65,'Spor salonu • Makine seç',()=>hShowStones('Spor salonu makineleri',[['weights','🏋 Ağırlık'],['treadmill','🏃 Koşu bandı'],['pullup','🧗 Barfiks'],['bag','🥊 Kum torbası']].map(([id,label])=>({label,run:()=>cExercise(id)}))),{radius:4});
-  const phone=document.getElementById('c-phone-apps');if(phone){const button=document.createElement('button');button.className='c-phone-button';button.textContent='🔄 Osman / Defne • Tab';button.onclick=()=>{document.getElementById('phone-ui').classList.add('hidden');switchActiveCharacter();};phone.appendChild(button);const missions=document.createElement('button');missions.className='c-phone-button';missions.textContent='🏍 Defne’nin hikâyesi';missions.onclick=hDefneMissions;phone.appendChild(missions);}
-  keybinds.character={label:'Karakter değiştir (Osman / Defne)',code:'Tab'};DEFAULT_KEYBINDS.character={...keybinds.character};updateHudKeyBadges();
+  const phone=document.getElementById('c-phone-apps');if(phone){const button=document.createElement('button');button.className='c-phone-button';button.textContent='🔄 Karakter değiştir • 2';button.onclick=()=>{document.getElementById('phone-ui').classList.add('hidden');switchActiveCharacter();};phone.appendChild(button);const missions=document.createElement('button');missions.className='c-phone-button';missions.textContent='🏍 Defne’nin hikâyesi';missions.onclick=hDefneMissions;phone.appendChild(missions);}
+  keybinds.character={label:'Karakter değiştir',code:'Digit2'};DEFAULT_KEYBINDS.character={...keybinds.character};updateHudKeyBadges();
   const oldBank=dBankSteps;dBankSteps=function(m){const steps=oldBank(m),plan=steps[0].fn,threat=steps[2].fn;steps[0].fn=()=>{const ok=plan();if(ok&&gameState.weapons[gameState.currentWeaponIdx].magSize)equipWeaponById('fist');return ok;};steps[2].fn=()=>{const ok=threat();if(ok)hPose('aim',1.6);return ok;};return steps;};
   for(const n of npcs)if(!H.humanQueue.has(n.mesh))hQueueHuman(n.mesh,{});
   H.ready=true;H.loading=hLoadHumans();hInstallTests();GAME.resetters.push(()=>{hClearStones();H.dialogue=null;H.transition=null;H.weapon=null;H.pose=null;H.packing=0;H.cook.hidden=true;H.speech.hidden=true;});
@@ -9573,7 +9683,7 @@ function hInstallTests(){GAME.testH={
   bargain:()=>{const v=H.vendors.filter(v=>dDistance(v.n.mesh.position)<7)[0];if(!v)return false;return hOffer(v,'Ürünlere göz at', [{label:'Ürünler',run:()=>v.type==='silah'?openGunShopModal():v.type==='galeri'?dGarage():cFoodShop()}]);},
   characters:()=>{hCaptureHero();return Object.values(CHARACTERS).map(hHeroData);},switch:()=>switchActiveCharacter(),missions:()=>GAME.missionRegistry.filter(m=>m.stageH).map(m=>({id:m.id,title:m.title,req:m.req,done:!!GAME.missions.done[m.id]})),mission:id=>{if(!GAME.missionRegistry.some(m=>m.stageH&&m.id===id)||gameState.activeChar!=='defne')return false;return GAME.startMission(id);},
   door:(i=0)=>{const v=vehicles[i];if(!v)return false;hOpenCarDoor(v);return {car:v.name,hinge:v.hDoor?.pivot.position.toArray()};},models:()=>({status:{...H.modelStatus},parts:Object.keys(H.models),near:(GAME.humans||[]).filter(h=>h.userData.hK1).length,fp:!!fpRightArm?.userData.hK1,shoePlateRemoved:!!H.models.ayakkabi}),animate:kind=>{if(!['door','pack','punch','roll'].includes(kind))return false;hPose(kind,kind==='roll'?.6:1);return true;},save:()=>cSave(),reload:()=>cLoad(),
-  selfCheck:()=>({ready:H.ready,defne:CHARACTERS.defne.name==='Defne Yıldız',separateWallets:Object.values(CHARACTERS).every(c=>Number.isFinite(c.money)&&Number.isFinite(c.heat)),publicPlaces:GAME.places().every(p=>!/^f_-?\d+_-?\d+$/.test(p.ad)),missions:GAME.missionRegistry.filter(m=>m.stageH).length===4,vendorLines:H.vendors.every(v=>H_LINES[v.type].length>=6),models:Object.keys(H.models).length===11,fpArms:!!fpRightArm?.userData.hK1,tab:keybinds.character.code==='Tab',stoneLimit:!H.stones||H.stones.tiles.length<=5,nonModal:!H.stones||!C.panel,oldHelpers:['testB','testC','testD','testF','testG'].every(k=>!!GAME[k])})
+  selfCheck:()=>({ready:H.ready,defne:CHARACTERS.defne.name==='Defne Yıldız',separateWallets:Object.values(CHARACTERS).every(c=>Number.isFinite(c.money)&&Number.isFinite(c.heat)),publicPlaces:GAME.places().every(p=>!/^f_-?\d+_-?\d+$/.test(p.ad)),missions:GAME.missionRegistry.filter(m=>m.stageH).length===4,vendorLines:H.vendors.every(v=>H_LINES[v.type].length>=6),models:Object.keys(H.models).length===11,fpArms:!!fpRightArm?.userData.hK1,tab:keybinds.character.code==='Digit2',stoneLimit:!H.stones||H.stones.tiles.length<=5,nonModal:!H.stones||!C.panel,oldHelpers:['testB','testC','testD','testF','testG'].every(k=>!!GAME[k])})
 };}
 
 // ===== [I] AKSİYON VERİSİ, KAHRAMAN EKİPMANI VE ORTAK YARDIMCILAR =====
@@ -9628,7 +9738,7 @@ function iPoliceTick(dt){
     let roof=groundHeight(tx,tz);for(const c of Physics.query(tx,tz,5))if(!c.disabled&&tx>c.minX-4&&tx<c.maxX+4&&tz>c.minZ-4&&tz<c.maxZ+4)roof=Math.max(roof,c.maxY);
     p.lerp(new THREE.Vector3(tx,Math.max(roof+23,osmanPos.y+30),tz),Math.min(1,dt*.55));h.mesh.rotation.y=Math.atan2(osmanPos.x-p.x,osmanPos.z-p.z);const target=new THREE.Vector3(osmanPos.x,osmanPos.y+1,osmanPos.z),delta=p.clone().sub(target),dist=delta.length();const visible=!wallInRay(p,target.clone().sub(p).normalize(),dist);
     h.beam.visible=gameState.wanted>=5;h.beam.position.copy(target.clone().sub(p).multiplyScalar(.5));h.beam.scale.set(1,dist,1);h.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());h.cool-=dt;
-    if(visible&&dist<160){D.seen=true;gameState.wantedTimer=Math.max(12,gameState.wantedTimer);fSetHeat(Math.max(gameState.heat,F.thresholds[needed===2?5:gameState.wanted]));if(gameState.wanted>=5&&h.cool<=0){h.cool=3.8;iHurtFrom(p,10,'Helikopter keskin nişancısı');emitParticles(target,0xffd166,4,2);}}
+    if(visible&&dist<160){D.seen=true;gameState.wantedTimer=Math.max(12,gameState.wantedTimer);fSetHeat(Math.max(gameState.heat,F.thresholds[needed===2?5:gameState.wanted]));if(gameState.wanted>=5&&h.cool<=0){h.cool=3.8;iHurtFrom(p,6,'Helikopter keskin nişancısı');emitParticles(target,0xffd166,4,2);}}
   }
   if(gameState.wanted>=5&&active&&!I.swat){const spot=dFreeSpot(osmanPos,55);if(spot){const v=iServiceCar('swat',spot.x,spot.z);v.dAgent=true;v.dFlank=1;I.swat=v;D.policeCars.push(v);for(let j=0;j<2;j++){const n=spawnNPC({x:spot.x+4+j,z:spot.z,name:'Özel Harekât '+(j+1),role:'police',hp:170,damage:9,shirtColor:0x111827});n.dPolice=true;n.dAgent=true;n.iSwat=true;dArmNPC(n);D.units.push(n);}iRoadblocks();}}
   if(gameState.wanted<5||!active)iClearBlocks();
