@@ -10622,9 +10622,9 @@ function nBuild(type, district, x, z) {
   const rec = { type, district: district.id, x, z, w: fx ? d : w, d: fx ? w : d, h, face: [fx, fz], gate: { x: gx, z: gz } };
   it.action = nAction(type, district, rec);
   bPlace('n_' + district.id + '_' + type, `${district.name} ${k.label}`, k.icon, ix, iz);
-  fRegisterPlot({ name: `${district.name.toLocaleUpperCase('tr-TR')} ${k.sign}`, x, z, w: rec.w + (type === 'benzinlik' && fx ? 8 : 0), d: rec.d + (type === 'benzinlik' && !fx ? 8 : 0) });
+  fRegisterPlot({ name: `${district.name.toLocaleUpperCase('tr-TR')} ${k.sign}`, x, z, w: rec.w, d: rec.d });
   floorSlabs.push({ minX: x - rec.w / 2, maxX: x + rec.w / 2, minZ: z - rec.d / 2, maxZ: z + rec.d / 2, topY: y + h + .5 });
-  { const [ax, az] = P(0, d / 2 + 2.6); fRegisterPlot({ name: 'N kapı önü', x: ax, z: az, w: fx ? 4 : w, d: fx ? w : 4 }); }
+  for (const depth of [4, 3, 2, 1.2]) { const [ax, az] = P(0, d / 2 + .6 + depth / 2), aw = fx ? depth : w, ad = fx ? w : depth; if (!fRoadOverlap(ax, az, aw, ad)) { fRegisterPlot({ name: 'N kapı önü', x: ax, z: az, w: aw, d: ad }); break; } }
   N.buildings.push(rec); return rec;
 }
 function nTower(district, sx, sz, h) {
