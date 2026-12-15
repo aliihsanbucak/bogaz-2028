@@ -483,7 +483,7 @@ body.touch-device #l-police-eta{top:50px!important}
     <p>Menüden yarış, radyo, yağmur ve diğer eylemleri açabilirsin. Telefonda Görev sekmesinden görev başlat veya iptal et. Ara sahneyi E, Boşluk veya ekrandaki düğmeyle geç.</p>
     <p>Su seviyeni takip et: büfe, market ve dondurmacıdan su al; ev muslukları ve çeşmeler ücretsizdir. Ağır yaralanma hastaneye götürür. Can sıfıra düşünce bu hayat sona erer.</p>
     <!-- // ===== [B] YENİ DÜNYA KONTROLLERİ ===== -->
-    <p>Yeni ilçeye Üsküdar'ın batısındaki yoldan ulaş. Kapı, tezgâh, asansör, tarla ve parkur bayraklarında E veya Etkileşim düğmesini kullan.</p>
+    <p>Maltepe'ye Üsküdar'ın batısındaki yoldan ulaş. Kapı, tezgâh, asansör, tarla ve parkur bayraklarında E veya Etkileşim düğmesini kullan.</p>
     <p>⚽ Stadyumda Vur (varsayılan R), Şut olur: basılı tutarak güç biriktir, bırakınca baktığın yöne vur. Maç 3 dakika sürer; bayraktan yeni maç başlatabilirsin.</p>
     <p>🧗 Merdiven, iskele, boru veya tırmanma duvarına dönüp Zıpla'ya bas. Tırmanırken yeniden Zıpla ile duvardan atla. Koşarken Blok veya C ile kay; alçak engelde Zıpla ile üzerinden aş. Parkurlarda yeşil halkayı sırayla takip et.</p>
     <div class="a-stack"><button onclick="closeModal('help-modal')">Anladım</button></div>
@@ -4674,7 +4674,7 @@ function updateHUD() {
   // ===== [B] YENİ İLÇE KONUM ETİKETİ =====
   if (osmanPos.x >= -520 && osmanPos.x <= -160) {
     const place=Object.values(B.places).filter(p=>p.x < -160).sort((a,b)=>Math.hypot(a.x-osmanPos.x,a.z-osmanPos.z)-Math.hypot(b.x-osmanPos.x,b.z-osmanPos.z))[0];
-    loc='Yeni İlçe'+(place?' • '+place.icon+' '+place.name:'');
+    loc='Maltepe'+(place?' • '+place.icon+' '+place.name:'');
   }
   document.getElementById('hud-location').textContent = loc;
 
@@ -5432,6 +5432,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     for (let r = 0; r < 70; r += 5) for (let a = 0; a < 6.3; a += 0.7) {
       const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (fRoadOverlap(px,pz,hw*2,hd*2)) continue; // [F] Tüm yollar + kaldırım
+      if (F.plots.some(q => Math.abs(px - q.x) < (hw * 2 + q.w) / 2 + .5 && Math.abs(pz - q.z) < (hd * 2 + q.d) / 2 + .5)) continue; // [N] Kayıtlı binanın içine girme
       if ([[0, 0], [hw, hd], [-hw, hd], [hw, -hd], [-hw, -hd], [hw, 0], [-hw, 0], [0, hd], [0, -hd]].every(([dx, dz]) => free(px + dx, pz + dz, 2))){fRegisterPlot({name:'Şehir yapısı',x:px,z:pz,w:hw*2,d:hd*2});return { x: px, z: pz };}
     }
     return null;
@@ -6525,7 +6526,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     if (X.hud <= 0) {
       X.hud = 0.25;
       const rc = X.race ? `<div class="text-amber-300">🏁 ${X.race.i + 1}/${X.race.pts.length} • ⏱ ${Math.max(0, Math.ceil(X.race.t))} sn</div>` : '';
-      hud.innerHTML = `${flightLine()}${GM.respect ? '<div class="text-amber-300">⭐ Saygınlık ' + GM.respect + '</div>' : ''}${rc}<div class="text-emerald-300">⚡ ${fpsV} FPS</div><div>🥨 ${X.simit}/${X.total}${X.rain ? ' • 🌧️' : ''}${X.radio ? ' • 📻' : ''}</div><div class="text-[9px] text-slate-400 font-semibold">J yarış • M radyo • Y yağmur</div>`;
+      hud.innerHTML = `${flightLine()}${GM.respect ? '<div class="text-amber-300">⭐ Saygınlık ' + GM.respect + '</div>' : ''}${rc}<div class="text-emerald-300">⚡ ${fpsV} FPS</div><div>🥨 ${X.simit}/${X.total}${X.rain ? ' • 🌧️' : ''}${X.radio ? ' • 📻' : ''}</div><div class="text-[9px] text-slate-400 font-semibold">J yarış • N radyo • M harita • Y yağmur</div>`;
     }
   }
 
@@ -7423,7 +7424,7 @@ function buildBDistrict() {
   for(const [cx,cz]of [[-270,14],[-365,121],[-193,-122]]){
     const p=gPropSpot(cx,cz,8.5,3.5);if(!p)continue;const {x,z}=p;gTrackProp('durak',x,z,8.5,3.5);
     bBox(b,x,3,z,8,.25,3,0x0e7490);for(const dx of [-3.7,3.7])bBox(b,x+dx,1.5,z,.18,3,2.6,0x64748b);
-    bBox(b,x,.6,z,6,.2,1,0xf59e0b);bSign('İETT • YENİ İLÇE',x,3.8,z+1.5);
+    bBox(b,x,.6,z,6,.2,1,0xf59e0b);bSign('İETT • MALTEPE',x,3.8,z+1.5);
   }
   for(const [cx,cz]of [[-393,99],[-307,214],[-485,215]]){
     const p=gPropSpot(cx,cz,1,1);if(!p)continue;const {x,z}=p;gTrackProp('çeşme',x,z,1,1);
@@ -7440,9 +7441,9 @@ function buildBDistrict() {
     const bulbs=[0xef4444,0xfacc15,0x22c55e].map((c,i)=>{const o=new THREE.Mesh(cachedGeometry('SphereGeometry',[.2,8,6]),new THREE.MeshBasicMaterial({color:c}));o.position.set(x+7,4.75-i*.52,z+7.3);scene.add(o);return o;});
     trafficLights.push({redBulb:bulbs[0],yellowBulb:bulbs[1],greenBulb:bulbs[2],offset:Math.abs(x)%16,state:'green'});
   }
-  bPlace('yeni_ilce','Yeni İstanbul ilçesi','🏙',-200,0,0,Math.PI/2);
+  bPlace('yeni_ilce','Maltepe','🏙',-200,0,0,Math.PI/2);
   bPlace('pendik','Pendik merkezi','🏙',0,215,0,0); // [F] öğrenci isteği: büyük şehir Pendik
-  bSign('YENİ İLÇE ←  •  ÜSKÜDAR →',-152,5,8);
+  bSign('MALTEPE ←  •  ÜSKÜDAR →',-152,5,8);
 }
 
 // ===== [B] İSTANBUL SİMGELERİ =====
@@ -9313,7 +9314,7 @@ function gInstallTrees(){
   if(G.legacyForest){G.legacyForest.trunk.parent?.remove(G.legacyForest.trunk);G.legacyForest.crown.parent?.remove(G.legacyForest.crown);}
 }
 function gApplyModels(){
-  for(const spec of G.buildingSpecs){const source=G.models[spec.kind];if(!source)continue;const geo=gFlattenModel(source,spec.wall),mesh=new THREE.Mesh(geo,cachedMaterial({color:0xffffff,vertexColors:true,roughness:.8}));mesh.position.set(spec.x,groundHeight(spec.x,spec.z),spec.z);mesh.userData.dynamic=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);spec.fallback.parent?.remove(spec.fallback);G.modelObjects.push({mesh,x:spec.x,z:spec.z,range:430});}
+  for(const spec of G.buildingSpecs){const source=G.models[spec.kind];if(!source)continue;const geo=gFlattenModel(source,spec.wall),mesh=new THREE.Mesh(geo,cachedMaterial({color:0xffffff,vertexColors:true,roughness:.8}));mesh.position.set(spec.x,spec.baseY??groundHeight(spec.x,spec.z),spec.z);mesh.userData.dynamic=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);spec.fallback.parent?.remove(spec.fallback);G.modelObjects.push({mesh,x:spec.x,z:spec.z,range:430});}
   for(const t of G.traffic){const model=gModel(t.kind,{length:t.length});if(model){t.fallback.visible=false;t.group.add(model);t.model=model;}}
   for(const d of G.docks){const model=gModel(d.kind,{length:d.kind==='vapur'?26:24});if(model){d.fallback.visible=false;d.boat.add(model);d.model=model;}}
   for(const pl of GAME.planes||[]){const model=gModel('ucak',{length:11});if(model){pl.group.children.forEach(o=>o.visible=false);pl.group.add(model);pl.group.userData.gModel=true;}}
@@ -9389,7 +9390,7 @@ function buildStageG(){
   G.peaks.forEach(p=>{const y=groundHeight(p.x,p.z),b=bBatch(p.name,p.x,p.z,450);bBox(b,p.x,y-.05,p.z,10,.1,10,0xb4a38b);for(const dx of [-5,5])bBox(b,p.x+dx,y+.5,p.z,.1,1,10,0x625c50);bFinish(b);bSign('🔭 '+p.name,p.x,y+3,p.z);bPlace(p.id,p.name,'🔭',p.x,p.z,y);createBench(p.x+2,p.z,Math.PI);bInteract(p.x,y,p.z,'🔭 Manzarayı seyret',()=>{gameState.cameraMode='third';showToast('Seyir noktası • '+Math.round(y)+' m','blue');});});
   G.towns.forEach(t=>{bPlace(t.id,t.name,'🏝',t.x,t.z);for(let i=0;i<G_SHOPS.length;i++){const [type,name,icon,col]=G_SHOPS[i];gBuildShop(type,name,icon,col,t.x-55+(i%3)*40,t.z+(i<3?-32:32),t.id,i);}});
   for(let i=0;i<G_SHOPS.length;i++){const [type,name,icon,col]=G_SHOPS[i];gBuildShop(type,name,icon,col,i%2?-40:40,157+Math.floor(i/2)*53,'pendik',i);}
-  G.buildingSpecs=[];const kinds=['ahsap_ev','villa','apartman_dar','apartman_genis','dukkanli_bina','gokdelen'];G.towns.forEach((t,ti)=>{for(let i=0;i<9;i++){const kind=kinds[i%6],w=kind==='gokdelen'?15:13,d=14,p=fFindPlot(t.x-75+(i%3)*70,t.z-75-Math.floor(i/3)*22,w,d);if(!p)continue;fRegisterPlot({name:t.name+' konut',x:p.x,z:p.z,w,d});const b=bBatch('G K1 konut',p.x,p.z,320),h={ahsap_ev:10.595,villa:8.05,apartman_dar:15.625,apartman_genis:21.625,dukkanli_bina:12.28,gokdelen:72}[kind];bBox(b,p.x,groundHeight(p.x,p.z)+h/2,p.z,w-1,h,d-1,E.palette[(i+ti)%E.palette.length],true);bFinish(b);G.buildingSpecs.push({...p,kind,wall:E.palette[(i+ti)%E.palette.length],fallback:b.group});}for(let i=0;i<4;i++)spawnNPC({x:t.x-14+i*8,z:t.z+12,name:t.name+' sakini '+(i+1),role:'civilian',speed:1.4});});
+  G.buildingSpecs=[];const kinds=['ahsap_ev','villa','apartman_dar','apartman_genis','dukkanli_bina','gokdelen'];G.towns.forEach((t,ti)=>{for(let i=0;i<9;i++){const kind=kinds[i%6],w=kind==='gokdelen'?15:13,d=14,p=fFindPlot(t.x-75+(i%3)*70,t.z-75-Math.floor(i/3)*22,w,d);if(!p)continue;fRegisterPlot({name:t.name+' konut',x:p.x,z:p.z,w,d});const b=bBatch('G K1 konut',p.x,p.z,320),h={ahsap_ev:10.595,villa:8.05,apartman_dar:15.625,apartman_genis:21.625,dukkanli_bina:12.28,gokdelen:72}[kind];/* ===== [N] YOKUŞTAKİ EV: EN YÜKSEK KÖŞEYE OTUR, ALTINA TAŞ TEMEL ===== */const nH=[[0,0],[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([a,c])=>groundHeight(p.x+a,p.z+c)),nTop=Math.max(...nH),nLow=Math.min(...nH);if(nTop-nLow>.3){const fb=bBatch('N temel',p.x,p.z,320);bBox(fb,p.x,(nTop+nLow)/2-.3,p.z,w-.4,nTop-nLow+.6,d-.4,0x8b8174,true);for(const [a,c] of [[-1,-1],[1,-1],[-1,1],[1,1]])bBox(fb,p.x+a*(w/2-.2),(nTop+nLow)/2-.3,p.z+c*(d/2-.2),.5,nTop-nLow+.7,.5,0x6b6359);bFinish(fb);}bBox(b,p.x,nTop+h/2,p.z,w-1,h,d-1,E.palette[(i+ti)%E.palette.length],true);bFinish(b);G.buildingSpecs.push({...p,kind,baseY:nTop,wall:E.palette[(i+ti)%E.palette.length],fallback:b.group});}for(let i=0;i<4;i++)spawnNPC({x:t.x-14+i*8,z:t.z+12,name:t.name+' sakini '+(i+1),role:'civilian',speed:1.4});});
   // Docks lie on walkable beaches; all islands have connections to each other.
   gDock('pendik_iskele','Pendik',45,286);gDock('uskudar_iskele','Üsküdar Ada',-26,-600,'feribot');gDock('kartal_iskele','Kartal Büyükada',944,-360);gDock('yayla_iskele','Trabzon Yayla',2594,410,'feribot');
   for(const t of G.towns)for(const [i,kind]of ['otobus','minibus','taksi'].entries()){const group=new THREE.Group(),fallback=new THREE.Group();group.userData.dynamic=true;group.add(fallback);const length=kind==='minibus'?6.5:kind==='otobus'?12.19:4.69;cMesh('BoxGeometry',[2.3,2.2,length],kind==='taksi'?0xf1c02f:0x5690a5,fallback,0,1.2,0);cMesh('BoxGeometry',[2.35,.8,length*.6],0x253d50,fallback,0,2,0);scene.add(group);G.traffic.push({kind,group,fallback,town:t,phase:i*.33,length});}
@@ -10440,7 +10441,6 @@ function mInit() {
   DEFAULT_KEYBINDS.map = { label: 'Tam ekran harita', code: 'KeyM' }; keybinds.map = { ...DEFAULT_KEYBINDS.map };
   if (DEFAULT_KEYBINDS.radio) { DEFAULT_KEYBINDS.radio = { label: 'Radyo', code: 'KeyN' }; keybinds.radio = { ...DEFAULT_KEYBINDS.radio }; }
   try { updateHudKeyBadges(); } catch (e) { }
-  document.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && e.textContent === 'J yarış • M radyo • Y yağmur') e.textContent = 'J yarış • N radyo • M harita • Y yağmur'; });
   // Harita kısayolu: mini haritaya dokun.
   document.getElementById('minimap')?.addEventListener('click', () => mToggleMap(true));
   // Telefon sekmelerine Harita ve Hack ekle.
@@ -10533,6 +10533,171 @@ body.touch-device #m-wp{top:auto;bottom:250px;left:8px}
 body.touch-device #m-ring{bottom:250px;right:10px}
 @media (max-width:640px){#m-map .m-map-bar span{display:none}}
 </style>
+
+<script>
+// ===== [N] DÜNYA: HER İLÇEDE CEZAEVİ VE TEMEL BİNALAR, MERKEZDE GÖKDELENLER, İSTANBUL KARAMSAR / TRABZON RENKLİ =====
+const N = { ready: false, districts: {}, buildings: [], towers: [], arrestDistrict: null, grade: '', gradeEl: null };
+const N_DISTRICTS = [
+  { id: 'uskudar', name: 'Üsküdar', seeds: [[-110, -40], [-110, 100], [-50, 100], [-50, -110]], has: ['cezaevi', 'hastane'], gate: { x: -78, z: -74 }, tower: [-110, -105, 85] },
+  { id: 'kartal', name: 'Kartal', seeds: [[110, 100], [50, 100], [110, -100], [50, 30]], has: ['silah', 'banka'], tower: [110, -100, 110] },
+  { id: 'pendik', name: 'Pendik', seeds: [[35, 220], [-35, 230], [35, 285], [-35, 285]], has: [], tower: [30, 165, 70] },
+  { id: 'maltepe', name: 'Maltepe', seeds: [[-430, 250], [-250, 250], [-430, -200], [-250, -200]], has: ['cezaevi', 'banka', 'silah', 'karakol'], gate: { x: -450, z: 193 }, tower: [-340, -20, 125] },
+  { id: 'trabzon', name: 'Trabzon', seeds: [[1700, -150], [1700, 150], [1890, -150], [1530, 150]], has: [], tower: null }
+];
+const N_KIT = {
+  cezaevi: { w: 18, d: 14, h: 8, color: 0x6b7280, icon: '🔒', label: 'Cezaevi', sign: 'CEZAEVİ' },
+  karakol: { w: 13, d: 10, h: 7, color: 0xe5e7eb, icon: '🚓', label: 'Polis Merkezi', sign: 'POLİS MERKEZİ' },
+  hastane: { w: 16, d: 12, h: 11, color: 0xf8fafc, icon: '🏥', label: 'Hastane', sign: 'DEVLET HASTANESİ' },
+  banka: { w: 11, d: 9, h: 7, color: 0xd6c7a1, icon: '🏦', label: 'Banka', sign: 'BOĞAZ BANKASI' },
+  market: { w: 11, d: 9, h: 5, color: 0x7dd3fc, icon: '🛒', label: 'Market', sign: 'MAHALLE MARKETİ' },
+  silah: { w: 9, d: 8, h: 5, color: 0x3f3f46, icon: '🔫', label: 'Silah Dükkânı', sign: 'SİLAH DÜKKÂNI' },
+  giyim: { w: 10, d: 8, h: 5, color: 0xf9a8d4, icon: '👕', label: 'Giyim Mağazası', sign: 'GİYİM' },
+  berber: { w: 8, d: 7, h: 4.5, color: 0xfde68a, icon: '💈', label: 'Berber', sign: 'BERBER' },
+  benzinlik: { w: 14, d: 11, h: 5.5, color: 0xfacc15, icon: '⛽', label: 'Benzinlik & Tamirci', sign: 'BENZİN • TAMİR' }
+};
+function nDistrictAt(x, z) {
+  if (x > 1000 || x < -600) return 'trabzon';
+  if (x >= -520 && x <= -160) return 'maltepe';
+  if (z >= 148 && Math.abs(x) < 70) return 'pendik';
+  if (x > 21 && x < 200 && Math.abs(z) < 150) return 'kartal';
+  if (x < -21 && x > -160 && Math.abs(z) < 150) return 'uskudar';
+  let best = 'uskudar', bd = Infinity; for (const d of N_DISTRICTS) { const s = d.seeds[0], dist = Math.hypot(x - s[0], z - s[1]); if (dist < bd) { bd = dist; best = d.id; } } return best;
+}
+function nSign(text, x, y, z, rot, bg = '#0f172a', border = '#38bdf8') { const m = createSignBanner(text, x, y, z, rot, bg, border); if (m) { m.userData.dynamic = true; m.scale.set(.8, .8, .8); B.signs?.push(m); } return m; }
+function nAction(type, district, b) {
+  const dn = district.name;
+  switch (type) {
+    case 'cezaevi': return () => showToast(`🔒 ${dn} Cezaevi • Bu ilçede yakalanırsan buraya getirilirsin; cezan bitince bu kapıdan çıkarsın.`, 'blue');
+    case 'karakol': return () => {
+      if (gameState.wanted > 0) { const stars = gameState.wanted; if (arrestOsman() !== false && D.prison) { D.prison.days = Math.max(1, stars - 1); gameState.prisonTimer = D.prison.days * 60; showToast('🤝 Teslim oldun. Cezan bir gün azaltıldı.', 'emerald'); } }
+      else showToast(`🚓 ${dn} Polis Merkezi • Aranman yok. Komiser: "Kendine iyi bak evlat."`, 'blue');
+    };
+    case 'hastane': return () => { if (gameState.hp >= gameState.maxHp - 1) return showToast('🏥 Sağlığın yerinde. Su içmeyi unutma.', 'blue'); if (!spendMoney(250)) return; gameState.hp = gameState.maxHp; gameState.limpTimer = 0; gameState.armTimer = 0; showToast('🏥 Tedavi edildin (−₺250).', 'emerald'); };
+    case 'banka': return () => { const el = document.getElementById('phone-ui'); if (el.classList.contains('hidden')) { el.classList.remove('hidden'); } switchPhoneTab('bank'); showToast('🏦 Banka işlemleri telefonunda açıldı.', 'blue'); };
+    case 'market': return () => { if (!spendMoney(45)) return; gameState.thirst = 100; if (gameState.life) gameState.life.hunger = Math.min(100, (gameState.life.hunger ?? 50) + 35); showToast('🛒 Su ve sandviç aldın (−₺45).', 'emerald'); };
+    case 'silah': return () => openGunShopModal();
+    case 'giyim': return () => openClothingModal();
+    case 'berber': return () => openBarberModal();
+    case 'benzinlik': return () => {
+      const car = gameState.inVehicle || vehicles.filter(v => !v.exploded && !v.bicycle && Math.hypot(v.mesh.position.x - b.x, v.mesh.position.z - b.z) < 16).sort((a, c) => Math.hypot(a.mesh.position.x - osmanPos.x, a.mesh.position.z - osmanPos.z) - Math.hypot(c.mesh.position.x - osmanPos.x, c.mesh.position.z - osmanPos.z))[0];
+      if (!car) return showToast('⛽ Tamir için aracını benzinliğin önüne getir.', 'amber');
+      if (car.damage < 1) return showToast('⛽ Aracın sapasağlam. Depo dolduruldu.', 'blue');
+      if (!spendMoney(200)) return; car.damage = 0; if (car.smokeMesh) car.smokeMesh.material.opacity = 0; showToast('🔧 Araç tamir edildi (−₺200).', 'emerald');
+    };
+  }
+}
+function nFace(x, z, w, d) {
+  let best = null, bs = Infinity;
+  for (const [fx, fz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+    const half = fx ? w / 2 : d / 2, px = x + fx * (half + 5), pz = z + fz * (half + 5);
+    if (!isOnWalkableLand(px, pz)) continue;
+    const gx = x + fx * (half + 3), gz = z + fz * (half + 3), aw = fx ? 4 : w, ad = fx ? w : 4;
+    if (F.plots.some(q => Math.abs(gx - q.x) < (aw + q.w) / 2 && Math.abs(gz - q.z) < (ad + q.d) / 2) || colliders.some(c => c.minY < 1.5 && c.maxY > .5 && gx + aw / 2 > c.minX && gx - aw / 2 < c.maxX && gz + ad / 2 > c.minZ && gz - ad / 2 < c.maxZ)) continue;
+    let rd = Infinity; for (const q of fRoads()) { const dx = Math.max(q[0] - px, 0, px - q[1]), dz = Math.max(q[2] - pz, 0, pz - q[3]); rd = Math.min(rd, Math.hypot(dx, dz)); }
+    if (rd < bs) { bs = rd; best = [fx, fz]; }
+  }
+  return best || [0, 1];
+}
+function nBuild(type, district, x, z) {
+  const k = N_KIT[type], y = groundHeight(x, z), b = bBatch('N ' + type, x, z, 230), w = k.w, d = k.d, h = k.h;
+  const [fx, fz] = nFace(x, z, w, d), rx = fz, rz = -fx; // yerel +z = ön yüz, yerel +x = sağ
+  const P = (lx, lz) => [x + rx * lx + fx * lz, z + rz * lx + fz * lz];
+  const box = (lx, ly, lz, sw, sh, sd, c, solid = false) => { const [wx, wz] = P(lx, lz); bBox(b, wx, y + ly, wz, fx ? sd : sw, sh, fx ? sw : sd, c, solid); };
+  const rot = Math.atan2(fx, fz);
+  box(0, h / 2, 0, w, h, d, k.color, true);
+  box(0, h + .25, 0, w + .6, .5, d + .6, 0x374151);
+  box(0, 1.3, d / 2 + .06, 2.2, 2.6, .12, 0x1f2937);
+  const rows = Math.max(1, Math.floor((h - 3) / 3)), cols = Math.max(2, Math.floor(w / 3));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const lx = -w / 2 + (c + .5) * w / cols; if (r === 0 && Math.abs(lx) < 1.8) continue; box(lx, 3.6 + r * 3, d / 2 + .05, 1.2, 1.3, .1, type === 'cezaevi' ? 0x111827 : 0x1e3a5f); }
+  if (type === 'cezaevi') { for (let i = -w / 2 + .6; i <= w / 2 - .6; i += .9) box(i, h + 1.4, d / 2 + .9, .1, 2.8, .1, 0x9ca3af); box(-w / 2 - .8, 5, -d / 2 - .8, 2.4, 10, 2.4, 0x4b5563); box(-w / 2 - .8, 10.4, -d / 2 - .8, 3.4, .8, 3.4, 0x1f2937); }
+  if (type === 'hastane') { box(0, h - 1.6, d / 2 + .1, 2.6, .8, .12, 0xdc2626); box(0, h - 1.6, d / 2 + .1, .8, 2.6, .12, 0xdc2626); }
+  if (type === 'karakol') { box(0, h - .9, d / 2 + .06, w, .7, .12, 0x1d4ed8); box(w / 2 - 1, h + 1.2, 0, .3, 2, .3, 0xef4444); }
+  if (type === 'benzinlik') { box(0, h - .4, d / 2 + 4, w, .4, 6, 0xf8fafc); for (const sg of [-1, 1]) box(sg * (w / 2 - 1.2), (h - .6) / 2, d / 2 + 6, .4, h - .6, .4, 0x9ca3af); for (const sg of [-1, 1]) box(sg * 2.5, .8, d / 2 + 4, .8, 1.6, .6, 0xdc2626); }
+  if (['market', 'giyim', 'berber', 'silah'].includes(type)) box(0, 3, d / 2 + .9, w, .15, 1.6, type === 'berber' ? 0xdc2626 : 0x0f766e);
+  if (type === 'berber') { const [px, pz] = P(1.8, d / 2 + .3); bCyl(b, px, y + 1.5, pz, .18, 2.2, 0xef4444); }
+  bFinish(b);
+  const [sx, sz] = P(0, d / 2 + .2), [ix, iz] = P(0, d / 2 + 1.6), [gx, gz] = P(0, d / 2 + 3);
+  nSign(`${k.icon} ${district.name.toLocaleUpperCase('tr-TR')} ${k.sign}`, sx, y + h + 1.6, sz, rot, type === 'cezaevi' ? '#1f2937' : type === 'hastane' ? '#7f1d1d' : type === 'karakol' ? '#1e3a8a' : '#0f172a');
+  const it = bInteract(ix, y, iz, `${k.icon} ${district.name} ${k.label}`, null, { radius: 2.6, nType: type });
+  const rec = { type, district: district.id, x, z, w: fx ? d : w, d: fx ? w : d, h, face: [fx, fz], gate: { x: gx, z: gz } };
+  it.action = nAction(type, district, rec);
+  bPlace('n_' + district.id + '_' + type, `${district.name} ${k.label}`, k.icon, ix, iz);
+  fRegisterPlot({ name: `${district.name.toLocaleUpperCase('tr-TR')} ${k.sign}`, x, z, w: rec.w + (type === 'benzinlik' && fx ? 8 : 0), d: rec.d + (type === 'benzinlik' && !fx ? 8 : 0) });
+  floorSlabs.push({ minX: x - rec.w / 2, maxX: x + rec.w / 2, minZ: z - rec.d / 2, maxZ: z + rec.d / 2, topY: y + h + .5 });
+  { const [ax, az] = P(0, d / 2 + 2.6); fRegisterPlot({ name: 'N kapı önü', x: ax, z: az, w: fx ? 4 : w, d: fx ? w : 4 }); }
+  N.buildings.push(rec); return rec;
+}
+function nTower(district, sx, sz, h) {
+  let w = 18, d = 18, p = null; for (const size of [18, 13]) { for (const [cx, cz] of [[sx, sz], ...district.seeds]) { const q = fFindPlot(cx, cz, size + 2, size + 2); if (q && Math.hypot(q.x - cx, q.z - cz) < 90 && nDistrictAt(q.x, q.z) === district.id) { p = q; w = d = size; break; } } if (p) break; } if (!p) { console.warn('[N] kule yeri yok:', district.name); return null; }
+  const x = p.x, z = p.z, y = groundHeight(x, z), b = bBatch('N kule ' + district.id, x, z, 900);
+  const glass = [0x334155, 0x3f4a5a, 0x2b3644][N.towers.length % 3];
+  bBox(b, x, y + h / 2, z, w, h, d, glass, true);
+  for (let f = 4; f < h - 1; f += 3.6) { bBox(b, x, y + f, z, w + .12, .35, d + .12, 0x94a3b8); }
+  for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bBox(b, x + ax * (w / 2), y + h / 2, z + az * (d / 2), .6, h, .6, 0xcbd5e1);
+  bBox(b, x, y + h + .15, z, w - 1, .3, d - 1, 0x475569);
+  for (const [ax, az, lw, ld] of [[0, -1, w, .15], [0, 1, w, .15], [-1, 0, .15, d], [1, 0, .15, d]]) bBox(b, x + ax * (w / 2 - .1), y + h + .75, z + az * (d / 2 - .1), lw, 1.1, ld, 0xe2e8f0, true);
+  bCyl(b, x + 5, y + h + 5, z - 5, .25, 10, 0xe5e7eb); bSphere(b, x + 5, y + h + 10.2, z - 5, .45, 0xef4444);
+  bCyl(b, x - 3, y + h + .32, z + 3, 3.2, .06, 0xfacc15); bBox(b, x - 3, y + h + .38, z + 3, .5, .05, 2.6, 0x111827); bBox(b, x - 3, y + h + .38, z + 3, 1.8, .05, .5, 0x111827);
+  bBox(b, x, y + 1.6, z + d / 2 + .06, 3, 3.2, .12, 0x0f172a);
+  bFinish(b);
+  nSign(`🏙️ ${district.name.toLocaleUpperCase('tr-TR')} KULE • SEYİR TERASI`, x, y + 4.4, z + d / 2 + .2, 0, '#0f172a', '#facc15');
+  bInteract(x, y, z + d / 2 + 1.6, `🛗 ${district.name} Kule • Asansörle çatıya çık (${Math.round(h)} m)`, () => { Object.assign(osmanPos, { x: x + 2, y: y + h + .35, z: z - 2 }); osmanVel?.set?.(0, 0, 0); showToast(`🏙️ ${district.name} Kule seyir terası (${Math.round(h)} m). Kenara dikkat!`, 'blue'); }, { radius: 2.6 });
+  bInteract(x + 5.5, y + h, z + 5.5, '🛗 Asansörle zemine in', () => { Object.assign(osmanPos, { x, y: y + .1, z: z + d / 2 + 3 }); osmanVel?.set?.(0, 0, 0); }, { radius: 2.4 });
+  bPlace('n_kule_' + district.id, `${district.name} Kule (seyir terası)`, '🏙️', x, z + d / 2 + 2);
+  fRegisterPlot({ name: `${district.name.toLocaleUpperCase('tr-TR')} KULE`, x, z, w, d });
+  floorSlabs.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, topY: y + h + .3, nTower: true });
+  const rec = { district: district.id, x, z, h, y }; N.towers.push(rec); return rec;
+}
+function nBuildAll() {
+  for (const dist of N_DISTRICTS) {
+    N.districts[dist.id] = { ...dist, built: [] };
+    const types = Object.keys(N_KIT).filter(t => !dist.has.includes(t));
+    let si = 0, off = 0;
+    for (const t of types) {
+      const k = N_KIT[t]; let p = null;
+      for (let tries = 0; tries < dist.seeds.length && !p; tries++) { const s = dist.seeds[(si + tries) % dist.seeds.length]; p = fFindPlot(s[0] + (off % 3) * 4, s[1] + Math.floor(off / 3) * 4, k.w + 1.5, k.d + 3 + (t === 'benzinlik' ? 8 : 0)); if (p && Math.hypot(p.x - s[0], p.z - s[1]) > 95) p = null; }
+      if (!p) { console.warn('[N] yer yok:', dist.name, t); continue; }
+      N.districts[dist.id].built.push(nBuild(t, dist, p.x, p.z - (t === 'benzinlik' ? 4 : 0)));
+      si++; off++;
+    }
+    if (dist.tower) nTower(dist, ...dist.tower);
+  }
+  try { Physics.count = -1; Physics.rebuild?.(); } catch (e) { }
+}
+function nPrisonGate(id) { const dist = N_DISTRICTS.find(d => d.id === id); if (!dist) return null; if (dist.gate) return dist.gate; const b = N.buildings.find(b => b.district === id && b.type === 'cezaevi'); return b ? b.gate : null; }
+// ---------- Renk havası: İstanbul GTA 4 karamsarlığı, Trabzon canlı ----------
+function nGradeTick() {
+  const tr = osmanPos.x > 1000 || osmanPos.x < -600;
+  const want = (gameState.phase !== 'playing' || gameState.isDead) ? 'none' : tr ? 'trabzon' : 'istanbul';
+  if (want === N.grade) return; N.grade = want;
+  const cv = document.getElementById('game-canvas'); if (!cv) return;
+  cv.style.transition = 'filter 2.5s ease';
+  cv.style.filter = want === 'trabzon' ? 'saturate(1.5) contrast(1.06) brightness(1.07)' : want === 'istanbul' ? 'saturate(.62) contrast(1.12) sepia(.2) brightness(.94)' : 'none';
+  try { if (scene.fog) scene.fog.color.setHex(want === 'trabzon' ? 0x9fd8ff : want === 'istanbul' ? 0x6f6a60 : scene.fog.color.getHex()); } catch (e) { }
+}
+function nInit() {
+  if (N.ready) return; if (!window.GAME?.ready || typeof B === 'undefined' || !B.places || typeof G === 'undefined' || !G.ready) return setTimeout(nInit, 500);
+  N.ready = true;
+  try { nBuildAll(); } catch (e) { console.error('[N] bina kiti', e); }
+  // Yakalandığın ilçenin cezaevi: hücre ortak, giriş/çıkış kapısı ilçeye göre.
+  const oldArrest = arrestOsman; arrestOsman = function (...a) { const id = nDistrictAt(osmanPos.x, osmanPos.z); const r = oldArrest.apply(this, a); if (r !== false && gameState.inPrison) { N.arrestDistrict = id; const dn = N_DISTRICTS.find(d => d.id === id)?.name || 'İlçe'; showToast(`🔒 ${dn} Cezaevi'ne götürüldün. Cezan bitince ${dn} Cezaevi kapısından çıkacaksın.`, 'amber'); } return r; };
+  const oldRelease = releaseFromPrison; releaseFromPrison = function (reason, escape) { const was = gameState.inPrison; const r = oldRelease.call(this, reason, escape); if (was && !gameState.inPrison && !escape && N.arrestDistrict) { const g = nPrisonGate(N.arrestDistrict); if (g) { Object.assign(osmanPos, { x: g.x, y: groundHeight(g.x, g.z) + .1, z: g.z }); osmanVel?.set?.(0, 0, 0); } N.arrestDistrict = null; } return r; };
+  setInterval(() => { try { nGradeTick(); } catch (e) { } }, 500);
+  GAME.testN = {
+    help: () => 'GAME.testN.list() • .go(ilçe,tip) • .tower(ilçe) • .selfCheck()',
+    list: () => N.buildings.map(b => b.district + ':' + b.type),
+    go: (d, t) => { const b = N.buildings.find(b => b.district === d && b.type === t); if (!b) return false; const gx = b.gate.x + b.face[0] * 6, gz = b.gate.z + b.face[1] * 6; Object.assign(osmanPos, { x: gx, y: groundHeight(gx, gz) + .1, z: gz }); gameState.yaw = Math.atan2(b.face[0], b.face[1]); return true; },
+    tower: d => { const t = N.towers.find(t => t.district === d); if (!t) return false; Object.assign(osmanPos, { x: t.x + 2, y: t.y + t.h + .35, z: t.z - 2 }); return true; },
+    selfCheck: () => {
+      const need = ['cezaevi', 'karakol', 'hastane', 'banka', 'market', 'silah', 'giyim', 'berber', 'benzinlik'];
+      const missing = []; for (const d of N_DISTRICTS) for (const t of need) if (!d.has.includes(t) && !N.buildings.some(b => b.district === d.id && b.type === t)) missing.push(d.id + ':' + t);
+      const overlaps = N.buildings.filter(b => fRoadOverlap(b.x, b.z, b.w, b.d)).length;
+      return { ready: N.ready, allDistrictsComplete: missing.length === 0, missing: missing.join(',') || '-', noRoadOverlap: overlaps === 0, towers: N.towers.length >= 4, maltepe: B.places.yeni_ilce?.name === 'Maltepe', prisonEveryDistrict: N_DISTRICTS.every(d => !!nPrisonGate(d.id)) };
+    }
+  };
+}
+nInit();
+</script>
 
 </body>
 </html>

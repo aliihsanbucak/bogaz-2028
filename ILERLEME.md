@@ -76,6 +76,6 @@ Test yardımcıları: `GAME.testF` … `GAME.testJ` (her birinde help() ve selfC
 Aşamalar:
 - [x] L — Kontrol, polis, zaman: mobil tuşları toparla, fare kontrolleri (sol tık vur/ateş, sağ tık nişan, tekerlek silah), 2 tuşu ile karakter değiştirme, oyun günü = gerçek 10 dk, aranma yavaş artsın, polis yavaş yetişsin + gelme süresi geri sayımı, polis önce kelepçe, daha zeki polis (son görülen yer, arama alanı, kuşatma, barikat)
 - [x] M — Telefon: cepte telefon + çıkarma animasyonu, açıkken oyun durmasın, ok tuşlarıyla kontrol, saat telefonda, ara sıra arayanlar, hackleme uygulaması (hackleyince aranma), tam ekran harita (M)
-- [ ] N — Dünya: Maltepe ilçesi, her ilçede hapishane ve her bina türü, merkezde yüksek binalar/seyir noktaları, Trabzon renkli + İstanbul GTA 4 karamsarlığı, bina hataları
+- [x] N — Dünya: Maltepe ilçesi, her ilçede hapishane ve her bina türü, merkezde yüksek binalar/seyir noktaları, Trabzon renkli + İstanbul GTA 4 karamsarlığı, bina hataları
 - [ ] O — Karakterler: Osman + Mert + Yusuf, karaktere özel değiştirme animasyonu (çay / omuz esnetme / horon), Kadir arada kavga çıkarır, düzgün diyaloglar, sesli konuşmalar, aksesuarlar (saat, kolye, bileklik)
 - [ ] P — Hareket ve dövüş: motosiklet, drift, araçta birinci şahıs kamera, dağ yokuşunda süspansiyon/eğim, bisiklet/uçak/helikopter animasyonları, dövüş animasyonları + güreş, fizik tepkileri, gerçekçilik
