@@ -77,5 +77,12 @@ Aşamalar:
 - [x] L — Kontrol, polis, zaman: mobil tuşları toparla, fare kontrolleri (sol tık vur/ateş, sağ tık nişan, tekerlek silah), 2 tuşu ile karakter değiştirme, oyun günü = gerçek 10 dk, aranma yavaş artsın, polis yavaş yetişsin + gelme süresi geri sayımı, polis önce kelepçe, daha zeki polis (son görülen yer, arama alanı, kuşatma, barikat)
 - [x] M — Telefon: cepte telefon + çıkarma animasyonu, açıkken oyun durmasın, ok tuşlarıyla kontrol, saat telefonda, ara sıra arayanlar, hackleme uygulaması (hackleyince aranma), tam ekran harita (M)
 - [x] N — Dünya: Maltepe ilçesi, her ilçede hapishane ve her bina türü, merkezde yüksek binalar/seyir noktaları, Trabzon renkli + İstanbul GTA 4 karamsarlığı, bina hataları
-- [ ] O — Karakterler: Osman + Mert + Yusuf, karaktere özel değiştirme animasyonu (çay / omuz esnetme / horon), Kadir arada kavga çıkarır, düzgün diyaloglar, sesli konuşmalar, aksesuarlar (saat, kolye, bileklik)
-- [ ] P — Hareket ve dövüş: motosiklet, drift, araçta birinci şahıs kamera, dağ yokuşunda süspansiyon/eğim, bisiklet/uçak/helikopter animasyonları, dövüş animasyonları + güreş, fizik tepkileri, gerçekçilik
+- [x] O — Karakterler: Osman + Mert + Yusuf, karaktere özel değiştirme animasyonu (çay / omuz esnetme / horon), Kadir arada kavga çıkarır, düzgün diyaloglar, sesli konuşmalar, aksesuarlar (saat, kolye, bileklik)
+- [x] P — Hareket ve dövüş: motosiklet, drift, araçta birinci şahıs kamera, dağ yokuşunda süspansiyon/eğim, bisiklet/uçak/helikopter animasyonları, dövüş animasyonları + güreş, fizik tepkileri, gerçekçilik
+
+### Prompt 3 — bitti (15 Aralık 2026)
+- Tüm aşamalar (L–P) tamam; öz-kontroller F, G, H, I, J, M, N, O, P "ok".
+- Yeni tuşlar: 2 = karakter (basılı tut = çark), C = güreş, M = harita, N = radyo, Boşluk + yön = drift (araçta), Shift = motosiklette şaha kalkma, V = araçta 1. şahıs.
+- Motosikletler: Üsküdar, Maltepe, Kartal, Pendik, Trabzon + Mert'in kurye motoru.
+- P bloğu Gemini (Neon) ile ikinci göz incelemesinden geçti; doğrulanan 9 bulgu düzeltildi.
+- Bilinen küçük sorun: Kartal karasında konum etiketi "Kartal Büyükada" yazabiliyor (G'den kalma).

@@ -7232,7 +7232,7 @@ function buildVehicleLOD(car) {
 }
 function updateVehicleLOD(car,p) {
   if(!car.modelApplied&&!car.bicycle&&CAR_MODELS[car.bodyType])applyCarModel(car);
-  if(car.bicycle){car.mesh.visible=car===gameState.inVehicle||dDistance(car.mesh.position,p)<90;return;}
+  if(car.bicycle||car.pMoto){car.mesh.visible=(car===gameState.inVehicle||dDistance(car.mesh.position,p)<90)&&!(car.pMoto&&car.jUnavailable&&car!==gameState.inVehicle);return;}
   const distance=Math.hypot(car.mesh.position.x-p.x,car.mesh.position.z-p.z);
   car.mesh.visible=car===gameState.inVehicle||distance<(GAME.quality==='low'?90:140);
   if(!car.mesh.visible)return;
@@ -8528,7 +8528,7 @@ function dPanel(title,html){cPanel(title,html,'stageD');}
 function dProp(type,x,z,y=1){const safe=gPropSpot(x,z,1,1);if(safe){x=safe.x;z=safe.z;}const shape=type==='cone'?'ConeGeometry':type==='bin'?'CylinderGeometry':'BoxGeometry',args=type==='cone'?[.4,1,10]:type==='bin'?[.4,.32,.9,10]:[.8,.8,.8];const mesh=cMesh(shape,args,type==='cone'?0xfb923c:type==='bin'?0x475569:0x9a6c39,scene);mesh.position.set(x,groundHeight(x,z)+y,z);mesh.userData.dynamic=true;const p={mesh,velocity:new THREE.Vector3(),mass:type==='cone'?3:14,radius:.45,spin:0,type};D.props.push(p);return p;}
 function dPhysicsTick(dt){const bodies=[];D.impactCooldown=Math.max(0,D.impactCooldown-dt);
   for(const p of D.props){if(dDistance(p.mesh.position)>120)continue;Physics.integrate(p.mesh.position,p.velocity,dt,{radius:p.radius,height:.8,offset:.42,box:{x:.4,z:.4},restitution:.28,friction:2});if(p.spin>.01){p.mesh.rotation.z+=p.spin*dt;p.mesh.rotation.x+=p.velocity.z*dt;p.spin*=Math.exp(-1.7*dt);}bodies.push({id:dBodyId(p),p:p.mesh.position,v:p.velocity,r:p.radius,mass:p.mass,prop:p});}
-  for(const car of vehicles)if(!car.exploded&&!car.jUnavailable&&dDistance(car.mesh.position)<120)bodies.push({id:dBodyId(car),p:car.mesh.position,v:car.velocity||(car.velocity=new THREE.Vector3()),r:car.bicycle?.65:1.6,mass:car.mass||1200,car});
+  for(const car of vehicles)if(!car.exploded&&!car.jUnavailable&&dDistance(car.mesh.position)<120)bodies.push({id:dBodyId(car),p:car.mesh.position,v:car.velocity||(car.velocity=new THREE.Vector3()),r:car.bicycle||car.pMoto?.65:1.6,mass:car.mass||1200,car});
   for(const npc of npcs)if(!npc.dProtected&&!npc.iDormant&&!npc.iBike&&dDistance(npc.mesh.position)<100)bodies.push({id:dBodyId(npc),p:npc.mesh.position,v:npc.velocity||(npc.velocity=new THREE.Vector3()),r:.45,mass:75,npc});
   if(!gameState.inVehicle&&!GAME.flight&&!GAME.I?.flight&&!GAME.I?.jetActive)bodies.push({id:0,p:osmanPos,v:osmanVel,r:.45,mass:80,player:true});Physics.pairs(bodies,dt);if(gameState.inVehicle){osmanPos.x=gameState.inVehicle.mesh.position.x;osmanPos.z=gameState.inVehicle.mesh.position.z;}
 }
@@ -8557,10 +8557,10 @@ function dVehiclesTick(dt,now){if(!D.ready)return;
     else if((v.isPolice||v.dAgent)&&gameState.wanted>0&&!gameState.inPrison){v.routeTimer=(v.routeTimer||0)-dt;const target=lCarTarget(v);if(!v.route||v.routeTimer<=0){v.route=dRoadRoute(v.mesh.position,target);v.routeTimer=4;}while(v.route.length>1&&dDistance(v.route[0],v.mesh.position)<7)v.route.shift();const t=v.route[0]||target,desired=Math.atan2(t.x-v.mesh.position.x,t.z-v.mesh.position.z),angle=Math.atan2(Math.sin(desired-v.heading),Math.cos(desired-v.heading));steer=dClamp(angle*2,-1,1);gas=dDistance(target,v.mesh.position)>7?.55:0;brake=Math.abs(angle)>1.2||dDistance(target,v.mesh.position)<6;if(v.sirenLight)v.sirenLight.material.color.setHex(Math.floor(now/150)%2?0x3b82f6:0xef4444);}
     else if(v.aiPatrol&&!v.isPolice){gas=.28;brake=trafficLights.some(t=>t.state==='red'&&dDistance(t,v.mesh.position)<12);}
     const f=new THREE.Vector3(Math.sin(v.heading),0,Math.cos(v.heading)),side=new THREE.Vector3(f.z,0,-f.x),forward=v.velocity.dot(f),lateral=v.velocity.dot(side),massFactor=1200/v.mass;
-    const accel=v.baseAccel*(1+u.turbo*.16)*(v.bicycle?.08:massFactor);v.velocity.addScaledVector(f,gas*accel*dt);v.velocity.addScaledVector(side,-lateral*(1-Math.exp(-(3+u.tires*1.3)*dt)));v.velocity.multiplyScalar(Math.exp(-(brake?5+u.brakes*1.7:gas?.12:1.1)*dt));
-    const max=v.baseSpeed*(1+u.engine*.1)*(player&&Input.actions.sprint&&!v.bicycle?1.15:1),speed=v.velocity.length();if(speed>max)v.velocity.multiplyScalar(max/speed);if(Math.abs(forward)>.25)v.heading+=steer*Math.sign(forward)*Math.min(1.8,4/(1+Math.abs(forward)*.07))*dt;
-    const old=v.mesh.position.clone(),halfL=(v.iLength||4)/2,halfW=v.iService?1.2:1,box=v.bicycle?{x:.35,z:.9}:{x:Math.abs(Math.cos(v.heading))*halfW+Math.abs(Math.sin(v.heading))*halfL,z:Math.abs(Math.sin(v.heading))*halfW+Math.abs(Math.cos(v.heading))*halfL};
-    const result=Physics.integrate(v.mesh.position,v.velocity,dt,{radius:v.bicycle?.6:1.5,height:1.5,box,friction:0,restitution:.18});if(!isOnWalkableLand(v.mesh.position.x,v.mesh.position.z)){v.mesh.position.copy(old);v.velocity.multiplyScalar(-.2);if(v.aiPatrol)v.heading+=Math.PI;}
+    const accel=v.baseAccel*(1+u.turbo*.16)*(v.bicycle?.08:massFactor);v.velocity.addScaledVector(f,gas*accel*dt);v.velocity.addScaledVector(side,-lateral*(1-Math.exp(-(3+u.tires*1.3)*(v.pGrip??1)*dt)));v.velocity.multiplyScalar(Math.exp(-(brake?(v.pDrift?.55:5+u.brakes*1.7):gas?.12:1.1)*dt));
+    const max=v.baseSpeed*(1+u.engine*.1)*(player&&Input.actions.sprint&&!v.bicycle?1.15:1),speed=v.velocity.length();if(speed>max)v.velocity.multiplyScalar(max/speed);if(Math.abs(forward)>.25)v.heading+=steer*Math.sign(forward)*Math.min(1.8,4/(1+Math.abs(forward)*.07))*(v.pSteer??1)*dt;
+    const old=v.mesh.position.clone(),halfL=(v.iLength||4)/2,halfW=v.iService?1.2:1,box=v.bicycle||v.pMoto?{x:.35,z:.9}:{x:Math.abs(Math.cos(v.heading))*halfW+Math.abs(Math.sin(v.heading))*halfL,z:Math.abs(Math.sin(v.heading))*halfW+Math.abs(Math.cos(v.heading))*halfL};
+    const result=Physics.integrate(v.mesh.position,v.velocity,dt,{radius:v.bicycle||v.pMoto?.6:1.5,height:1.5,box,friction:0,restitution:.18});if(!isOnWalkableLand(v.mesh.position.x,v.mesh.position.z)){v.mesh.position.copy(old);v.velocity.multiplyScalar(-.2);if(v.aiPatrol)v.heading+=Math.PI;}
     if(result.impact>5&&v.hitCooldown<=0){damageVehicle(v,result.impact*.65,'Duvar / engel');if(v.aiPatrol)v.heading+=Math.PI*.6;}
     v.speed=v.velocity.dot(f);v.mesh.rotation.set(Math.sin(D.clock*9)*Math.min(.018,Math.abs(v.speed)*.0007)-gas*.018,v.heading,-steer*Math.abs(v.speed)*.0018);v.chassis.position.y+=(Math.sin(D.clock*11)*.025*Math.min(1,Math.abs(v.speed)/8)-v.chassis.position.y+(v.dChassisY??(v.dChassisY=v.chassis.position.y)))*Math.min(1,dt*7);v.wheels.forEach(w=>w.rotation.x+=v.speed*dt*1.5);
   }
@@ -9550,7 +9550,7 @@ function hCarDoor(v){if(v.bicycle||v.hMotor||v.hDoor)return v.hDoor;const pivot=
   pivot.position.set(-w*.51,y,.65);const panel=new THREE.Mesh(new THREE.BoxGeometry(.075,.58,1.12),v.chassis.material);panel.position.z=-.56;panel.castShadow=true;pivot.add(panel);const glass=cMesh('BoxGeometry',[.055,.38,.95],0x517b8c,pivot,0,.47,-.54);cMesh('BoxGeometry',[.08,.06,.19],0xcbd5e1,pivot,-.06,.1,-.86);v.mesh.add(pivot);v.hDoor={pivot,panel,glass,t:0,duration:1.35};return v.hDoor;
 }
 function hOpenCarDoor(v){const d=hCarDoor(v);if(d){d.t=0;d.active=true;}return d;}
-function hCarTransition(v,exit=false,done=null){if(H.transition||!v||v.exploded)return false;if(v.bicycle||v.hMotor){if(exit){gameState.inVehicle=null;osmanPos.x=v.mesh.position.x-1.5;}else{enterVehicleBeforeH(v);if(v.hMotor)gameState.cameraMode='third';}return true;}
+function hCarTransition(v,exit=false,done=null){if(H.transition||!v||v.exploded)return false;if(v.bicycle||v.hMotor||v.pMoto){if(exit){gameState.inVehicle=null;osmanPos.x=v.mesh.position.x-1.5;}else{enterVehicleBeforeH(v);if((v.hMotor||v.pMoto)&&gameState.cameraMode!=='first')gameState.cameraMode='third';}return true;}
   hClearStones();hOpenCarDoor(v);const side=new THREE.Vector3(-2.1,0,-.1).applyAxisAngle(new THREE.Vector3(0,1,0),v.heading).add(v.mesh.position);const dest={x:side.x,y:getGroundHeightAt(side.x,side.z,v.mesh.position.y),z:side.z};
   if(exit&&!hFreeTile(dest.x,dest.y,dest.z)){showToast('Kapının yanında inecek yer yok. Aracı biraz ilerlet.','amber');return false;}
   v.speed=0;v.velocity?.set(0,0,0);H.transition={v,exit,t:0,start:exit?{x:v.mesh.position.x,y:v.mesh.position.y,z:v.mesh.position.z}:{...osmanPos},dest,camera:gameState.cameraMode,done,committed:false};gameState.cameraMode='third';Input.clear();if(exit){gameState.inVehicle=null;Object.assign(osmanPos,H.transition.start);}return true;
@@ -10047,8 +10047,8 @@ function jCarBody(year,kind='car',color=0x24352c){const g=new THREE.Group(),bus=
   for(const x of [-.65,.65])box([.3,.2,.09],0xffe4a3,x,.85,len*.48);
   if(kind==='taxi')box([.7,.25,.35],0xffd440,0,2.02,0);return iMerge(g);
 }
-function jPrepareVehicle(v,index){if(J.vehicles.has(v)||v.bicycle||v.jHorse)return;const modern=v.mesh.children.map(o=>[o,o.visible]),kind=v.iService==='bus'?'bus':v.iService==='minibus'?'minibus':v.iService==='taxi'||v.name?.includes('Taksi')?'taxi':'car',a=jCarBody(1950,kind,[0x20201f,0x293b42,0x3e4331,0x6b3631,0xcabb96][index%5]),b=jCarBody(1990,kind,kind==='taxi'?0xf4ca27:[0xddd8c9,0x8b3030,0x486887,0x8b8985][index%4]);v.mesh.add(a,b);a.visible=b.visible=false;J.vehicles.set(v,{modern,a,b,unavailable:!!v.gUnavailable,index});}
-function jVehicleFrame(v,index){jPrepareVehicle(v,index);const r=J.vehicles.get(v);if(v.bicycle)return;if(v.jHorse){v.mesh.visible=J.year===1950&&dDistance(v.mesh.position)<150;v.gUnavailable=v.jUnavailable=J.year!==1950;for(const o of v.mesh.children)o.visible=o===v.jBody;return;}if(!r)return;const allowed=!(J.year===1950&&(jOnIsland(v.mesh.position)||v.hMotor||r.index%4!==0))&&!(J.year!==2028&&v.bodyType==='sports');v.jUnavailable=!allowed;v.gUnavailable=r.unavailable||!allowed;
+function jPrepareVehicle(v,index){if(J.vehicles.has(v)||v.bicycle||v.pMoto||v.jHorse)return;const modern=v.mesh.children.map(o=>[o,o.visible]),kind=v.iService==='bus'?'bus':v.iService==='minibus'?'minibus':v.iService==='taxi'||v.name?.includes('Taksi')?'taxi':'car',a=jCarBody(1950,kind,[0x20201f,0x293b42,0x3e4331,0x6b3631,0xcabb96][index%5]),b=jCarBody(1990,kind,kind==='taxi'?0xf4ca27:[0xddd8c9,0x8b3030,0x486887,0x8b8985][index%4]);v.mesh.add(a,b);a.visible=b.visible=false;J.vehicles.set(v,{modern,a,b,unavailable:!!v.gUnavailable,index});}
+function jVehicleFrame(v,index){if(v.pMoto){v.jUnavailable=v.gUnavailable=J.year===1950;return;}jPrepareVehicle(v,index);const r=J.vehicles.get(v);if(v.bicycle)return;if(v.jHorse){v.mesh.visible=J.year===1950&&dDistance(v.mesh.position)<150;v.gUnavailable=v.jUnavailable=J.year!==1950;for(const o of v.mesh.children)o.visible=o===v.jBody;return;}if(!r)return;const allowed=!(J.year===1950&&(jOnIsland(v.mesh.position)||v.hMotor||r.index%4!==0))&&!(J.year!==2028&&v.bodyType==='sports');v.jUnavailable=!allowed;v.gUnavailable=r.unavailable||!allowed;
   if(J.year!==2028){for(const o of v.mesh.children)if(o!==r.a&&o!==r.b)o.visible=false;r.a.visible=J.year===1950;r.b.visible=J.year===1990;v.mesh.visible=allowed&&!r.unavailable&&dDistance(v.mesh.position)<140;}else{r.a.visible=r.b.visible=false;}
 }
 function jTram(){const g=new THREE.Group();for(const [index,color]of [0xb7352c,0x37694a].entries()){const z=-index*7.6;cMesh('BoxGeometry',[2.4,1.45,6.7],color,g,0,1.1,z);cMesh('BoxGeometry',[2.4,1.1,6.7],0xe5d4ae,g,0,2.2,z);for(const side of [-1,1])for(let k=0;k<5;k++)cMesh('BoxGeometry',[.05,.75,.8],0x476471,g,side*1.22,2.2,z-2.3+k*1.15);cMesh('BoxGeometry',[2.6,.2,7],0x4a3c31,g,0,2.85,z);for(const side of [-1,1])for(const zz of [-2.3,2.3]){const w=cMesh('CylinderGeometry',[.35,.35,.2,8],0x242424,g,side*1.1,.4,z+zz);w.rotation.z=Math.PI/2;}}
@@ -10980,6 +10980,281 @@ body.touch-device #o-say{bottom:250px;font-size:12px}
 body.touch-device #touch-actions [data-o-char]{right:168px;bottom:4px;width:44px;height:44px}
 body.touch-device #touch-actions [data-o-char] .l-txt{display:none}
 @media (max-width:520px){#o-wheel .o-ring{width:280px;height:280px}#o-wheel .o-slot{width:112px;transform:translate(-50%,-50%) rotate(var(--a)) translate(100px) rotate(calc(-1 * var(--a)))}#o-wheel .o-slot.sel{transform:translate(-50%,-50%) rotate(var(--a)) translate(100px) rotate(calc(-1 * var(--a))) scale(1.08)}}
+</style>
+
+<script>
+// ===== [P] HAREKET VE DÖVÜŞ: MOTOSİKLET, DRIFT, ARAÇ İÇİ KAMERA, YOKUŞ SÜSPANSİYONU, UÇUŞ/BİSİKLET ANİMASYONU, DÖVÜŞ TEPKİSİ, GÜREŞ =====
+const P = { ready: false, motos: [], drift: null, skids: [], skidI: 0, cockpit: null, heli: { yaw: 0, vel: new THREE.Vector3(), last: null }, punch: null, grapple: null, shake: 0, lastScreech: 0 };
+const P_MOTO_SPOTS = [
+  ['Üsküdar', -378, 28, 0xdc2626], ['Maltepe', -455, 160, 0x2563eb], ['Kartal', -300, 205, 0x16a34a], ['Pendik', 40, 280, 0xf59e0b], ['Trabzon', 1606, 52, 0x7f1d1d]
+];
+
+// ---------- Motosiklet ----------
+function pMotoModel(color) {
+  const g = new THREE.Group(), m = (geo, col, x, y, z, rx = 0, ry = 0, rz = 0, metal = .3) => { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, metalness: metal, roughness: .45 })); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
+  const wheels = [];
+  for (const z of [-.72, .72]) { const w = new THREE.Group(); w.position.set(0, .36, z); const tire = new THREE.Mesh(new THREE.TorusGeometry(.3, .09, 8, 18), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .95 })); tire.rotation.y = Math.PI / 2; const rim = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .06, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: .9, roughness: .2 })); rim.rotation.z = Math.PI / 2; w.add(tire, rim); g.add(w); wheels.push(w); }
+  m(new THREE.BoxGeometry(.32, .32, .62), color, 0, .78, .18, -.12, 0, 0, .6);           // depo
+  m(new THREE.BoxGeometry(.3, .12, .62), 0x111827, 0, .86, -.34);                       // sele
+  m(new THREE.BoxGeometry(.26, .3, .5), 0x374151, 0, .52, -.02, 0, 0, 0, .7);             // motor
+  m(new THREE.CylinderGeometry(.045, .045, .9, 8), 0x9ca3af, .16, .42, -.42, Math.PI / 2 - .25, 0, 0, .9); // egzoz
+  const fork = m(new THREE.CylinderGeometry(.035, .035, .72, 8), 0xd1d5db, 0, .72, .62, .35, 0, 0, .9);
+  const bar = m(new THREE.CylinderGeometry(.025, .025, .7, 8), 0x111827, 0, 1.08, .5, 0, 0, Math.PI / 2);
+  m(new THREE.SphereGeometry(.09, 10, 8), 0xfef3c7, 0, .98, .74).material.emissive = new THREE.Color(0xfde68a);
+  m(new THREE.BoxGeometry(.2, .1, .08), 0xef4444, 0, .86, -.68).material.emissive = new THREE.Color(0x991b1b);
+  m(new THREE.BoxGeometry(.36, .06, .5), color, 0, .7, -.62, .2, 0, 0, .6);               // arka çamurluk
+  g.userData.pWheels = wheels; g.userData.pBar = bar; g.userData.pFork = fork;
+  return g;
+}
+function pMakeMoto(v, color = 0xdc2626, name = 'Motosiklet') {
+  const jr = typeof J !== 'undefined' && J.vehicles?.get(v); if (jr) { v.mesh.remove(jr.a, jr.b); J.vehicles.delete(v); }
+  for (let i = v.mesh.children.length - 1; i >= 0; i--) { const o = v.mesh.children[i]; if (o.userData.pMotoBody) v.mesh.remove(o); else o.visible = false; }
+  if (v.lod) { v.mesh.remove(v.lod); v.lod = null; v.detailChildren = []; }
+  const body = pMotoModel(color); body.userData.pMotoBody = true; v.mesh.add(body);
+  Object.assign(v, { pMoto: true, pBody: body, bicycle: false, name, mass: 210, maxSpeed: 40, baseSpeed: 40, accel: 2.1, baseAccel: 2.1, modelApplied: true });
+  v.wheels = []; v.mesh.rotation.order = 'YXZ'; dCarSetup(v); P.motos.includes(v) || P.motos.push(v);
+  return v;
+}
+function pSpawnMotos() {
+  for (const [area, x, z, col] of P_MOTO_SPOTS) {
+    const s = gPropSpot(x, z, 1.4, 2.6) || { x, z };
+    const v = createCar({ x: s.x, z: s.z, name: area + ' Motosikleti', maxSpeed: 40, accel: 2.1, price: 0, color: col, hasDriver: false, bodyType: 'sedan' });
+    v.mesh.position.y = groundHeight(s.x, s.z); pMakeMoto(v, col, area + ' Motosikleti');
+  }
+  if (H.motor && !H.motor.pMoto) { H.motor.mesh.children.forEach(o => o.visible = false); pMakeMoto(H.motor, 0xea580c, 'Mert’in Kurye Motoru'); H.motor.maxSpeed = H.motor.baseSpeed = 36; }
+}
+function pRiderPose(body, v, dt) {
+  const u = body.userData; if (!u?.leftLeg) return;
+  body.visible = gameState.cameraMode !== 'first';
+  const lean = v.pLean || 0;
+  body.position.copy(v.mesh.position); body.position.y += .2 + (v.pLift || 0);
+  body.rotation.order = 'YXZ'; body.rotation.set(-.25 + (v.mesh.rotation.x || 0), v.heading, lean * 1.1);
+  body.position.x += Math.cos(v.heading) * lean * -.25; body.position.z -= Math.sin(v.heading) * lean * -.25;
+  u.leftLeg.rotation.x = u.rightLeg.rotation.x = -1.25; u.leftShin.rotation.x = u.rightShin.rotation.x = 1.4;
+  u.leftLeg.rotation.z = -.18; u.rightLeg.rotation.z = .18;
+  u.leftArm.rotation.x = u.rightArm.rotation.x = -1.15; u.leftArm.rotation.z = -.2; u.rightArm.rotation.z = .2; u.leftFore.rotation.x = u.rightFore.rotation.x = -.3;
+  if (Math.abs(v.speed) < .8) { u.leftLeg.rotation.x = -.35; u.leftShin.rotation.x = .2; u.leftLeg.rotation.z = -.35; }   // durunca ayak yere
+  if (u.headGroup) u.headGroup.rotation.set(.18, gameState.vehCamYawOffset * .3, -lean * .4);
+}
+
+// ---------- Araç kareleri: eğim, süspansiyon, yatma, drift ----------
+function pDriftTick(v, dt) {
+  const a = Input.actions, f = new THREE.Vector3(Math.sin(v.heading), 0, Math.cos(v.heading)), side = new THREE.Vector3(f.z, 0, -f.x);
+  const fwd = v.velocity.dot(f), lat = v.velocity.dot(side), steer = (a.left ? 1 : 0) - (a.right ? 1 : 0);
+  const sliding = Math.abs(lat) > 2.6 && Math.abs(fwd) > 6;
+  if (sliding) {
+    P.drift ||= { t: 0, best: 0 }; P.drift.t += dt; P.drift.angle = Math.abs(Math.atan2(lat, Math.abs(fwd)));
+    const back = v.mesh.position.clone().addScaledVector(f, v.pMoto ? -.7 : -1.4);
+    for (const s of v.pMoto ? [0] : [-.85, .85]) { const p = back.clone().addScaledVector(side, s); p.y = groundHeight(p.x, p.z) + .06; if (Math.random() < .55) emitParticles(p.clone().setY(p.y + .3), 0xd1d5db, 2, 1.4); pSkid(p, v.heading); }
+    if (performance.now() - P.lastScreech > 140) { P.lastScreech = performance.now(); tone(380 + Math.random() * 120, .12, .02, 'sawtooth', 'effects', 0, 300); }
+    pDriftHud(true);
+  } else if (P.drift) {
+    if (P.drift.t > .45) { const t = P.drift.t, money = Math.round(t * t * 35 + t * 40); gameState.money += money; showToast(`🔥 Drift ${t.toFixed(1)} sn • +₺${money}`, 'amber'); tone(880, .1, .04, 'triangle'); }
+    P.drift = null; pDriftHud(false);
+  }
+}
+function pDriftState(v) {
+  // Fizik alt adımlarından ÖNCE: el freni hızı öldürmeden kayma moduna geç.
+  const a = Input.actions, f = new THREE.Vector3(Math.sin(v.heading), 0, Math.cos(v.heading)), fwd = v.velocity.dot(f), steer = (a.left ? 1 : 0) - (a.right ? 1 : 0);
+  if (!v.bicycle && a.jump && steer && Math.abs(fwd) > 9) { v.pDrift = true; v.pGrip = v.pMoto ? .35 : .14; v.pSteer = v.pMoto ? 1.25 : 1.75; }
+  else if (v.pDrift && (!a.jump || Math.abs(fwd) < 5)) { v.pDrift = false; v.pGrip = 1; v.pSteer = 1; }
+  else if (!v.pDrift) { v.pGrip = 1; v.pSteer = 1; }
+}
+function pDriftHud(on) {
+  let el = document.getElementById('p-drift'); if (!el) { el = document.createElement('div'); el.id = 'p-drift'; document.body.appendChild(el); }
+  if (!el.firstChild) el.innerHTML = '🔥 DRIFT <b>0.0</b> sn <small>0°</small>';
+  el.classList.toggle('show', on); if (on && P.drift) { const b = el.querySelector('b'), sm = el.querySelector('small'), t = P.drift.t.toFixed(1), a = Math.round(P.drift.angle * 57) + '°'; if (b.textContent !== t) b.textContent = t; if (sm.textContent !== a) sm.textContent = a; }
+}
+function pSkid(p, heading) {
+  if (!P.skidMat) { P.skidMat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); P.skidGeo = new THREE.PlaneGeometry(.26, .55); }
+  let m = P.skids[P.skidI]; if (!m) { m = new THREE.Mesh(P.skidGeo, P.skidMat); m.rotation.order = 'YXZ'; scene.add(m); P.skids[P.skidI] = m; }
+  m.position.copy(p); m.rotation.set(-Math.PI / 2, heading, 0); m.visible = true; P.skidI = (P.skidI + 1) % 160;
+}
+function pVehicleFrame(dt) {
+  const pv = gameState.inVehicle;
+  for (const v of vehicles) {
+    if (!v.mesh?.visible || v.exploded || v.jHorse) continue;
+    if (v !== pv && (v.pDrift || (v.pGrip ?? 1) !== 1)) { v.pDrift = false; v.pGrip = 1; v.pSteer = 1; }
+    if (P.tickFrame !== GAME.frames) continue;
+    const near = v === pv || Math.hypot(v.mesh.position.x - osmanPos.x, v.mesh.position.z - osmanPos.z) < 70; if (!near) continue;
+    if (v.mesh.rotation.order !== 'YXZ') v.mesh.rotation.order = 'YXZ';
+    const p = v.mesh.position, h = v.heading || 0, fx = Math.sin(h), fz = Math.cos(h), L = v.pMoto || v.bicycle ? .75 : (v.iLength || 4) * .38, W = v.pMoto || v.bicycle ? 0 : .9;
+    const g0 = groundHeight(p.x, p.z), onTerrain = Math.abs(p.y - g0) < 1.2;
+    let pitch = 0, roll = 0;
+    if (onTerrain) {
+      const hF = groundHeight(p.x + fx * L, p.z + fz * L), hB = groundHeight(p.x - fx * L, p.z - fz * L);
+      pitch = -Math.atan2(hF - hB, 2 * L);
+      if (W) { const hR = groundHeight(p.x + fz * W, p.z - fx * W), hL = groundHeight(p.x - fz * W, p.z + fx * W); roll = Math.atan2(hR - hL, 2 * W); }
+    }
+    const k = Math.min(1, dt * 6), dp = pitch - (v.pPitch || 0);
+    v.pPitch = (v.pPitch || 0) + dp * k; v.pRoll = (v.pRoll || 0) + (roll - (v.pRoll || 0)) * k;
+    // Süspansiyon: eğim değişince gövde yaylanır.
+    const cdt = Math.min(dt, .05);
+    v.pSusV = cClamp((v.pSusV || 0) + (-(v.pSus || 0) * 60 - (v.pSusV || 0) * 9 + Math.abs(dp) * 40 * Math.min(1, Math.abs(v.speed || 0) / 10)) * cdt, -2, 2);
+    v.pSus = cClamp((v.pSus || 0) + v.pSusV * cdt, -.12, .12);
+    v.mesh.rotation.x += v.pPitch; v.mesh.rotation.z += v.pRoll;
+    if (v.chassis && !v.pMoto && Number.isFinite(v.dChassisY)) v.chassis.position.y = Math.min(v.chassis.position.y, v.dChassisY + .03) - v.pSus * .6;
+    if (v.pMoto || v.bicycle) {
+      const steer = v === pv ? (Input.actions.left ? 1 : 0) - (Input.actions.right ? 1 : 0) : 0;
+      v.pLean = (v.pLean || 0) + ((-steer * Math.min(1, Math.abs(v.speed || 0) / 14) * (v.pMoto ? .55 : .35)) - (v.pLean || 0)) * Math.min(1, dt * 5);
+      v.mesh.rotation.z = v.pLean + v.pRoll;
+      if (v.pMoto) {
+        const wheelie = v === pv && Input.actions.sprint && Math.abs(v.speed) > 4 && Math.abs(v.speed) < 22;
+        v.pWheelie = (v.pWheelie || 0) + ((wheelie ? .38 : 0) - (v.pWheelie || 0)) * Math.min(1, dt * 4);
+        v.mesh.rotation.x -= v.pWheelie; v.pLift = v.pWheelie * .35;
+        v.pBody.userData.pWheels.forEach(w => w.rotation.x += (v.speed || 0) * dt * 3);
+        v.pBody.userData.pBar.rotation.y = steer * .35;
+      }
+    }
+    if (v === pv) pDriftTick(v, dt);
+  }
+  if (pv && (pv.pMoto) && !gameState.isDead) { const body = getActiveMesh(); if (body) pRiderPose(body, pv, dt); }
+  if (pv?.bicycle) { const body = getActiveMesh(); if (body) { body.rotation.order = 'YXZ'; body.rotation.x = Input.actions.sprint ? -.45 : -.2; body.rotation.z = (pv.pLean || 0) * 1.2; if (Input.actions.sprint) body.position.y += .12; } }
+  if (!pv && P.drift) { P.drift = null; pDriftHud(false); }
+  if (P.rode && !pv) { const b = getActiveMesh(); if (b) { b.rotation.x = b.rotation.z = 0; const u = b.userData; if (u?.leftLeg) { u.leftLeg.rotation.z = u.rightLeg.rotation.z = 0; u.headGroup?.rotation.set(0, 0, 0); } } }
+  P.rode = !!(pv && (pv.pMoto || pv.bicycle));
+}
+
+// ---------- Araç içi birinci şahıs ----------
+function pCockpit() {
+  if (P.cockpit) return P.cockpit;
+  const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .7 });
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(1.7, .28, .45), mat(0x1f2937)); dash.position.set(.35, .98, .62); g.add(dash);
+  const wheel = new THREE.Group(); wheel.position.set(0, 1.1, .45); wheel.rotation.x = -1.15; const rim = new THREE.Mesh(new THREE.TorusGeometry(.19, .025, 8, 22), mat(0x111111)); const spoke = new THREE.Mesh(new THREE.BoxGeometry(.36, .03, .03), mat(0x111111)); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .04, 10), mat(0x374151)); hub.rotation.x = Math.PI / 2; wheel.add(rim, spoke, hub); g.add(wheel);
+  for (const x of [-.55, 1.25]) { const pil = new THREE.Mesh(new THREE.BoxGeometry(.07, .75, .07), mat(0x111827)); pil.position.set(x, 1.45, .75); pil.rotation.x = -.45; g.add(pil); }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, .05, 1.4), mat(0x1f2937)); roof.position.set(.35, 1.85, -.1); g.add(roof);
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(.28, .08, .03), mat(0x0f172a)); mirror.position.set(.35, 1.72, .55); g.add(mirror);
+  const gauge = new THREE.Mesh(new THREE.CircleGeometry(.07, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })); gauge.position.set(0, 1.08, .4); gauge.rotation.x = -.9; g.add(gauge);
+  g.userData.wheel = wheel; P.cockpit = g; return g;
+}
+function pFirstPersonCam(dt) {
+  const v = gameState.inVehicle;
+  const ck = P.cockpit; if (ck) ck.visible = false;
+  if (!v || gameState.cameraMode !== 'first' || gameState.isDead || I.flight || GAME.flight || H.transition) { document.body.classList.remove('p-fpv'); return; }
+  document.body.classList.add('p-fpv');
+  const bike = v.pMoto || v.bicycle, seat = new THREE.Vector3(bike ? 0 : -.42, bike ? 1.45 : 1.38, bike ? -.3 : -.15);
+  if (!bike) { const c = pCockpit(); if (c.parent !== v.mesh) v.mesh.add(c); c.position.set(-.42, 0, -.15); c.visible = true; c.userData.wheel.rotation.z = -((Input.actions.left ? 1 : 0) - (Input.actions.right ? 1 : 0)) * .9; }
+  v.mesh.updateMatrixWorld(true); const world = seat.clone().applyMatrix4(v.mesh.matrixWorld);
+  camera.position.copy(world);
+  const yaw = v.heading + Math.PI + (gameState.vehCamYawOffset || 0), pitch = -(v.mesh.rotation.x || 0) * .8 + (gameState.vehCamPitchOffset || 0) * .6 - (bike ? .14 : .04);
+  camera.rotation.order = 'YXZ'; camera.rotation.set(pitch, yaw, -(v.mesh.rotation.z || 0) * .35);
+  const body = getActiveMesh(); if (body && bike) body.visible = false;
+  if (Math.abs(v.speed) > 25) { camera.position.x += (Math.random() - .5) * .02; camera.position.y += (Math.random() - .5) * .02; }
+}
+
+// ---------- Helikopter ve uçak ----------
+function pAirFrame(dt) {
+  const h = I.flight;
+  if (h && !h.autopilot) {
+    const p = h.mesh.position, st = P.heli; if (!st.last) { st.last = p.clone(); st.yaw = h.mesh.rotation.y; st.vel.set(0, 0, 0); st.bob = 0; } p.y -= st.bob || 0; const vel = p.clone().sub(st.last).divideScalar(Math.max(dt, .001)); st.last.copy(p);
+    st.vel.lerp(vel, Math.min(1, dt * 4)); h.mesh.rotation.order = 'YXZ';
+    const target = h.mesh.rotation.y; let d = Math.atan2(Math.sin(target - st.yaw), Math.cos(target - st.yaw)); st.yaw += d * Math.min(1, dt * 3); h.mesh.rotation.y = st.yaw;
+    const fx = Math.sin(st.yaw), fz = Math.cos(st.yaw), fwd = st.vel.x * fx + st.vel.z * fz, lat = st.vel.x * fz - st.vel.z * fx;
+    h.mesh.rotation.x = cClamp(fwd * .012, -.32, .32); h.mesh.rotation.z = cClamp(-lat * .014 - d * .5, -.4, .4);
+    st.bob = Math.sin(performance.now() / 380) * .08; p.y += st.bob;
+  } else { if (h) { h.mesh.rotation.x *= .9; h.mesh.rotation.z *= .9; if (P.heli.bob) h.mesh.position.y -= P.heli.bob; } P.heli.bob = 0; P.heli.last = null; }
+  const f = GAME.flight; if (f && f.roll) camera.rotateZ(-f.roll * .35);
+}
+
+// ---------- Dövüş: vuruş gövdesi, isabet tepkisi, sarsıntı ----------
+function pPunchPose(dt) {
+  const pu = P.punch; if (!pu) return; pu.t += dt; const body = getActiveMesh(), u = body?.userData;
+  if (!(u?.rightArm && u.leftArm && u.rightFore && u.leftFore && u.rightLeg && u.rightShin) || gameState.inVehicle || !body.visible) { if (body) body.rotation.x = 0; P.punch = null; return; }
+  const x = pu.t / pu.dur, hit = Math.sin(Math.min(1, x) * Math.PI);
+  if (pu.step === 2) { u.rightLeg.rotation.x = -1.5 * hit; u.rightShin.rotation.x = .2 * hit; u.leftArm.rotation.x = -.6 * hit; u.rightArm.rotation.z = .6 * hit; body.rotation.x = .12 * hit; }
+  else { const arm = pu.step === 0 ? u.rightArm : u.leftArm, fore = pu.step === 0 ? u.rightFore : u.leftFore; arm.rotation.x = -1.55 * hit; arm.rotation.z = (pu.step === 0 ? .15 : -.15) * hit; fore.rotation.x = -.15 * hit; body.rotation.y += (pu.step === 0 ? -.35 : .35) * hit; }
+  const lunge = .22 * hit; body.position.x -= Math.sin(gameState.yaw) * lunge; body.position.z -= Math.cos(gameState.yaw) * lunge;
+  if (pu.t > pu.dur) { P.punch = null; body.rotation.x = 0; }
+}
+function pReact(npc, power, dir) {
+  if (!npc?.mesh) return; npc.pReact = { t: 0, dur: .45, power, dir: dir.clone().setY(0).normalize() };
+  if (!npc.ragdoll && !npc.knockedDown) { npc.velocity ||= new THREE.Vector3(); }
+}
+function pReactFrame(dt) {
+  for (const n of npcs) {
+    const r = n.pReact; if (!r || !n.mesh) continue; r.t += dt; const u = n.mesh.userData, k = Math.sin(Math.min(1, r.t / r.dur) * Math.PI);
+    const rem = Math.max(0, 1 - r.t / r.dur), free = !n.knockedDown && !n.ragdoll && !n.pHeld;
+    if (free) { n.mesh.position.x += r.dir.x * r.power * rem * dt * 3; n.mesh.position.z += r.dir.z * r.power * rem * dt * 3; n.mesh.rotation.order = 'YXZ'; n.mesh.rotation.x = -.35 * k * Math.min(1, r.power / 2); if (u?.headGroup) u.headGroup.rotation.x = -.5 * k; if (u?.leftArm && u.rightArm) { u.leftArm.rotation.z = -.8 * k; u.rightArm.rotation.z = .8 * k; } }
+    if (r.t >= r.dur) { n.pReact = null; if (free) { n.mesh.rotation.x = 0; if (u?.headGroup) u.headGroup.rotation.x = 0; if (u?.leftArm && u.rightArm) u.leftArm.rotation.z = u.rightArm.rotation.z = 0; } }
+  }
+}
+function pShakeFrame(dt) { if (P.shake <= 0) return; P.shake = Math.max(0, P.shake - dt * 2.5); camera.position.x += (Math.random() - .5) * P.shake * .25; camera.position.y += (Math.random() - .5) * P.shake * .25; camera.rotateZ((Math.random() - .5) * P.shake * .03); }
+
+// ---------- Güreş (C) ----------
+function pGrappleTarget() {
+  const fx = -Math.sin(gameState.yaw), fz = -Math.cos(gameState.yaw); let best = null, bd = 2.6;
+  for (const n of npcs) { if (!n.mesh?.visible || n.hp <= 0 || n.knockedDown || n.ragdoll || n.dProtected || n.isVendor) continue; const dx = n.mesh.position.x - osmanPos.x, dz = n.mesh.position.z - osmanPos.z, d = Math.hypot(dx, dz); if (d > bd || Math.abs(n.mesh.position.y - osmanPos.y) > 1.2) continue; if ((dx * fx + dz * fz) / (d || 1) < .35) continue; best = n; bd = d; }
+  return best;
+}
+function pGrapple() {
+  if (P.grapple || !canPlay() || modalOpen() || gameState.inVehicle || gameState.isDead || gameState.inPrison || I.flight || GAME.flight || GAME.cut || !isGrounded) return false;
+  const n = pGrappleTarget(); if (!n) { showToast('🤼 Güreş için birine yaklaş ve ona dön (C).', 'blue'); return false; }
+  if (gameState.stamina < 20) { showToast('Güreş için enerjin az. Biraz dinlen.', 'amber'); return false; }
+  gameState.stamina -= 20;
+  const mert = gameState.activeChar === 'defne';
+  P.grapple = { n, t: 0, dur: mert ? 1.45 : 1.7, start: n.mesh.position.clone(), slammed: false, yaw: gameState.yaw, mert, role: n.role };
+  n.pHeld = true; n.knockedDown = true; n.knockdownTimer = 6; n.velocity?.set(0, 0, 0);
+  showToast(mert ? '🤼 Mert güreş ustası: kaldır ve yere vur!' : '🤼 Güreş: kaldırıp yere vuruyorsun!', 'amber'); tone(200, .1, .04, 'square');
+  return true;
+}
+function pCancelGrapple() { const g = P.grapple; if (!g) return; if (g.n) { g.n.pHeld = false; if (!g.slammed) g.n.knockedDown = false; } P.grapple = null; const b = getActiveMesh(); if (b) b.rotation.x = 0; }
+function pGrappleFrame(dt) {
+  const g = P.grapple; if (!g) return;
+  if (!g.n?.mesh || gameState.isDead || gameState.inVehicle || gameState.inPrison || GAME.cut) return pCancelGrapple(); g.t += dt; const n = g.n, x = g.t / g.dur, body = getActiveMesh(), u = body?.userData;
+  const fx = -Math.sin(g.yaw), fz = -Math.cos(g.yaw);
+  osmanVel.set(0, 0, 0); gameState.yaw = g.yaw;
+  const front = new THREE.Vector3(osmanPos.x + fx * .75, osmanPos.y, osmanPos.z + fz * .75);
+  if (!g.slammed) { n.mesh.rotation.order = 'YXZ'; n.mesh.rotation.y = g.yaw; }
+  if (x < .28) { const k = x / .28; n.mesh.position.lerpVectors(g.start, front, k); if (u) { u.leftArm.rotation.x = u.rightArm.rotation.x = -1.4 * k; u.leftArm.rotation.z = -.4 * k; u.rightArm.rotation.z = .4 * k; } }
+  else if (x < .7) { const k = (x - .28) / .42, lift = Math.sin(k * Math.PI * .5); n.mesh.position.set(osmanPos.x + fx * (.75 - .55 * lift), osmanPos.y + 1.15 * lift, osmanPos.z + fz * (.75 - .55 * lift)); n.mesh.rotation.x = -1.5 * lift; if (u) { u.leftArm.rotation.x = u.rightArm.rotation.x = -1.4 - 1.4 * lift; u.leftFore.rotation.x = u.rightFore.rotation.x = -.6 * lift; u.leftLeg.rotation.x = -.3 * lift; u.leftShin.rotation.x = .5 * lift; } if (body) body.rotation.x = -.15 * lift; }
+  else if (!g.slammed) {
+    const k = Math.min(1, (x - .7) / .12); n.mesh.position.set(osmanPos.x + fx * (.2 + 1.1 * k), osmanPos.y + 1.15 * (1 - k), osmanPos.z + fz * (.2 + 1.1 * k)); n.mesh.rotation.x = -1.5 - .1 * k;
+    if (u) { u.leftArm.rotation.x = u.rightArm.rotation.x = -2.8 + 2 * k; } if (body) body.rotation.x = .35 * k;
+    if (k >= 1) {
+      g.slammed = true; n.pHeld = false; n.knockedDown = false; n.ragdoll = null;
+      const p = n.mesh.position.clone(); p.y = groundHeight(p.x, p.z);
+      registerNpcHit(n, { region: 'torso', point: p.clone().setY(p.y + .4) }, g.mert ? 34 : 22);
+      if (!n.oKadirFight) dRagdoll(n, new THREE.Vector3(fx, 0, fz), g.mert ? 4 : 2.5); else { n.mesh.rotation.x = 0; n.mesh.position.y = p.y; }
+      emitParticles(p.clone().setY(p.y + .2), 0xa8a29e, 18, 4); P.shake = .9; tone(70, .25, .08, 'sine', 'effects', 0, 40); playPunchSound?.();
+      gameState.life && (gameState.life.strength = Math.min(100, (gameState.life.strength || 0) + .4));
+    }
+  }
+  if (g.t >= g.dur) { if (!g.slammed) { n.pHeld = false; n.knockedDown = false; } P.grapple = null; if (body) body.rotation.x = 0; }
+}
+
+// ---------- Kurulum ----------
+function pInit() {
+  if (P.ready) return; if (!window.GAME?.ready || typeof O === 'undefined' || !O.ready || !I.ready || !D.ready) return setTimeout(pInit, 500);
+  P.ready = true;
+  pSpawnMotos();
+  DEFAULT_KEYBINDS.grapple = { label: 'Güreş / Tut ve yere vur', code: 'KeyC' }; keybinds.grapple ||= { ...DEFAULT_KEYBINDS.grapple };
+  addEventListener('keydown', e => { if (e.repeat || e.code !== keybinds.grapple?.code || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return; if (!canPlay() || modalOpen()) return; e.preventDefault(); pGrapple(); }, true);
+  const ta = document.getElementById('touch-actions'); if (ta && !ta.querySelector('[data-p-grab]')) { const b = document.createElement('button'); b.dataset.pGrab = '1'; b.setAttribute('aria-label', 'Güreş'); b.innerHTML = '<span class="l-ico">🤼</span><span class="l-txt">Güreş</span>'; b.addEventListener('click', e => { e.preventDefault(); pGrapple(); }); ta.appendChild(b); }
+  // Vuruş gövdesi + isabet tepkisi + hafif sarsıntı.
+  const oldAttack = performAttack; performAttack = function () { const before = gameState.attackCooldown; const r = oldAttack.apply(this, arguments); const w = gameState.weapons[gameState.currentWeaponIdx]; if (gameState.attackCooldown > before && ['fist', 'knife', 'bat'].includes(w?.id)) P.punch = { t: 0, dur: w.id === 'fist' ? .3 : .38, step: gameState.comboStep }; return r; };
+  const oldReg = registerNpcHit; registerNpcHit = function (npc, hit, base) { const r = oldReg(npc, hit, base); try { if (r > 0 && npc?.mesh && !P.grapple) { const dir = new THREE.Vector3(npc.mesh.position.x - osmanPos.x, 0, npc.mesh.position.z - osmanPos.z); pReact(npc, Math.min(3, .8 + r / 18), dir); P.shake = Math.max(P.shake, Math.min(.5, r / 60)); } } catch (e) { } return r; };
+  // Tutulan NPC'yi yapay zekâ yürütmesin.
+  const oldNpcTick = typeof dNpcTick === 'function' ? dNpcTick : null; if (oldNpcTick) dNpcTick = function (n, ...rest) { if (n?.pHeld) return; return oldNpcTick.call(this, n, ...rest); };
+  const oldVT = dVehiclesTick; dVehiclesTick = function (dt, now) { try { const v = gameState.inVehicle; if (v && vehicles.includes(v)) pDriftState(v); } catch (e) { } P.tickFrame = GAME.frames; return oldVT(dt, now); };
+  const oldJ = jFrame; jFrame = function (dt) { const r = oldJ(dt); try { if (canPlay() && !modalOpen()) { pVehicleFrame(dt); pPunchPose(dt); pReactFrame(dt); pGrappleFrame(dt); pAirFrame(dt); pShakeFrame(dt); } pFirstPersonCam(dt); } catch (e) { if (!P.err) { P.err = 1; console.error('[P]', e); } } return r; };
+  GAME.resetters?.push(() => { pCancelGrapple(); P.punch = null; P.drift = null; P.shake = 0; P.heli.last = null; P.skids.forEach(m => m && (m.visible = false)); if (P.cockpit) P.cockpit.visible = false; document.body.classList.remove('p-fpv'); pDriftHud(false); });
+  GAME.testP = {
+    help: () => 'GAME.testP.ride(i) • .drift() • .fpv() • .grapple() • .selfCheck()',
+    ride: (i = 0) => { const v = P.motos[i]; if (!v) return false; osmanPos.x = v.mesh.position.x - 1.5; osmanPos.z = v.mesh.position.z; enterVehicleDirect(v); return gameState.inVehicle === v; },
+    fpv: () => { gameState.cameraMode = 'first'; return true; },
+    grapple: () => { const n = npcs.find(n => n.hp > 0 && !n.knockedDown && !n.dProtected && n.mesh?.visible && Math.hypot(n.mesh.position.x - osmanPos.x, n.mesh.position.z - osmanPos.z) < 60); if (!n) return 'npc yok'; n.mesh.position.set(osmanPos.x - Math.sin(gameState.yaw) * 1.3, osmanPos.y, osmanPos.z - Math.cos(gameState.yaw) * 1.3); return pGrapple(); },
+    selfCheck: () => ({ ready: P.ready, motos: P.motos.length >= 6, motoFlag: P.motos.every(v => v.pMoto && vehicles.includes(v)), grappleKey: keybinds.grapple?.code === 'KeyC', driftHooks: [...document.scripts].some(s => s.textContent.includes('v.pGrip??1')), fpvHook: /pFirstPersonCam/.test(jFrame.toString()), touchGrab: !!document.querySelector('[data-p-grab]') })
+  };
+}
+pInit();
+</script>
+<style id="p-style">
+#p-drift{position:fixed;left:50%;top:22%;transform:translateX(-50%) scale(.8);z-index:40;padding:6px 16px;border-radius:14px;background:linear-gradient(90deg,#7c2d12e6,#b45309e6);color:#fff7ed;font:900 20px system-ui;letter-spacing:.06em;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;text-shadow:0 2px 6px #0008}
+#p-drift.show{opacity:1;transform:translateX(-50%) scale(1)}
+#p-drift b{font-size:26px;color:#fde047}
+#p-drift small{font-size:13px;opacity:.8;margin-left:6px}
+body.touch-device #touch-actions [data-p-grab]{right:214px;bottom:70px;width:46px;height:46px}
+body.touch-device #touch-actions [data-p-grab] .l-txt{font-size:8px}
 </style>
 
 </body>
