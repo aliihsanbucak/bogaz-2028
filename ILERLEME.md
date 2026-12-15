@@ -64,3 +64,18 @@ Aşamalar:
 F–K tamam; her aşama headless Chrome'da test edildi (konsol hatası 0, tüm `GAME.testF..J.selfCheck()` geçti). Üretim Codex (sol-high), dönem araştırması Gemini, kontrol Claude.
 Açık kalanlar: görevlerin hepsi baştan sona elle oynanmadı; 1950/1990 görünüm farkı bazı bölgelerde az (Taksim); gerçek telefonda FPS ölçülmedi.
 Test yardımcıları: `GAME.testF` … `GAME.testJ` (her birinde help() ve selfCheck()).
+
+## Prompt 3 — 15 Aralık 2026 (5. sınıf, üçüncü istek listesi)
+
+Öğretmen kararları:
+- 3 erkek ana karakter: Osman kalır, Defne Yıldız çıkar; yerine **Mert Aydın** (Maltepeli, eski güreşçi) ve **Yusuf Karadeniz** (Trabzonlu balıkçı). İsimleri Claude koydu.
+- Sesli konuşmalar: tarayıcı sesi (Web Speech, ücretsiz, Türkçe ses cihaza göre değişir).
+- Polis kuralı: 1–3 yıldızda ateş etmez, kelepçeyle yakalamaya çalışır (sonuç hapis); 4–5 yıldızda ya da oyuncu ateş ederse az hasarlı ateş. Görevlerde de aynı kural.
+- Yayın: tüm aşamalar bitince tek seferde GitHub'a.
+
+Aşamalar:
+- [ ] L — Kontrol, polis, zaman: mobil tuşları toparla, fare kontrolleri (sol tık vur/ateş, sağ tık nişan, tekerlek silah), 2 tuşu ile karakter değiştirme, oyun günü = gerçek 10 dk, aranma yavaş artsın, polis yavaş yetişsin + gelme süresi geri sayımı, polis önce kelepçe, daha zeki polis (son görülen yer, arama alanı, kuşatma, barikat)
+- [ ] M — Telefon: cepte telefon + çıkarma animasyonu, açıkken oyun durmasın, ok tuşlarıyla kontrol, saat telefonda, ara sıra arayanlar, hackleme uygulaması (hackleyince aranma), tam ekran harita (M)
+- [ ] N — Dünya: Maltepe ilçesi, her ilçede hapishane ve her bina türü, merkezde yüksek binalar/seyir noktaları, Trabzon renkli + İstanbul GTA 4 karamsarlığı, bina hataları
+- [ ] O — Karakterler: Osman + Mert + Yusuf, karaktere özel değiştirme animasyonu (çay / omuz esnetme / horon), Kadir arada kavga çıkarır, düzgün diyaloglar, sesli konuşmalar, aksesuarlar (saat, kolye, bileklik)
+- [ ] P — Hareket ve dövüş: motosiklet, drift, araçta birinci şahıs kamera, dağ yokuşunda süspansiyon/eğim, bisiklet/uçak/helikopter animasyonları, dövüş animasyonları + güreş, fizik tepkileri, gerçekçilik
