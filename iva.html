@@ -2101,7 +2101,7 @@ function buildParksBenchesAndTrees() {
   createBench(-28, 190, Math.PI);
   createBench(28, 190, Math.PI);
   createBench(-18, 250, 0);
-  createBench(18, 250, 0);
+  createBench(30, 262, 0);
   createBench(0, 210, Math.PI / 2);
 
   const treeCoords = [
@@ -4805,7 +4805,7 @@ function simulateWorld(dt, now) {
   dWantedTick(dt);
 
   if (waterMesh) {
-    waterMesh.position.y = -0.35 + Math.sin(now * 0.002) * 0.04;
+    /* [Q] Su yüksekliğini qDepth ayarlar. */
   }
 
   for (const d of doors) {
@@ -5048,9 +5048,9 @@ function simulateWorld(dt, now) {
         fpRightArm.rotation.x = -swingPow;
         fpRightArm.rotation.y = swing * (fin ? 0.45 : 0.2);
         fpRightArm.rotation.z = fin ? swing * 0.3 : 0;
-        fpRightArm.position.set(0.34, -0.26 + (fin ? swing * 0.1 : 0), -0.42 - (fin ? swing * 0.15 : 0));
+        fpRightArm.position.set(0.34, -0.26 - (1 - Math.min(1, swing * 3)) * (wid === 'fist' ? .3 : 0) + (fin ? swing * 0.1 : 0), -0.42 - (fin ? swing * 0.15 : 0));
         fpLeftArm.rotation.x = -swing * 0.45;
-        fpLeftArm.position.set(-0.34, -0.26, -0.42);
+        fpLeftArm.position.set(-0.34, -0.26 - (1 - Math.min(1, swing * 3)) * (wid === 'fist' ? .3 : 0), -0.42);
         if (fpGunMesh) {
           fpGunMesh.rotation.x = wid === 'bat' ? -0.3 : 0;
           fpGunMesh.position.set(0, 0.06, -0.32);
@@ -5064,7 +5064,7 @@ function simulateWorld(dt, now) {
       if (gameState.cameraMode === 'first' && !gameState.isSitting) {
 
 
-        camera.position.set(osmanPos.x, osmanPos.y + 1.72, osmanPos.z);
+        { const e = qEye(); camera.position.set(e.x, e.y + .07, e.z); }
         camera.rotation.order = 'YXZ';
         camera.rotation.y = gameState.yaw;
         camera.rotation.x = gameState.pitch;
@@ -5081,13 +5081,7 @@ function simulateWorld(dt, now) {
       } else {
 
 
-        const backDist = 4.2;
-        camera.position.set(
-          osmanPos.x + Math.sin(gameState.yaw) * backDist,
-          osmanPos.y + 2.3 - Math.sin(gameState.pitch) * 1.4,
-          osmanPos.z + Math.cos(gameState.yaw) * backDist
-        );
-        camera.lookAt(osmanPos.x, osmanPos.y + 1.55, osmanPos.z);
+        qThirdCam();
       }
     }
   }
@@ -6860,7 +6854,7 @@ function installWaterPoints() {
       openModal('context-modal');
     };
   }
-  const locations=[[-96,-22,'Osman’ın ev musluğu'],[18,248,'Mert’in ev musluğu'],[-64,12,'Park çeşmesi'],[64,12,'Kartal çeşmesi'],[1700,-65,'Trabzon çeşmesi'],[-70,-36,'Mahalle marketi']];
+  const locations=[[-96,-22,'Osman’ın ev musluğu'],[13,239,'Mert’in ev musluğu'],[-64,12,'Park çeşmesi'],[64,12,'Kartal çeşmesi'],[1700,-65,'Trabzon çeşmesi'],[-70,-36,'Mahalle marketi']];
   for(const [x,z,name] of locations) {
     const paid=name.includes('market');
     const g=new THREE.Group();g.position.set(x,0,z);
@@ -7075,7 +7069,7 @@ function wallInRay(origin,direction,maxDistance) {
   return false;
 }
 function findAttackHit(weapon) {
-  const origin=new THREE.Vector3(osmanPos.x,osmanPos.y+1.65,osmanPos.z), direction=new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch)).normalize();
+  const origin=qEye(), direction=new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch)).normalize();
   if(gameState.cameraMode==='first') {camera.updateMatrixWorld();camera.getWorldDirection(direction);}
   let best=null;
   for(const npc of npcs){
@@ -7855,7 +7849,7 @@ function stepBPlayer(dt){
   let mx=(Input.actions.forward?fx:0)-(Input.actions.backward?fx:0)+(Input.actions.right?Math.cos(gameState.yaw):0)-(Input.actions.left?Math.cos(gameState.yaw):0);
   let mz=(Input.actions.forward?fz:0)-(Input.actions.backward?fz:0)+(Input.actions.right?-Math.sin(gameState.yaw):0)-(Input.actions.left?-Math.sin(gameState.yaw):0);
   const len=Math.hypot(mx,mz);if(len){mx/=len;mz/=len;m.dx=mx;m.dz=mz;}
-  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor()*gRunFactor():1)*(GAME.D?.bag?.65:1)*(gameState.activeChar==='defne'?1.12:1);
+  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor()*gRunFactor():1)*(GAME.D?.bag?.65:1)*(gameState.activeChar==='defne'?1.12:1)*(1+(Q.prone?-.45:Q.hop));
   m.speed+=(target-m.speed)*(1-Math.exp(-dt*10));
   if(m.jumpRequested){
     m.jumpRequested=false;const c=bFacingClimb();
@@ -7867,9 +7861,9 @@ function stepBPlayer(dt){
     if(ledge&&!isGrounded){m.mode='mantle';m.t=0;m.from={...p};m.to={x:p.x+fx*1.5,y:ledge.topY,z:p.z+fz*1.5};return true;}
     const wall=colliders.find(c=>c.maxY>p.y+1.8&&p.x+fx*.85>c.minX&&p.x+fx*.85<c.maxX&&p.z+fz*.85>c.minZ&&p.z+fz*.85<c.maxZ);
     if(!isGrounded&&wall&&m.mode!=='walljump'){m.mode='walljump';m.t=0;m.dx=-fx;m.dz=-fz;osmanVel.y=6.5;}
-    else if(isGrounded&&isOnWalkableLand(p.x,p.z)){m.windup=.12;m.apex=p.y;}
+    else if(isGrounded&&isOnWalkableLand(p.x,p.z)){qHop(len,sprint);m.windup=len?.035:.12;m.apex=p.y;}
   }
-  if(m.windup>0){m.windup-=dt;if(m.windup<=0){osmanVel.y=gameState.activeChar==='defne'?8.5:7.2;isGrounded=false;}m.speed*=.8;}
+  if(m.windup>0){m.windup-=dt;if(m.windup<=0){osmanVel.y=gameState.activeChar==='defne'?8.5:7.2;isGrounded=false;}if(!len)m.speed*=.8;}
   let vx=(len?mx:m.dx||0)*m.speed,vz=(len?mz:m.dz||0)*m.speed;
   if(m.mode==='slide'){m.t+=dt;vx=m.dx*9*(1-m.t*.45);vz=m.dz*9*(1-m.t*.45);if(m.t>.8){const blocked=colliders.some(c=>p.x>c.minX-.4&&p.x<c.maxX+.4&&p.z>c.minZ-.4&&p.z<c.maxZ+.4&&c.minY>p.y+.8&&c.minY<p.y+1.8);if(!blocked)m.mode='walk';}}
   if(m.mode==='walljump'){m.t+=dt;vx=m.dx*7;vz=m.dz*7;if(m.t>.35)m.mode='walk';}
@@ -7885,7 +7879,7 @@ function stepBPlayer(dt){
   m.apex=Math.max(m.apex,p.y);const wasGrounded=isGrounded;Physics.fall(p,osmanVel,dt);isGrounded=false;
   if(p.y<=floor){
     const impact=osmanVel.y;p.y=floor;osmanVel.y=0;isGrounded=true;
-    if(!wasGrounded&&impact<-2){m.land=.22;const drop=m.apex-floor;if(swim===null&&drop>6){gameState.spawnShieldTimer=0;damageOsman(drop>15?gameState.maxHp+100:(drop-6)*9,'Yüksekten düşerek hayatını kaybettin.','torso',true);}}
+    if(!wasGrounded&&impact<-2){m.land=Q.hop>.05?.08:.22;const drop=m.apex-floor;if(swim===null&&drop>6){gameState.spawnShieldTimer=0;damageOsman(drop>15?gameState.maxHp+100:(drop-6)*9,'Yüksekten düşerek hayatını kaybettin.','torso',true);}}
     m.apex=floor;
   }
   resolveHumanCollisions(p,.45,null);m.actualSpeed=Math.hypot(p.x-oldX,p.z-oldZ)/Math.max(dt,.001);
@@ -8070,7 +8064,7 @@ function cClose(cancel=true){
 }
 function cHandleAction(action,down){
   if(!C.initialized)return false;
-  if(C.panel){if(down&&action==='settings')cClose();else if(down&&action==='interact'){if(C.animation?.kind==='cook')cTakeMeal();else if(C.photoMode)cCapture();else {const focused=document.activeElement;const target=C.dialog.contains(focused)&&focused.matches('button[data-c]:not([data-c=close]),button[data-d]')?focused:C.dialog.querySelector('[data-primary],main button:not(:disabled)');target?.click();}}return true;}
+  if(C.panel){if(down&&action==='settings')cClose();else if(down&&action==='interact'){if(C.animation?.kind==='cook')cTakeMeal();else if(C.photoMode)cCapture();else if(D.prison){/* [Q] Hapiste E hiçbir düğmeye basmaz. */}else {const focused=document.activeElement;const target=C.dialog.contains(focused)&&focused.matches('button[data-c]:not([data-c=close]),button[data-d]')?focused:C.dialog.querySelector('[data-primary],main button:not(:disabled)');target?.click();}}return true;}
   if(C.animation){if(down&&action==='settings')cFinishAnimation(false);return true;}
   if(gameState.life.carryingLaptop&&['weapon','wheel','attack','race'].includes(action))return true;return false;
 }
@@ -8523,11 +8517,11 @@ const dDistance=(a,b=osmanPos)=>Math.hypot(a.x-b.x,a.z-b.z);
 function dBodyId(o){return o.dBodyId||(o.dBodyId=++D.ids);}
 function dOpenDoor(d){if(!d)return;d.open=true;d.from=d.pivot.rotation.y;d.targetRot=-Math.PI/2;d.elapsed=0;}
 function dNear(x,z,r=3,y=0){return Math.hypot(osmanPos.x-x,osmanPos.z-z)<r&&Math.abs(osmanPos.y-y)<3;}
-function dButton(label,action,disabled=false){return `<button type="button" ${action==='dig'?'data-primary':''} data-d="${cEsc(action)}" ${disabled?'disabled':''}>${cEsc(label)}</button>`;}
+function dButton(label,action,disabled=false){return `<button type="button" data-d="${cEsc(action)}" ${disabled?'disabled':''}>${cEsc(label)}</button>`;}
 function dPanel(title,html){cPanel(title,html,'stageD');}
 function dProp(type,x,z,y=1){const safe=gPropSpot(x,z,1,1);if(safe){x=safe.x;z=safe.z;}const shape=type==='cone'?'ConeGeometry':type==='bin'?'CylinderGeometry':'BoxGeometry',args=type==='cone'?[.4,1,10]:type==='bin'?[.4,.32,.9,10]:[.8,.8,.8];const mesh=cMesh(shape,args,type==='cone'?0xfb923c:type==='bin'?0x475569:0x9a6c39,scene);mesh.position.set(x,groundHeight(x,z)+y,z);mesh.userData.dynamic=true;const p={mesh,velocity:new THREE.Vector3(),mass:type==='cone'?3:14,radius:.45,spin:0,type};D.props.push(p);return p;}
 function dPhysicsTick(dt){const bodies=[];D.impactCooldown=Math.max(0,D.impactCooldown-dt);
-  for(const p of D.props){if(dDistance(p.mesh.position)>120)continue;Physics.integrate(p.mesh.position,p.velocity,dt,{radius:p.radius,height:.8,offset:.42,box:{x:.4,z:.4},restitution:.28,friction:2});if(p.spin>.01){p.mesh.rotation.z+=p.spin*dt;p.mesh.rotation.x+=p.velocity.z*dt;p.spin*=Math.exp(-1.7*dt);}bodies.push({id:dBodyId(p),p:p.mesh.position,v:p.velocity,r:p.radius,mass:p.mass,prop:p});}
+  for(const p of D.props){if(dDistance(p.mesh.position)>120)continue;Physics.integrate(p.mesh.position,p.velocity,dt,{radius:p.radius,height:.8,offset:.42,box:{x:.4,z:.4},restitution:p.bounce||.28,friction:p.bounce?.55:2});if(p.spin>.01){p.mesh.rotation.z+=p.spin*dt;p.mesh.rotation.x+=p.velocity.z*dt;p.spin*=Math.exp(-1.7*dt);}bodies.push({id:dBodyId(p),p:p.mesh.position,v:p.velocity,r:p.radius,mass:p.mass,prop:p});}
   for(const car of vehicles)if(!car.exploded&&!car.jUnavailable&&dDistance(car.mesh.position)<120)bodies.push({id:dBodyId(car),p:car.mesh.position,v:car.velocity||(car.velocity=new THREE.Vector3()),r:car.bicycle||car.pMoto?.65:1.6,mass:car.mass||1200,car});
   for(const npc of npcs)if(!npc.dProtected&&!npc.iDormant&&!npc.iBike&&dDistance(npc.mesh.position)<100)bodies.push({id:dBodyId(npc),p:npc.mesh.position,v:npc.velocity||(npc.velocity=new THREE.Vector3()),r:.45,mass:75,npc});
   if(!gameState.inVehicle&&!GAME.flight&&!GAME.I?.flight&&!GAME.I?.jetActive)bodies.push({id:0,p:osmanPos,v:osmanVel,r:.45,mass:80,player:true});Physics.pairs(bodies,dt);if(gameState.inVehicle){osmanPos.x=gameState.inVehicle.mesh.position.x;osmanPos.z=gameState.inVehicle.mesh.position.z;}
@@ -8581,7 +8575,7 @@ function dWeapons(){if(!gameState.weapons.some(w=>w.id==='revolver'))gameState.w
 function dAmmoKey(w){return w.id==='rpg'?'rocketCount':w.id==='grenade'?'grenadeCount':'ammoCount';}
 function dReload(){const w=gameState.weapons[gameState.currentWeaponIdx];if(!canPlay()||modalOpen()||D.reload||!w.magSize||w.mag>=w.magSize||gameState[dAmmoKey(w)]<=0)return false;D.reload={id:w.id,t:0,duration:w.reloadTime};dScope(false);tone(520,.1,.06,'triangle');return true;}
 function dScope(on=!D.scope){const w=gameState.weapons[gameState.currentWeaponIdx];D.scope=!!on&&w.id==='sniper'&&w.owned&&!D.reload&&!GAME.flight&&!gameState.inVehicle&&!D.parachute;if(D.scope){D.scopeCamera=gameState.cameraMode;gameState.cameraMode='first';}else if(D.scopeCamera){gameState.cameraMode=D.scopeCamera;D.scopeCamera=null;}return D.scope;}
-function dShotHit(w,direction){const origin=new THREE.Vector3(osmanPos.x,osmanPos.y+1.65,osmanPos.z),dir=direction||new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch));let best=null;
+function dShotHit(w,direction){const origin=qEye(),dir=direction||new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch));let best=null;
   // Sniper is traced in ballistic segments; elevation and roof-origin are preserved.
   const segments=w.id==='sniper'?Math.ceil(w.range/18):1;let previous=origin.clone(),travel=0;
   for(let i=1;i<=segments;i++){const distance=w.range*i/segments,t=distance/240,next=origin.clone().addScaledVector(dir,distance);if(w.id==='sniper')next.y-=.5*9.81*t*t;const delta=next.clone().sub(previous),length=delta.length();delta.normalize();let wall=Infinity;const ray=new THREE.Ray(previous,delta),point=new THREE.Vector3();for(const c of colliders){if(c.disabled)continue;const box=new THREE.Box3(new THREE.Vector3(c.minX,c.minY,c.minZ),new THREE.Vector3(c.maxX,c.maxY,c.maxZ));if(ray.intersectBox(box,point))wall=Math.min(wall,point.distanceTo(previous));}
@@ -8688,13 +8682,20 @@ function lEtaHud(){
 
 
 // ===== [D] HAPİSHANE: CEZA, KAŞIK, GİZLİLİK VE ÇİT =====
-arrestOsman=function(){if(gameState.wanted<=0||gameState.inPrison||gameState.isDead||gameState.spawnShieldTimer>0)return false;const stars=gameState.wanted;resetTransientStates();gameState.inVehicle=null;gameState.inPrison=true;gameState.wanted=0;gameState.heat=0;D.prison={days:Math.max(1,stars),dayClock:0,dig:0,key:false,tunnel:false,lastDig:-10,climbing:false};gameState.prisonTimer=D.prison.days*60;Object.assign(osmanPos,{x:-471,y:0,z:127});osmanVel.set(0,0,0);D.prisonDoors.forEach(d=>{d.open=false;d.targetRot=0;d.from=d.pivot.rotation.y;d.elapsed=0;});showToast('Tutuklandın. Hücrede E: ceza / kaşık. Avluda gardiyandan anahtar çal.','amber');cSave();return true;};
+arrestOsman=function(){if(gameState.wanted<=0||gameState.inPrison||gameState.isDead||gameState.spawnShieldTimer>0)return false;const stars=gameState.wanted;resetTransientStates();gameState.inVehicle=null;gameState.inPrison=true;gameState.wanted=0;gameState.heat=0;D.prison={days:Math.max(1,stars),dayClock:0,dig:0,key:false,tunnel:false,lastDig:-10,climbing:false};gameState.prisonTimer=D.prison.days*60;Object.assign(osmanPos,{x:-471,y:0,z:127});osmanVel.set(0,0,0);D.prisonDoors.forEach(d=>{d.open=false;d.targetRot=0;d.from=d.pivot.rotation.y;d.elapsed=0;});showToast('Tutuklandın. Cezan gerçek zamanda işler (bir gün 60 sn). Hücredeki panelden kaz ya da avluda gardiyandan anahtarı çal.','amber');cSave();return true;};
 releaseFromPrison=function(reason='Cezan tamamlandı.',escape=false){if(!gameState.inPrison)return false;if(D.prison?.days>0&&!escape){dPrisonPanel();return false;}gameState.inPrison=false;gameState.prisonTimer=0;D.prison=null;dSetWanted(escape?4:0);Object.assign(osmanPos,{x:escape?-487:-450,y:0,z:escape?170:193});osmanVel.set(0,0,0);B.motion.mode='walk';B.motion.apex=0;D.prisonDoors.forEach(dOpenDoor);showToast(escape?'Kaçtın! Teşkilat dahil 4 yıldız aranıyorsun.':reason,escape?'rose':'emerald');cSave();return true;};
-function dPrisonPanel(){if(!D.prison)return false;const j=D.prison;dPanel('Hapishane • Hücre / Avlu',`<p>Kalan ceza: ${j.days} gün. Her gün 60 saniye; gün atlayabilirsin.</p><p>Kaşık: ${Math.floor(j.dig)}% • İşaret yeşilken kaz. Yanlış zamanda ilerleme azalır.</p><div id="d-dig-meter" style="font-size:24px">●</div><progress id="d-dig-progress" max="100" value="${j.dig}"></progress>${dButton('Bir ceza günü bekle','prison-day')}${dButton('Kaşıkla kaz · E','dig')}${dButton('Avluya çık','yard')}${dButton('Tünelden avluya çık','tunnel',!j.tunnel)}<p>Avluda gardiyanın arkasına yaklaş → E ile anahtarı çal. Anahtar veya tünel açıldıktan sonra batı çitine tırman.</p>`);}
-function dPrisonDay(){if(!D.prison)return false;D.prison.days=Math.max(0,D.prison.days-1);D.prison.dayClock=0;gameState.livedMinutes+=1440;cAdvanceDays();if(!D.prison.days){cClose();return releaseFromPrison();}dPrisonPanel();cSave();return true;}
-function dDig(){const j=D.prison;if(!j||!dNear(-471,127,7)||performance.now()/1000-j.lastDig<.35)return false;j.lastDig=performance.now()/1000;const good=Math.sin(performance.now()/450)>.15;j.dig=dClamp(j.dig+(good?14:-5),0,100);j.tunnel=j.dig>=100;tone(good?580:130,.08,.07,'triangle');const progress=document.getElementById('d-dig-progress');if(progress)progress.value=j.dig;if(j.tunnel)dPrisonPanel();return good;}
-function dStealKey(){const j=D.prison,g=D.actors.guard;if(!j||dDistance(g.mesh.position)>2.4)return false;if(dVisible(g,14,true)){g.dAlert=true;showToast('Gardiyanın görüş konisindesin! Arkasına geç.','amber');return false;}j.key=true;showToast('Anahtarı aldın. Batı çitine ulaş.','emerald');return true;}
-function dPrisonTick(dt){const j=D.prison;if(!j||!gameState.inPrison)return;j.dayClock+=dt;gameState.prisonTimer=Math.max(0,(j.days*60-j.dayClock));if(j.dayClock>=60){j.days--;j.dayClock=0;if(j.days<=0){releaseFromPrison();return;}}if(osmanPos.x<-481){if(j.climbing&&(j.key||j.tunnel))releaseFromPrison('Kaçış',true);else Object.assign(osmanPos,{x:-471,y:0,z:127});}else if(osmanPos.x>-419||osmanPos.z<122||osmanPos.z>184){Object.assign(osmanPos,{x:-471,y:0,z:127});osmanVel.set(0,0,0);}}
+function dPrisonPanel(){if(!D.prison)return false;const j=D.prison;dPanel('Hapishane • Hücre / Avlu',`<p>Kalan ceza: ${j.days} gün. Her gün 60 saniye; gün atlayabilirsin.</p><p>Kaşık: ${Math.floor(j.dig)}% • İşaret yeşilken bir kez tıkla. Yanlış vuruş gürültü yapar; 3 gürültüde gardiyan tüneli kapatır ve cezan 1 gün uzar. Gürültü: ${j.noise||0}/3</p><div id="d-dig-meter" style="font-size:24px">●</div><progress id="d-dig-progress" max="100" value="${j.dig}"></progress>${dButton('Uyuyarak bir gün geçir'+(j.sleepWait>0?' · '+Math.ceil(j.sleepWait)+' sn sonra':''),'prison-day',j.sleepWait>0)}${dButton('Kaşıkla kaz (yalnız yeşilken tıkla)','dig')}${dButton('Avluya çık','yard')}${dButton('Tünelden avluya çık','tunnel',!j.tunnel)}<p>Avluda gardiyanın arkasına yaklaş → E ile başla, 2,5 saniye görünmeden arkasında kal. Anahtar veya tünel açıldıktan sonra batı çitine tırman.</p>`);}
+function dPrisonDay(){if(!D.prison)return false;if(D.prison.sleepWait>0){showToast('Uykun yok. Biraz avluda dolaş.','amber');return false;}D.prison.sleepWait=40;D.prison.days=Math.max(0,D.prison.days-1);D.prison.dayClock=0;gameState.livedMinutes+=1440;cAdvanceDays();if(!D.prison.days){cClose();return releaseFromPrison();}dPrisonPanel();cSave();return true;}
+function dDig(){const j=D.prison,now=performance.now();if(!j||!dNear(-471,127,7)||now/1000-j.lastDig<.6)return false;j.lastDig=now/1000;
+  // [Q] Her yeşil pencere tek vuruş sayar; tuşa art arda basmak kaçırmaz, gürültü yapar.
+  const phase=now/450,cycle=Math.floor(phase/(Math.PI*2)),good=Math.sin(phase)>.45&&j.cycle!==cycle;if(good){j.cycle=cycle;j.dig=dClamp(j.dig+10,0,100);}else{j.dig=dClamp(j.dig-8,0,100);j.noise=(j.noise||0)+1;}
+  tone(good?580:130,.08,.07,'triangle');j.tunnel=j.dig>=100;
+  if(j.noise>=3){j.noise=0;j.dig=0;j.tunnel=false;j.days=Math.min(6,j.days+1);showToast('🔦 Gardiyan sesi duydu! Tünel kapatıldı, cezan 1 gün uzadı.','rose');}
+  const progress=document.getElementById('d-dig-progress');if(progress)progress.value=j.dig;if(j.tunnel||!good)dPrisonPanel();return good;}
+function dStealKey(){const j=D.prison,g=D.actors.guard;if(!j||j.key||j.steal||dDistance(g.mesh.position)>2.4)return false;if(dVisible(g,14,true)){g.dAlert=true;showToast('Gardiyanın görüş konisindesin! Arkasına geç.','amber');return false;}j.steal={t:0};showToast('🤫 Anahtarı alıyorsun… 2,5 saniye arkasında kal.','blue');return true;}
+function dPrisonTick(dt){const j=D.prison;if(!j||!gameState.inPrison)return;if(j.sleepWait>0)j.sleepWait-=dt;
+  if(j.steal){const g=D.actors.guard;if(dDistance(g.mesh.position)>3.2){j.steal=null;showToast('Gardiyandan uzaklaştın; anahtar kaldı.','amber');}else if(dVisible(g,14,true)){j.steal=null;g.dAlert=true;showToast('Gardiyan seni gördü!','rose');}else if((j.steal.t+=dt)>=2.5){j.steal=null;j.key=true;showToast('🔑 Anahtarı aldın. Batı çitine ulaş.','emerald');}}
+j.dayClock+=dt;gameState.prisonTimer=Math.max(0,(j.days*60-j.dayClock));if(j.dayClock>=60){j.days--;j.dayClock=0;if(j.days<=0){releaseFromPrison();return;}}if(osmanPos.x<-481){if(j.climbing&&(j.key||j.tunnel))releaseFromPrison('Kaçış',true);else Object.assign(osmanPos,{x:-471,y:0,z:127});}else if(osmanPos.x>-419||osmanPos.z<122||osmanPos.z>184){Object.assign(osmanPos,{x:-471,y:0,z:127});osmanVel.set(0,0,0);}}
 
 // ===== [D] UÇAKTAN ATLAMA, PARAŞÜT VE BİSİKLET =====
 function dBeginFall(f){dScope(false);gameState.inVehicle=null;D.parachute={open:false,vy:Math.min(0,f.vy),speed:f.speed,t:0,camera:gameState.cameraMode};gameState.cameraMode='third';Object.assign(osmanPos,{x:f.pl.group.position.x,y:f.y,z:f.pl.group.position.z});gameState.yaw=f.yaw+Math.PI;gameState.attackCooldown=0;osmanVel.set(0,0,0);isGrounded=false;B.motion.mode='walk';showToast('Serbest düşüş! P / Paraşüt aç. WASD veya joystick ile yönlen.','amber');updateCharMeshesVisibility();}
@@ -8752,7 +8753,7 @@ function dFrame(dt){const playing=canPlay()&&!modalOpen(),w=gameState.weapons[ga
   const body=getActiveMesh();if(D.parachute&&body){const u=body.userData;body.rotation.x=D.parachute.open?0:.5;u.leftArm.rotation.z=D.parachute.open?-.5:-1;u.rightArm.rotation.z=D.parachute.open?.5:1;}if(D.maskMesh&&body?.userData.headGroup){if(D.maskMesh.parent!==body.userData.headGroup)body.userData.headGroup.add(D.maskMesh);D.maskMesh.visible=D.mask;}if(D.bagMesh){D.bagMesh.visible=D.bag&&!gameState.inVehicle;if(D.bag){scene.add(D.bagMesh);D.bagMesh.position.set(osmanPos.x+.45,osmanPos.y+.6,osmanPos.z);}}
   if(gameState.inVehicle?.bicycle&&body){const v=gameState.inVehicle;body.visible=true;body.position.copy(v.mesh.position);body.position.y+=.35;body.rotation.set(0,v.heading,0);body.userData.leftLeg.rotation.x=-1+Math.sin(D.clock*Math.max(2,Math.abs(v.speed)))*.6;body.userData.rightLeg.rotation.x=-1-Math.sin(D.clock*Math.max(2,Math.abs(v.speed)))*.6;body.userData.leftArm.rotation.x=body.userData.rightArm.rotation.x=-1.2;v.pedals.rotation.x+=v.speed*dt;}
   const m=GAME.missions.active,s=m?.steps[m.i],drilling=m?.def.id==='banka'&&m.i===3;if(body&&drilling&&Input.actions.interact){body.userData.rightArm.rotation.x=-1.3;body.userData.leftArm.rotation.x=-1.2;body.userData.rightFore.rotation.x=-.3+Math.sin(D.clock*45)*.05;}D.drillMesh.visible=!!drilling&&Input.actions.interact;if(D.drillMesh.visible){scene.add(D.drillMesh);D.drillMesh.position.set(-445,1.4,-70.6);D.drillMesh.rotation.z=D.clock*25;}D.status.innerHTML=`<b>${'★'.repeat(gameState.wanted)}${'☆'.repeat(5-gameState.wanted)}</b> ${gameState.wanted?(D.seen?'Görülüyorsun':'Gizlen • '+Math.ceil(gameState.wantedTimer)+' sn'):''}<br>${cEsc(w.name)} ${w.magSize?`${w.mag}/${w.magSize} · Cephane ${gameState[dAmmoKey(w)]}`:''}${D.reload?' · Şarjör '+Math.round(D.reload.t/D.reload.duration*100)+'%':''}${D.prison?'<br>Ceza: '+D.prison.days+' gün • Anahtar '+(D.prison.key?'var':'yok'):''}${D.parachute?'<br>'+(D.parachute.open?'Paraşüt açık':'SERBEST DÜŞÜŞ — P ile aç')+' • '+Math.round(osmanPos.y)+' m':''}${drilling?'<br>Kasa delme <progress max="100" value="'+D.drill+'"></progress>':''}${m?.def.stageD?'<br>'+cEsc(typeof s?.text==='function'?s.text():s?.text||'Görev hazırlanıyor'):''}`;
-  const meter=document.getElementById('d-dig-meter');if(meter){const good=Math.sin(performance.now()/450)>.15;meter.textContent=good?'● ŞİMDİ KAZ':'● BEKLE';meter.style.color=good?'#4ade80':'#fb7185';}
+  const meter=document.getElementById('d-dig-meter');if(meter){const ph=performance.now()/450,good=Math.sin(ph)>.45&&D.prison?.cycle!==Math.floor(ph/(Math.PI*2));meter.textContent=good?'● ŞİMDİ KAZ':'● BEKLE';meter.style.color=good?'#4ade80':'#fb7185';}
   D.controls.querySelector('[data-action="parachute"]').textContent=GAME.flight?'Uçaktan atla':D.parachute?'Paraşüt aç':'Paraşüt';
   // [E] Bağlama göre düğmeler: yalnız dokunmatikte ve gerektiğinde görünür
   {const touch=F.controls==='touch';
@@ -9677,7 +9678,7 @@ function buildStageH(){
   CHARACTERS.defne.name='Mert Aydın';CHARACTERS.defne.homeName='Pendik • Mert Aydın’ın Evi';
   for(const c of Object.values(CHARACTERS)){c.money=c.id==='defne'?6500:c.id==='yusuf'?5000:gameState.money;c.bank=c.id==='defne'?1200:c.id==='yusuf'?2500:gameState.bank;c.heat=0;c.wanted=0;c.wantedTimer=0;c.thirst=100;c.ammoCount=48;c.currentWeaponIdx=0;c.equipment={shoe:'terlik',shoes:['terlik'],phoneLevel:0};c.profile={...gameState.life.profile,name:c.name,gender:'male',hair:c.id==='defne'?'short':'classic',hairColor:c.hairColor,clothes:c.id==='defne'?'#ea580c':c.id==='yusuf'?'#0e7490':'#2563eb'};}
   if(CHARACTERS.defne.mesh){const cfg=H.humanQueue.get(CHARACTERS.defne.mesh)||{};cfg.hDefne=true;H.humanQueue.set(CHARACTERS.defne.mesh,cfg);}
-  const home=CHARACTERS.defne.homePos;bClimb('Mert’in kurye merdiveni',home.x+5,home.z-2,home.y,home.y+4.8,home.x+3,home.z-2,'ladder');H.defneClimb=B.climbs[B.climbs.length-1];
+  const home=CHARACTERS.defne.homePos;bClimb('Mert’in kurye merdiveni',home.x+7.75,home.z-2,home.y,home.y+4.8,home.x+5,home.z-2,'ladder');H.defneClimb=B.climbs[B.climbs.length-1];
   const motorSpot=dFreeSpot({x:home.x,z:home.z+7},3)||{x:home.x,z:home.z+8};const motor=dBicycle(motorSpot.x,motorSpot.z);motor.bicycle=false;motor.hMotor=true;motor.modelApplied=true;motor.name='Mert’in Kurye Motoru';motor.maxSpeed=motor.baseSpeed=27;motor.accel=motor.baseAccel=5;motor.mass=180;motor.price=0;
   cMesh('BoxGeometry',[.48,.45,.62],0xc026d3,motor.mesh,0,.85,0);cMesh('BoxGeometry',[.5,.4,.5],0x262b38,motor.mesh,0,1.1,-.75);cMesh('SphereGeometry',[.13,10,6],0xfef3c7,motor.mesh,0,1.2,.78);CHARACTERS.defne.ownedCar=motor;CHARACTERS.osman.ownedCar=gameState.ownedCar;H.motor=motor;
   H.initialHeroes=JSON.parse(JSON.stringify({active:'osman',heroes:Object.fromEntries(Object.values(CHARACTERS).map(c=>[c.id,hHeroData(c)]))}));
@@ -9782,8 +9783,8 @@ function iJetTick(dt){if(!I.jetActive)return false;const e=iEquipment(),a=Input.
 function iCover(){if(gameState.inVehicle||I.flight||I.jetActive||!isGrounded)return false;if(I.cover){I.cover=null;I.crouch=false;return true;}const p=osmanPos,c=[...Physics.query(p.x,p.z,2)].filter(c=>!c.disabled&&c.maxY>p.y+1&&c.minY<p.y+1&&Math.hypot(p.x-cClamp(p.x,c.minX,c.maxX),p.z-cClamp(p.z,c.minZ,c.maxZ))<1.15).sort((a,b)=>Math.hypot(p.x-(a.minX+a.maxX)/2,p.z-(a.minZ+a.maxZ)/2)-Math.hypot(p.x-(b.minX+b.maxX)/2,p.z-(b.minZ+b.maxZ)/2))[0];if(!c)return iNotify('Siper için bir duvarın yanına yaklaş.');I.cover=c;I.crouch=true;const x=cClamp(p.x,c.minX,c.maxX),z=cClamp(p.z,c.minZ,c.maxZ),dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d>0){p.x=x+dx/d*.53;p.z=z+dz/d*.53;}iNotify('Siperde • Hasar azalır. G ile ayrıl, Sol Alt ile yana yuvarlan.');return true;}
 function iRoll(){if(I.roll||I.rollCooldown>0||gameState.inVehicle||I.flight||I.jetActive||D.parachute||!isGrounded||gameState.stamina<18)return false;I.cover=null;I.crouch=false;I.roll=.6;I.rollCooldown=1.2;I.rollDirection={x:Math.cos(gameState.yaw),z:-Math.sin(gameState.yaw)};gameState.stamina-=18;hPose('roll',.6);return true;}
 function iTargets(){const out=[];for(const n of npcs)if(!n.knockedDown&&n.hp>0&&!n.iDormant&&(n.iEnemy||gameState.wanted>0&&(n.dPolice||n.role==='police')))out.push({npc:n,p:n.mesh.position.clone().add(new THREE.Vector3(0,1.1,0)),name:n.name});for(const h of I.helis)if(h.state==='ready'&&h.police)out.push({heli:h,p:h.mesh.position.clone(),name:'Polis helikopteri'});for(const v of vehicles)if(v.iTarget&&!v.exploded)out.push({car:v,p:v.mesh.position.clone().add(new THREE.Vector3(0,1,0)),name:v.name});return out;}
-function iTargetValid(t,range=240){if(!t||t.npc&&(t.npc.hp<=0||t.npc.knockedDown||t.npc.iDormant)||t.heli&&t.heli.state!=='ready'||t.car&&t.car.exploded)return false;const origin=new THREE.Vector3(osmanPos.x,osmanPos.y+1.65,osmanPos.z),v=t.p.clone().sub(origin),d=v.length();return d<range&&!wallInRay(origin,v.normalize(),d);}
-function iAimTarget(w,wide=false){const origin=new THREE.Vector3(osmanPos.x,osmanPos.y+1.65,osmanPos.z),forward=new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch));return iTargets().filter(t=>iTargetValid(t,w.range)&&t.p.clone().sub(origin).normalize().dot(forward)>(wide?.35:.91)).sort((a,b)=>{const score=t=>1-t.p.clone().sub(origin).normalize().dot(forward)+t.p.distanceTo(origin)/3000;return score(a)-score(b);})[0]||null;}
+function iTargetValid(t,range=240){if(!t||t.npc&&(t.npc.hp<=0||t.npc.knockedDown||t.npc.iDormant)||t.heli&&t.heli.state!=='ready'||t.car&&t.car.exploded)return false;const origin=qEye(),v=t.p.clone().sub(origin),d=v.length();return d<range&&!wallInRay(origin,v.normalize(),d);}
+function iAimTarget(w,wide=false){const origin=qEye(),forward=new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch));return iTargets().filter(t=>iTargetValid(t,w.range)&&t.p.clone().sub(origin).normalize().dot(forward)>(wide?.35:.91)).sort((a,b)=>{const score=t=>1-t.p.clone().sub(origin).normalize().dot(forward)+t.p.distanceTo(origin)/3000;return score(a)-score(b);})[0]||null;}
 function iLock(){const t=iAimTarget({range:240},true);I.lock=t;iNotify(t?'Hedef kilidi: '+t.name:'Görüşte düşman yok.');return !!t;}
 function iHurtFrom(source,amount,reason){I.hitSource={x:source.x,y:source.y,z:source.z};try{damageOsman(amount,reason,'torso');}finally{I.hitSource=null;}}
 function iEnemy(m,x,z,index,wave=0){const p=dFreeSpot({x,z},3)||iPoint(x+index*2,z+5),n=spawnNPC({x:p.x,z:p.z,name:'Çete muhafızı '+(index+1),role:'friend',shirtColor:index%2?0x783838:0x3c4153,hp:95+wave*15,damage:6,speed:4.4});n.mesh.position.y=groundHeight(p.x,p.z);n.iEnemy=true;n.iWave=wave;n.iDormant=true;n.dStationary=true;n.iFire=1.5+index*.3;n.iGrenade=6+index*2;n.iMode='siper';dArmNPC(n);m.npcs.push(n);return n;}
@@ -9938,7 +9939,7 @@ function iFrame(dt){const playing=canPlay()&&!GAME.cut;I.hud.hidden=!playing;I.c
     if(I.crouch&&!gameState.inVehicle){body.position.y-=.45;body.userData.leftLeg.rotation.x=body.userData.rightLeg.rotation.x=-.8;}if(I.flight){body.visible=!!I.flight.autopilot;body.position.copy(I.flight.mesh.position);body.position.x+=1.2;}if(I.jetActive){body.visible=true;body.userData.leftLeg.rotation.x=.25;body.userData.rightLeg.rotation.x=-.25;}}
   if(I.destination&&iNear(I.destination,5)){I.destination=null;iMoveMarker(null);}if(I.mission){const s=I.mission;if(s.bike){const target=s.m.steps[s.m.i]?.aim;iMoveMarker(target||null);}if(s.patient&&s.carry)s.patient.mesh.visible=false;}
   for(const v of vehicles)if(v.iService){v.iBody.visible=true;v.iLabel.visible=true;}
-  const j=gameState.life.job,r=j.iRide,production=e.production,lines=[];if(I.flight)lines.push('🚁 '+(I.flight.autopilot?'KAPI NİŞANCISI':'PİLOT')+' • '+Math.round(osmanPos.y)+' m • Gövde %'+Math.round(I.flight.hp/4.2)+' • Boşluk ↑ / Shift ↓');if(e.jet)lines.push('Jetpack %'+Math.round(e.fuel)+(I.jetActive?' • UÇUŞ':' • K'));if(I.cover)lines.push('SİPER • G ayrıl');else if(I.crouch)lines.push('ÇÖMELME • Sol Ctrl');if(I.lock)lines.push('⊕ '+I.lock.name);if(production)lines.push('Üretim '+Math.round(production.t/I_GOODS[production.id].seconds*100)+'%'+(iNear(I.workshop,9)?'':' • Atölyeye dön'));if(iTransportJob()&&j.shift&&r)lines.push(C_JOBS[j.id].name+' • '+(r.call>0?'Çağrı bekle':I.stops[r.stop].name)+' • '+r.onboard+' yolcu • %'+Math.round(r.rating)+' • '+(j.minutes/60).toFixed(1)+'/8 saat');I.hud.textContent=lines.join('\n');I.hud.hidden=!playing||!lines.length;
+  const j=gameState.life.job,r=j.iRide,production=e.production,lines=[];if(I.flight)lines.push('🚁 '+(I.flight.autopilot?'KAPI NİŞANCISI':'PİLOT')+' • '+Math.round(osmanPos.y)+' m • Gövde %'+Math.round(I.flight.hp/4.2)+' • Boşluk ↑ / Shift ↓');if(e.jet)lines.push('Jetpack %'+Math.round(e.fuel)+(I.jetActive?' • UÇUŞ':' • K'));if(I.cover)lines.push('SİPER • A / D: köşeden yana eğil ve ateş et • G ayrıl');else if(Q.prone)lines.push('SÜRÜNME • '+formatKeyCode(keybinds.prone?.code||'KeyB')+' ayağa kalk');else if(I.crouch)lines.push('ÇÖMELME • Sol Ctrl');if(I.lock)lines.push('⊕ '+I.lock.name);if(production)lines.push('Üretim '+Math.round(production.t/I_GOODS[production.id].seconds*100)+'%'+(iNear(I.workshop,9)?'':' • Atölyeye dön'));if(iTransportJob()&&j.shift&&r)lines.push(C_JOBS[j.id].name+' • '+(r.call>0?'Çağrı bekle':I.stops[r.stop].name)+' • '+r.onboard+' yolcu • %'+Math.round(r.rating)+' • '+(j.minutes/60).toFixed(1)+'/8 saat');I.hud.textContent=lines.join('\n');I.hud.hidden=!playing||!lines.length;
 }
 
 // ===== [I] KURULUM VE MEVCUT A–H SİSTEMLERİNE BAĞLANTILAR =====
@@ -9960,7 +9961,7 @@ function buildStageI(){if(I.ready)return;
   style.textContent+=`body.i-airborne #c-life-hud{display:none}body.i-airborne.touch-device #toast-container{bottom:calc(246px + env(safe-area-inset-bottom))}@media(max-width:700px) and (orientation:portrait){#i-controls{top:200px}#i-hud{left:8px;top:210px;transform:none;max-width:150px;font-size:10px}body:has(#i-hud:not([hidden])) #c-life-hud{top:280px}}@media(max-height:500px) and (orientation:landscape){#i-controls{top:56px;width:240px}#i-controls .i-grid{grid-template-columns:repeat(4,1fr)}}`;
   I.hud=document.createElement('div');I.hud.id='i-hud';I.hud.hidden=true;document.body.appendChild(I.hud);
   I.damageUI=document.createElement('div');I.damageUI.id='i-damage';document.body.appendChild(I.damageUI);
-  I.controls=document.createElement('details');I.controls.id='i-controls';I.controls.innerHTML='<summary>⚡ Aksiyon</summary><div class="i-grid">'+[['jetpack','Jetpack'],['crouch','Çömel'],['cover','Siper'],['roll','Yuvarlan'],['lock','Kilitle'],['interact','İşlem'],['actionI','Görev / İş']].map(([id,label])=>`<button type="button" data-ia="${id}">${label}</button>`).join('')+'</div>';document.body.appendChild(I.controls);
+  I.controls=document.createElement('details');I.controls.id='i-controls';I.controls.innerHTML='<summary>⚡ Aksiyon</summary><div class="i-grid">'+[['jetpack','Jetpack'],['crouch','Çömel'],['cover','Siper'],['prone','Sürün'],['roll','Yuvarlan'],['lock','Kilitle'],['interact','İşlem'],['actionI','Görev / İş']].map(([id,label])=>`<button type="button" data-ia="${id}">${label}</button>`).join('')+'</div>';document.body.appendChild(I.controls);
   I.flightControls=document.createElement('div');I.flightControls.id='i-flight-controls';I.flightControls.innerHTML='<button type="button" data-ih="jump">↑ Yüksel</button><button type="button" data-ih="sprint">↓ Alçal</button>';document.body.appendChild(I.flightControls);
   for(const b of I.controls.querySelectorAll('[data-ia]'))b.onclick=e=>{e.preventDefault();Input.pulse(b.dataset.ia);};for(const b of I.flightControls.querySelectorAll('[data-ih]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);Input.press(b.dataset.ih,true,'i'+e.pointerId);};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,e=>Input.press(b.dataset.ih,false,'i'+e.pointerId));}
   document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&!b.disabled)iUIAction(b.dataset.i);});
@@ -9970,8 +9971,8 @@ function buildStageI(){if(I.ready)return;
   const oldStep=stepBPlayer;stepBPlayer=function(dt){if(I.flight)return iFlightTick(dt);if(I.jetActive)return iJetTick(dt);if(I.roll>0){I.roll=Math.max(0,I.roll-dt);osmanPos.x+=I.rollDirection.x*8*dt;osmanPos.z+=I.rollDirection.z*8*dt;Physics.resolve(osmanPos,.45,1);osmanPos.y=iFloor(osmanPos.x,osmanPos.z,osmanPos.y+.4);isGrounded=true;return true;}if(I.cover&&(I.cover.disabled||Math.hypot(osmanPos.x-cClamp(osmanPos.x,I.cover.minX,I.cover.maxX),osmanPos.z-cClamp(osmanPos.z,I.cover.minZ,I.cover.maxZ))>1.8)){I.cover=null;I.crouch=false;}const previous=gameState.isBlocking;if(I.crouch)gameState.isBlocking=true;const result=oldStep(dt);gameState.isBlocking=previous;return result;};
   const oldNPC=dNpcTick;dNpcTick=function(n,dt,now){if(n.iEnemy){if(iEnemyTick(n,dt,now))return true;const result=oldNPC(n,dt,now);n.knockdownTimer=9999;return result;}return oldNPC(n,dt,now);};
   const oldLOD=updateVehicleLOD;updateVehicleLOD=function(v,p){if(v.iService){v.mesh.visible=v===gameState.inVehicle||dDistance(v.mesh.position,p)<140;return;}return oldLOD(v,p);};
-  const oldShot=dShotHit;dShotHit=function(w,direction){let target=I.lock;if(!iTargetValid(target,w.range))target=F.controls==='touch'?iAimTarget(w):null;const origin=new THREE.Vector3(osmanPos.x,osmanPos.y+1.65,osmanPos.z);if(target)direction=target.p.clone().sub(origin).normalize();let best=oldShot(w,direction),dir=direction||new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch)),point=new THREE.Vector3(),ray=new THREE.Ray(origin,dir);for(const t of iTargets()){if(!t.heli&&!t.car)continue;if(ray.intersectSphere(new THREE.Sphere(t.p,t.heli?2.6:2.1),point)){const dist=origin.distanceTo(point);if(dist<w.range&&(!best||dist<best.distance)&&!wallInRay(origin,dir,dist))best={...t,point:point.clone(),distance:dist};}}return best;};
-  const oldDamage=damageOsman;damageOsman=function(amount,reason,region='torso',environmental=false){const before=gameState.hp;if(!environmental)amount*=I.roll>0?.25:I.cover?.35:I.crouch?.8:1;oldDamage(amount,reason,region,environmental);if(gameState.hp<before){I.damageTime=.85;const p=I.hitSource;const angle=p?(Math.atan2(p.x-osmanPos.x,-(p.z-osmanPos.z))+gameState.yaw)*180/Math.PI+180:180;I.damageUI.style.background=`linear-gradient(${angle}deg,#ed2439bd,transparent 22%)`;}};GAME.damage=damageOsman;
+  const oldShot=dShotHit;dShotHit=function(w,direction){let target=I.lock;if(!iTargetValid(target,w.range))target=F.controls==='touch'?iAimTarget(w):null;const origin=qEye();if(target)direction=target.p.clone().sub(origin).normalize();let best=oldShot(w,direction),dir=direction||new THREE.Vector3(-Math.sin(gameState.yaw)*Math.cos(gameState.pitch),Math.sin(gameState.pitch),-Math.cos(gameState.yaw)*Math.cos(gameState.pitch)),point=new THREE.Vector3(),ray=new THREE.Ray(origin,dir);for(const t of iTargets()){if(!t.heli&&!t.car)continue;if(ray.intersectSphere(new THREE.Sphere(t.p,t.heli?2.6:2.1),point)){const dist=origin.distanceTo(point);if(dist<w.range&&(!best||dist<best.distance)&&!wallInRay(origin,dir,dist))best={...t,point:point.clone(),distance:dist};}}return best;};
+  const oldDamage=damageOsman;damageOsman=function(amount,reason,region='torso',environmental=false){const before=gameState.hp;if(!environmental)amount*=I.roll>0?.25:I.cover?(Math.abs(Q.lean)>.3?.6:.35):Q.prone?.45:I.crouch?.8:1;oldDamage(amount,reason,region,environmental);if(gameState.hp<before){I.damageTime=.85;const p=I.hitSource;const angle=p?(Math.atan2(p.x-osmanPos.x,-(p.z-osmanPos.z))+gameState.yaw)*180/Math.PI+180:180;I.damageUI.style.background=`linear-gradient(${angle}deg,#ed2439bd,transparent 22%)`;}};GAME.damage=damageOsman;
   const oldHitPlayer=hitPlayerFrom;hitPlayerFrom=function(n,reason){I.hitSource=n.mesh.position;try{return oldHitPlayer(n,reason);}finally{I.hitSource=null;}};
   const oldBlast=spawnExplosionBurst;spawnExplosionBurst=function(x,y,z){oldBlast(x,y,z);for(const h of I.helis)if(h.state==='ready'){const d=h.mesh.position.distanceTo(new THREE.Vector3(x,y,z));if(d<14)iDamageHeli(h,240*(1-d/14));}};
   const oldShift=cStartShift;cStartShift=function(){return iTransportJob()?iTransportShift():oldShift();};const oldJobStep=cJobStep;cJobStep=function(){return iTransportJob()?iTransportStep():oldJobStep();};
@@ -11049,7 +11050,7 @@ function pDriftTick(v, dt) {
     if (performance.now() - P.lastScreech > 140) { P.lastScreech = performance.now(); tone(380 + Math.random() * 120, .12, .02, 'sawtooth', 'effects', 0, 300); }
     pDriftHud(true);
   } else if (P.drift) {
-    if (P.drift.t > .45) { const t = P.drift.t, money = Math.round(t * t * 35 + t * 40); gameState.money += money; showToast(`🔥 Drift ${t.toFixed(1)} sn • +₺${money}`, 'amber'); tone(880, .1, .04, 'triangle'); }
+    if (P.drift.t > .45) { const t = P.drift.t; showToast(`🔥 Drift ${t.toFixed(1)} sn`, 'amber'); /* [Q] Drift para vermez. */ tone(880, .1, .04, 'triangle'); }
     P.drift = null; pDriftHud(false);
   }
 }
@@ -11243,7 +11244,7 @@ function pInit() {
     ride: (i = 0) => { const v = P.motos[i]; if (!v) return false; osmanPos.x = v.mesh.position.x - 1.5; osmanPos.z = v.mesh.position.z; enterVehicleDirect(v); return gameState.inVehicle === v; },
     fpv: () => { gameState.cameraMode = 'first'; return true; },
     grapple: () => { const n = npcs.find(n => n.hp > 0 && !n.knockedDown && !n.dProtected && n.mesh?.visible && Math.hypot(n.mesh.position.x - osmanPos.x, n.mesh.position.z - osmanPos.z) < 60); if (!n) return 'npc yok'; n.mesh.position.set(osmanPos.x - Math.sin(gameState.yaw) * 1.3, osmanPos.y, osmanPos.z - Math.cos(gameState.yaw) * 1.3); return pGrapple(); },
-    selfCheck: () => ({ ready: P.ready, motos: P.motos.length >= 6, motoFlag: P.motos.every(v => v.pMoto && vehicles.includes(v)), grappleKey: keybinds.grapple?.code === 'KeyC', driftHooks: [...document.scripts].some(s => s.textContent.includes('v.pGrip??1')), fpvHook: /pFirstPersonCam/.test(jFrame.toString()), touchGrab: !!document.querySelector('[data-p-grab]') })
+    selfCheck: () => ({ ready: P.ready, motos: P.motos.length >= 6, motoFlag: P.motos.every(v => v.pMoto && vehicles.includes(v)), grappleKey: keybinds.grapple?.code === 'KeyC', driftHooks: [...document.scripts].some(s => s.textContent.includes('v.pGrip??1')), fpvHook: P.ready && typeof pFirstPersonCam === 'function', touchGrab: !!document.querySelector('[data-p-grab]') })
   };
 }
 pInit();
@@ -11256,6 +11257,193 @@ pInit();
 body.touch-device #touch-actions [data-p-grab]{right:214px;bottom:70px;width:46px;height:46px}
 body.touch-device #touch-actions [data-p-grab] .l-txt{font-size:8px}
 </style>
+
+<script>
+// ===== [Q] PROMPT 4: HAREKET, SİPER, FİZİK, UÇUŞ GÖRÜNÜRLÜĞÜ, MERT'İN EVİ =====
+const Q = GAME.Q = { ready: false, prone: false, lean: 0, leanDir: 0, hop: 0, groundT: 0, crawl: 0, waterY: -.35 };
+
+// ---------- Göz noktası: ayakta, çömelik, sürünürken ve yana eğilince aynı kaynaktan ----------
+function qEye() {
+  const h = Q.prone ? .5 : (typeof I !== 'undefined' && I.crouch) ? 1.2 : 1.65, k = Q.lean * .8;
+  return new THREE.Vector3(osmanPos.x + Math.cos(gameState.yaw) * k, osmanPos.y + h, osmanPos.z - Math.sin(gameState.yaw) * k);
+}
+function qBlocked(x, y, z) { for (const c of Physics.query(x, z, .3)) if (!c.disabled && x > c.minX - .12 && x < c.maxX + .12 && z > c.minZ - .12 && z < c.maxZ + .12 && y > c.minY && y < c.maxY) return true; return false; }
+function qThirdCam() {
+  // Omuz kamerası: nişangâh ile atış yönü aynı; duvarın içine girmez.
+  const aim = !!(typeof L !== 'undefined' && L.aim && lIsGun()), e = qEye(), cp = Math.cos(gameState.pitch);
+  const f = { x: -Math.sin(gameState.yaw) * cp, y: Math.sin(gameState.pitch), z: -Math.cos(gameState.yaw) * cp }, r = { x: Math.cos(gameState.yaw), z: -Math.sin(gameState.yaw) };
+  Q.camBack = (Q.camBack ?? 4) + ((aim ? 2 : Q.prone ? 3.2 : 4) - (Q.camBack ?? 4)) * .15; Q.camSide = (Q.camSide ?? .45) + ((aim ? .62 : .45) - (Q.camSide ?? .45)) * .15;
+  let px = e.x, py = e.y, pz = e.z; const up = aim ? .12 : .42;
+  for (let i = 1; i <= 12; i++) {
+    const t = i / 12, side = Q.camSide * Math.min(1, t * 3), nx = e.x - f.x * Q.camBack * t + r.x * side, nz = e.z - f.z * Q.camBack * t + r.z * side, ny = e.y - f.y * Q.camBack * t + up * t;
+    if (qBlocked(nx, ny, nz)) break; px = nx; py = ny; pz = nz;
+  }
+  camera.position.set(px, Math.max(py, groundHeight(px, pz) + .28), pz); camera.rotation.order = 'YXZ'; camera.rotation.set(gameState.pitch - (aim ? 0 : .06), gameState.yaw, -Q.lean * .1);
+}
+
+// ---------- Seri zıplama: koşarken art arda zıpladıkça en çok %26 hız ----------
+function qHop(moving, sprint) { if (!moving) { Q.hop = 0; return; } Q.hop = Math.min(sprint ? .26 : .18, Q.hop + .1); Q.groundT = 0; }
+
+// ---------- Sürünme (B) ve köşeden yana eğilme ----------
+function qProne(on = !Q.prone) {
+  if (on && (!canPlay() || gameState.inVehicle || !isGrounded || I.flight || I.jetActive || D.parachute || GAME.flight || gameState.isSitting || gameState.swimming || B.motion.mode !== 'walk')) return false;
+  if (!on && Q.prone && qBlocked(osmanPos.x, osmanPos.y + 1.4, osmanPos.z)) { showToast('Üstün kapalı; önce açık yere sürün.', 'amber'); return false; }
+  Q.prone = !!on; if (on) { I.crouch = false; I.cover = null; tone(150, .08, .04, 'triangle'); }
+  else { const b = getActiveMesh(); if (b) { b.rotation.x = 0; b.position.set(osmanPos.x, osmanPos.y, osmanPos.z); } }
+  return true;
+}
+function qWallNear(r = 1.25) {
+  const p = osmanPos; let best = null, bd = r;
+  for (const c of Physics.query(p.x, p.z, 2)) { if (c.disabled || c.maxY < p.y + 1 || c.minY > p.y + 1) continue; const d = Math.hypot(p.x - cClamp(p.x, c.minX, c.maxX), p.z - cClamp(p.z, c.minZ, c.maxZ)); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function qLeanUpdate(dt) {
+  let dir = 0; const a = Input.actions, side = (a.right ? 1 : 0) - (a.left ? 1 : 0), aiming = L.aim && lIsGun();
+  const wall = !gameState.inVehicle && !Q.prone && isGrounded && lIsGun() ? (I.cover || (aiming ? qWallNear() : null)) : null;
+  if (wall && side) {
+    const rx = Math.cos(gameState.yaw) * side, rz = -Math.sin(gameState.yaw) * side, gap = (x, z) => Math.hypot(x - cClamp(x, wall.minX, wall.maxX), z - cClamp(z, wall.minZ, wall.maxZ));
+    // Köşeye gelince eğil; köşe uzaktaysa duvar boyunca yürü.
+    if (gap(osmanPos.x + rx * .95, osmanPos.z + rz * .95) > gap(osmanPos.x, osmanPos.z) + .2) { const ex = osmanPos.x + rx * .8, ez = osmanPos.z + rz * .8; if (!qBlocked(ex, osmanPos.y + 1.2, ez)) dir = side; }
+  }
+  Q.leanDir = dir; Q.lean += (dir - Q.lean) * (1 - Math.exp(-dt * 11)); if (Math.abs(Q.lean) < .004) Q.lean = 0;
+}
+function qPose(dt) {
+  const b = getActiveMesh(), u = b?.userData; if (!u?.leftArm || gameState.inVehicle || !canPlay()) return;
+  if (Q.prone) {
+    const mv = (B.motion.actualSpeed || 0) > .1; if (mv) Q.crawl += dt * 6; const s = Math.sin(Q.crawl) * (mv ? 1 : 0), gun = lIsGun();
+    b.rotation.order = 'YXZ'; b.rotation.set(1.42, gameState.yaw + Math.PI, 0);
+    const fx = -Math.sin(gameState.yaw), fz = -Math.cos(gameState.yaw); b.position.set(osmanPos.x - fx * .95, osmanPos.y + .06, osmanPos.z - fz * .95);
+    u.headGroup.rotation.x = -.95;
+    u.leftArm.rotation.set(gun ? -2.75 : -2.5 + s * .45, 0, gun ? -.32 : -.15); u.rightArm.rotation.set(gun ? -2.9 : -2.5 - s * .45, 0, .1);
+    if (u.leftFore) { u.leftFore.rotation.x = gun ? -.25 : -.7; u.rightFore.rotation.x = gun ? -.05 : -.7; }
+    u.leftLeg.rotation.set(-.15 - s * .4, 0, -.18); u.rightLeg.rotation.set(-.15 + s * .4, 0, .18); if (u.leftShin) { u.leftShin.rotation.x = .25 + Math.max(0, -s) * .8; u.rightShin.rotation.x = .25 + Math.max(0, s) * .8; }
+    Q.wasProne = true;
+  } else {
+    if (Q.wasProne) { Q.wasProne = false; b.rotation.x = 0; u.headGroup.rotation.x = 0; u.leftLeg.rotation.z = u.rightLeg.rotation.z = u.leftArm.rotation.z = u.rightArm.rotation.z = 0; }
+    if (Q.lean) { const e = Q.lean * .45; b.rotation.order = 'YXZ'; b.rotation.z = Q.lean * .3; b.position.set(osmanPos.x + Math.cos(gameState.yaw) * e, osmanPos.y - (I.crouch ? .45 : 0), osmanPos.z - Math.sin(gameState.yaw) * e); Q.wasLean = true; if (lIsGun()) { u.rightArm.rotation.x = -1.5; u.leftArm.rotation.x = -1.4; if (u.leftFore) u.leftFore.rotation.x = -.6; } }
+    else if (Q.wasLean) { Q.wasLean = false; b.rotation.z = 0; }
+  }
+  if (!Q.prone && lIsGun() && !gameState.isSitting && !D.reload && !H.weapon && !C.animation && B.motion.mode === 'walk' && !gameState.life?.carryingLaptop) {
+    const up = L.aim || gameState.attackCooldown > 0 || D.recoil > .01 || Q.lean, k = Q.aimK = (Q.aimK || 0) + ((up ? 1 : 0) - (Q.aimK || 0)) * Math.min(1, dt * 14), long = !['pistol', 'revolver'].includes(gameState.weapons[gameState.currentWeaponIdx].id);
+    u.rightArm.rotation.x = -.55 - .98 * k + gameState.pitch * -k; u.rightArm.rotation.z = -.12; u.rightFore.rotation.x = long ? -.62 + .58 * k : -.3 + .26 * k;
+    if (long || k > .4) { u.leftArm.rotation.x = -.75 - .72 * k + gameState.pitch * -k; u.leftArm.rotation.z = .42; u.leftFore.rotation.x = -.7 + .45 * k; } Q.wasGun = true;
+  } else if (Q.wasGun) { Q.wasGun = false; u.leftArm.rotation.z = u.rightArm.rotation.z = 0; }
+  if (Q.hop > .05 && !isGrounded) { u.leftLeg.rotation.x = -.95; u.leftShin.rotation.x = 1.05; u.rightLeg.rotation.x = .6; u.rightShin.rotation.x = .5; u.leftArm.rotation.x = .8; u.rightArm.rotation.x = -1; }
+}
+
+// ---------- Eldeki silah: namlu kol yönünde, her silahın kendi biçimi ----------
+const Q_GUNS = {
+  pistol: [[0, -.1, .03, .035, .2, .045, 0x1f2937], [0, -.02, -.04, .035, .05, .12, 0x111827], [0, -.21, .035, .015, .03, .015, 0x9ca3af]],
+  revolver: [[0, -.12, .03, .03, .22, .035, 0x9ca3af], [0, -.03, .02, .06, .08, .06, 0x6b7280], [0, .02, -.05, .035, .05, .12, 0x7c4a22]],
+  smg: [[0, -.12, .03, .05, .34, .07, 0x1f2937], [0, -.12, -.08, .035, .05, .2, 0x111827], [0, .12, .02, .03, .18, .05, 0x374151], [0, -.34, .035, .02, .12, .02, 0x6b7280]],
+  rifle: [[0, -.12, .03, .05, .42, .075, 0x1f2937], [0, .22, .005, .042, .28, .09, 0x7c4a22], [0, -.42, .03, .045, .2, .06, 0x8b5a2b], [0, -.62, .035, .02, .24, .02, 0x4b5563], [0, -.18, -.1, .035, .07, .2, 0x111827], [0, -.7, .065, .012, .02, .05, 0x111827]],
+  shotgun: [[0, -.15, .03, .05, .46, .06, 0x262626], [0, .2, .005, .042, .28, .09, 0x6b3f1d], [0, -.4, -.005, .05, .2, .04, 0x6b3f1d], [0, -.55, .035, .03, .36, .03, 0x52525b]],
+  sniper: [[0, -.15, .03, .05, .5, .07, 0x3f4a36], [0, .24, .0, .045, .32, .1, 0x3f4a36], [0, -.66, .035, .018, .6, .018, 0x1f2937], [0, -.12, .11, .045, .26, .045, 0x111827], [0, -.2, -.07, .03, .06, .12, 0x111827]],
+  rpg: [[0, -.1, .06, .09, 1.0, .09, 0x4d5b34], [0, -.68, .06, .14, .22, .14, 0x6b7a3e], [0, -.05, -.05, .035, .05, .14, 0x111827]],
+  grenade: [[0, -.02, 0, .09, .11, .09, 0x4d5b34], [0, .06, 0, .04, .05, .04, 0x9ca3af]],
+  bat: [[0, -.38, 0, .055, .7, .055, 0xb98a5a], [0, .02, 0, .035, .18, .035, 0x1f2937]],
+  knife: [[0, -.14, 0, .012, .24, .04, 0xd1d5db], [0, .02, 0, .035, .12, .045, 0x3f2a18]]
+};
+function qGunMesh(id) {
+  const parts = (Q_GUNS[id] || []).map(([x, y, z, w, h, d, c]) => ({ geometry: cachedGeometry('BoxGeometry', [w, h, d]), matrix: new THREE.Matrix4().makeTranslation(x, y, z), color: new THREE.Color(c) }));
+  if (!parts.length) return null; Q.gunGeo ||= {}; const m = new THREE.Mesh(Q.gunGeo[id] ||= mergeParts(parts), cachedMaterial({ color: 0xffffff, vertexColors: true, roughness: .42, metalness: .35 })); m.castShadow = true; return m;
+}
+function qHeldGun() {
+  const u = getActiveMesh()?.userData; if (!u?.hHeld) return; const w = gameState.weapons[gameState.currentWeaponIdx], long = gameState.weapons.filter(g => g.owned && ['rifle', 'sniper', 'shotgun'].includes(g.id) && g.id !== w.id).pop(), back = long?.id || (gameState.weapons.some(g => g.owned && g.id === 'pistol') ? 'pistol' : '');
+  if (u.hHeld.userData.qId !== w.id) { u.hHeld.clear(); const m = qGunMesh(w.id); if (m) u.hHeld.add(m); u.hHeld.userData.qId = w.id; }
+  if (u.hHolster.userData.qId !== back) { u.hHolster.clear(); const m = back && qGunMesh(back); if (m) u.hHolster.add(m); u.hHolster.userData.qId = back; }
+  u.hHeld.scale.set(1, 1, 1); u.hHolster.scale.set(1, 1, 1); u.hHeld.position.set(0, -.3, .02);
+  if (['bat', 'knife'].includes(w.id)) u.hHeld.visible = !gameState.inVehicle && !C.animation && !gameState.isSitting;
+  if (back === 'pistol') { u.hHolster.position.set(.24, .92, 0); u.hHolster.rotation.set(0, 0, 0); } else { u.hHolster.position.set(.02, 1.12, -.2); u.hHolster.rotation.set(0, Math.PI, -.7); }
+}
+// ---------- Yükseklik arttıkça derinlik hassasiyeti: karayı su örtmesin ----------
+function qDepth() {
+  const alt = Math.max(0, camera.position.y - Math.max(0, groundHeight(camera.position.x, camera.position.z)));
+  const near = alt > 18 && gameState.cameraMode !== 'x' ? Math.min(4, .5 + alt * .02) : .1;
+  if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); }
+  if (waterMesh) waterMesh.position.y = Q.waterY - Math.min(3.2, Math.max(0, alt - 18) * .03) + Math.sin(performance.now() * .002) * .04;
+}
+
+// ---------- Fizik: ağaç/direk katı, itilebilir eşyalar, mermi ve patlama itişi, katı trafik ----------
+function qSolidProps() {
+  let n = 0;
+  for (const p of G.props) {
+    if (!/^(ağaç|orman|kaldırım ağacı|sokak lambası|çeşme|trafik lambası)$/.test(p.kind) || p.w < 1) continue;
+    const r = p.kind === 'sokak lambası' || p.kind === 'trafik lambası' ? .18 : p.kind === 'çeşme' ? .4 : p.w > 2.6 ? .42 : 0; if (!r) continue;
+    if (colliders.some(c => c.maxX - c.minX < 2 && Math.abs((c.minX + c.maxX) / 2 - p.x) < .7 && Math.abs((c.minZ + c.maxZ) / 2 - p.z) < .7)) continue;
+    const y = groundHeight(p.x, p.z); addBoxCollider(p.x - r, p.x + r, p.z - r, p.z + r, y, y + (p.kind === 'çeşme' ? 1.1 : 4.5), { qSolid: true }); n++;
+  }
+  Q.solids = n;
+}
+function qProp(type, x, z) {
+  const base = type === 'top' || type === 'sandalye' || type === 'karton' ? 'box' : type, p = dProp(base, x, z, .6);
+  if (type === 'top') { p.mesh.geometry = cachedGeometry('SphereGeometry', [.32, 16, 12]); p.mesh.material = cachedMaterial({ color: [0xf8fafc, 0xef4444, 0xfacc15][D.props.length % 3], roughness: .5 }); p.mass = 1.2; p.bounce = .72; p.radius = .32; }
+  if (type === 'sandalye') { p.mesh.geometry = mergeParts([[[.48, .06, .48], [0, .06, 0]], [[.48, .5, .06], [0, .34, -.21]], [[.05, .46, .05], [-.2, -.2, -.2]], [[.05, .46, .05], [.2, -.2, -.2]], [[.05, .46, .05], [-.2, -.2, .2]], [[.05, .46, .05], [.2, -.2, .2]]].map(([a, q]) => ({ geometry: cachedGeometry('BoxGeometry', a), matrix: new THREE.Matrix4().makeTranslation(...q), color: new THREE.Color(0xffffff) }))); p.mesh.material = cachedMaterial({ color: 0xc2410c, roughness: .6 }); p.mass = 5; }
+  if (type === 'karton') { p.mesh.material = cachedMaterial({ color: 0xb98a5a, roughness: 1 }); p.mass = 2; }
+  p.mesh.castShadow = true; p.qType = type; return p;
+}
+function qImpulse(p, dir, power) { const k = Math.min(1, 9 / p.mass); p.velocity.x += dir.x * power * (.35 + k); p.velocity.z += dir.z * power * (.35 + k); p.velocity.y += Math.max(1.2, power * .35 * (.4 + k)); p.spin = Math.min(9, p.spin + power); }
+function qShotProps(range) {
+  const o = qEye(), cp = Math.cos(gameState.pitch), d = new THREE.Vector3(-Math.sin(gameState.yaw) * cp, Math.sin(gameState.pitch), -Math.cos(gameState.yaw) * cp), ray = new THREE.Ray(o, d), hit = new THREE.Vector3(); let best = null, bd = range;
+  for (const p of D.props) { if (ray.intersectSphere(new THREE.Sphere(p.mesh.position, .5), hit)) { const t = hit.distanceTo(o); if (t < bd) { bd = t; best = p; } } }
+  if (best && !wallInRay(o, d, Math.max(0, bd - .3))) { qImpulse(best, d, 5); emitParticles(best.mesh.position.clone(), 0xd6b48a, 5, 2); return true; } return false;
+}
+function qTrafficSolid(dt) {
+  for (const t of G.traffic) {
+    const g = t.group; if (!g.visible) continue; const v = gameState.inVehicle, dx = osmanPos.x - g.position.x, dz = osmanPos.z - g.position.z, hx = (t.length || 5) / 2 + (v ? 1.6 : .5), hz = 1.15 + (v ? 1.1 : .5);
+    if (Math.abs(dx) > hx || Math.abs(dz) > hz || Math.abs(osmanPos.y - g.position.y) > 2 || GAME.flight || I.flight || I.jetActive) continue;
+    const ox = hx - Math.abs(dx), oz = hz - Math.abs(dz), sx = ox < oz ? Math.sign(dx || 1) * ox : 0, sz = ox < oz ? 0 : Math.sign(dz || 1) * oz;
+    if (v) { v.mesh.position.x += sx; v.mesh.position.z += sz; const sp = v.velocity.length(); if (sp > 5 && !(v.hitCooldown > 0)) damageVehicle(v, sp * .7, 'Trafik kazası'); v.velocity.multiplyScalar(.45); }
+    else { osmanPos.x += sx; osmanPos.z += sz; if (sx && D.impactCooldown <= 0) { D.impactCooldown = .8; damageOsman(12, 'Trafikte araç çarptı.'); } }
+  }
+}
+
+// ---------- Mert'in evi: zemin, kapı lambası, posta kutusu ----------
+function qMertHome() {
+  const h = CHARACTERS.defne.homePos, b = bBatch('Q Mert evi', h.x, h.z, 170), fz = h.z + 6;
+  bBox(b, h.x, .04, h.z, 13.2, .06, 11.2, 0x9a6b42); for (let i = -6; i <= 6; i += 1.2) bBox(b, h.x + i, .073, h.z, .03, .008, 11.2, 0x6f4a2c);
+  bBox(b, h.x, .06, fz + 1.1, 3.4, .12, 1.8, 0xb8b2a6); bBox(b, h.x, 2.95, fz + .75, 3.6, .12, 1.4, 0x7c2d12);
+  bBox(b, h.x + 1.8, 2.2, fz + .34, .22, .34, .16, 0xffe2a8); bBox(b, h.x + 2.6, .55, fz + 1.6, .12, 1.1, .12, 0x44403c); bBox(b, h.x + 2.6, 1.2, fz + 1.6, .42, .3, .3, 0xc2410c);
+  bFinish(b); Q.mertDoor = doors.find(d => Math.hypot(d.x - h.x, d.frontZ - fz) < 1);
+}
+
+function qInit() {
+  if (Q.ready) return; if (!P.ready || !N.ready || !GAME.ready) return setTimeout(qInit, 300);
+  Q.ready = true;
+  if (gameState.cameraMode === 'first' && readSetting('bogaz2028-q-cam', null) === null) gameState.cameraMode = 'third';
+  DEFAULT_KEYBINDS.prone = { label: 'Sürün / ayağa kalk', code: 'KeyB' }; keybinds.prone ||= { ...DEFAULT_KEYBINDS.prone };
+  const oldI = iHandleAction; iHandleAction = function (action, down) { if (action === 'prone') { if (down && canPlay() && !modalOpen()) qProne(); return true; } if (down && Q.prone && ['crouch', 'cover', 'roll', 'vehicle', 'jetpack'].includes(action)) qProne(false); return oldI(action, down); };
+  const oldStep = stepBPlayer; stepBPlayer = function (dt) {
+    if (Q.prone && (gameState.inVehicle || gameState.swimming || I.flight || I.jetActive || D.parachute)) qProne(false);
+    if (isGrounded) { Q.groundT += dt; if (Q.groundT > .28) Q.hop = Math.max(0, Q.hop - dt * .9); } else Q.groundT = 0;
+    qLeanUpdate(dt); const a = Input.actions, l = a.left, r = a.right, bl = gameState.isBlocking; if (Q.leanDir) a.left = a.right = false;
+    if (Q.prone) { if (B.motion.jumpRequested) { B.motion.jumpRequested = false; qProne(false); } else gameState.isBlocking = true; }
+    try { return oldStep(dt); } finally { a.left = l; a.right = r; gameState.isBlocking = bl; }
+  };
+  const oldAtk = performAttack; performAttack = function () {
+    const before = gameState.attackCooldown, w = gameState.weapons[gameState.currentWeaponIdx], r = oldAtk.apply(this, arguments);
+    if (gameState.attackCooldown > before && !gameState.inVehicle) { if (lIsGun() && w.id !== 'rpg') qShotProps(w.range || 80); else if (['fist', 'bat', 'knife'].includes(w?.id)) { const f = new THREE.Vector3(-Math.sin(gameState.yaw), 0, -Math.cos(gameState.yaw)); for (const p of D.props) { const dx = p.mesh.position.x - osmanPos.x, dz = p.mesh.position.z - osmanPos.z, d = Math.hypot(dx, dz); if (d < 1.9 && Math.abs(p.mesh.position.y - osmanPos.y) < 2 && (dx * f.x + dz * f.z) / (d || 1) > .3) qImpulse(p, f, w.id === 'bat' ? 8 : 5.5); } } } return r;
+  };
+  const oldBlast = spawnExplosionBurst; spawnExplosionBurst = function (x, y, z) { oldBlast(x, y, z); for (const p of D.props) { const d = new THREE.Vector3(p.mesh.position.x - x, 0, p.mesh.position.z - z), n = d.length(); if (n < 11) qImpulse(p, d.normalize(), 11 * (1 - n / 12)); } };
+  try {
+    qSolidProps(); qMertHome();
+    const spots = [[-70, 25], [-100, 20], [-45, 70], [50, 25], [95, 20], [60, -30], [-20, 200], [25, 205], [-30, 262], [30, 230], [-360, 20], [-300, 130], [-250, 20], [-430, 90], [1560, 20], [1700, 25], [1850, -25]], types = ['top', 'karton', 'sandalye', 'bin', 'karton', 'cone'];
+    spots.forEach(([x, z], i) => { for (let k = 0; k < 4; k++) qProp(types[(i + k) % types.length], x + (k % 2) * 2.2, z + Math.floor(k / 2) * 2.2); });
+    Physics.count = -1; Physics.rebuild();
+  } catch (e) { console.error('[Q] fizik', e); }
+  const oldJ = jFrame; jFrame = function (dt) { const r = oldJ(dt); try { if (canPlay() && !modalOpen() && !GAME.cut) { qHeldGun(); qPose(dt); qTrafficSolid(dt); } qDepth(); } catch (e) { if (!Q.err) { Q.err = 1; console.error('[Q]', e); } } return r; };
+  GAME.resetters.push(() => { Q.prone = false; Q.hop = 0; Q.lean = 0; Q.leanDir = 0; });
+  const oldSwitchQ = switchActiveCharacter; switchActiveCharacter = function (id) { if (Q.prone) qProne(false); return oldSwitchQ(id); };
+  updateHudKeyBadges?.();
+  GAME.testQ = {
+    help: () => 'prone() • prison(gün) • mert() • state() • selfCheck()',
+    prone: qProne, mert: () => { const h = CHARACTERS.defne.homePos; Object.assign(osmanPos, { x: h.x, y: 0, z: h.z + 8.5 }); gameState.yaw = 0; return !!Q.mertDoor; },
+    state: () => ({ prone: Q.prone, lean: Q.lean, hop: Q.hop, solids: Q.solids, props: D.props.length }),
+    selfCheck: () => ({ ready: Q.ready, solids: Q.solids > 50, props: D.props.length >= 60, mertDoor: !!Q.mertDoor, doorFree: !interactables.some(i => /Bank/.test(i.label) && Math.hypot(i.x - Q.mertDoor.x, i.z - Q.mertDoor.frontZ) < 4), driftFree: !/money \+= money/.test(pDriftTick.toString()), proneKey: keybinds.prone.code === 'KeyB' })
+  };
+}
+qInit();
+</script>
 
 </body>
 </html>

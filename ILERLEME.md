@@ -86,3 +86,14 @@ Aşamalar:
 - Motosikletler: Üsküdar, Maltepe, Kartal, Pendik, Trabzon + Mert'in kurye motoru.
 - P bloğu Gemini (Neon) ile ikinci göz incelemesinden geçti; doğrulanan 9 bulgu düzeltildi.
 - Bilinen küçük sorun: Kartal karasında konum etiketi "Kartal Büyükada" yazabiliyor (G'den kalma).
+
+## Prompt 4 — 22 Aralık 2026 (5. sınıf, dördüncü istek listesi)
+
+İstekler: hapishanede E'ye basıp kaçma hatası kalksın • grafik güçlensin, görünüş özgünleşsin (çakma durmasın) • zıplayarak gidince biraz hızlanma • çatışmada sürünme ve duvardan yana eğilerek ateş • drift para vermesin • bilgisayarda dosyalar • aramalar daha doğal • uçaktan aşağıda su görünmesin • açık/koyu tema oyuncuya sorulsun • fiziği olmayan şeyler düzelsin • Mert'in evinin kapısı çalışsın • her yerde tabela olmasın • daha çok ev, daha az yeşil, daha çok beton ve park • laptop alınca video çekip ünlü olma; çocuklar "Abi foto" desin, kabul/ret tuşu olsun.
+
+Teşhisler: hapiste E paneli açıyor, açık panelde E ilk düğmeye ("Bir ceza günü bekle") basıyordu → ceza saniyeler içinde bitiyordu. Uçakta yakın düzlem 0,1 olduğu için derinlik hassasiyeti yetmiyor, su bazı açılarda karanın %26–43'ünü örtüyordu (ölçüldü); yakın düzlem yükseklikle büyütüldü, su alçaltıldı → 20 bakışın hepsinde %0. Mert'in kapısının önünde bank vardı, E bankı/musluğu seçiyordu.
+
+Aşamalar:
+- [x] Q — Düzeltme ve hareket: hapishane, seri zıplama, sürünme (B), yana eğilme, drift parasız, uçaktan kara, fizik, Mert'in kapısı
+- [ ] R — Görünüş: ışık/renk, özgün cepheler, açık/koyu tema seçimi, az tabela, çok ev, beton + park
+- [ ] S — Yaşam: bilgisayarda dosyalar, doğal aramalar, video çekip ünlü olma, "Abi foto" (kabul/ret)
