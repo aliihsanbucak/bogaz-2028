@@ -96,4 +96,13 @@ Teşhisler: hapiste E paneli açıyor, açık panelde E ilk düğmeye ("Bir ceza
 Aşamalar:
 - [x] Q — Düzeltme ve hareket: hapishane, seri zıplama, sürünme (B), yana eğilme, drift parasız, uçaktan kara, fizik, Mert'in kapısı
 - [x] R — Görünüş: ışık/renk, özgün cepheler, açık/koyu tema seçimi, az tabela, çok ev, beton + park
-- [ ] S — Yaşam: bilgisayarda dosyalar, doğal aramalar, video çekip ünlü olma, "Abi foto" (kabul/ret)
+- [x] S — Yaşam: bilgisayarda dosyalar, doğal aramalar, video çekip ünlü olma, "Abi foto" (kabul/ret)
+
+Ölçülen sonuçlar: E'ye 40 basışta hapiste kalınıyor • seri zıplama düz koşudan %24 hızlı • 9 park, 83 yeni apartman • 42–69 FPS (AMD 610M).
+
+Tuzaklar:
+- r128 standart malzemeyi `ShaderLib.physical` ile derler; yama oraya yapılır. Renkler sRGB → doğrusal çevrimi head'deki [R] bloğunda.
+- Gölgelendiricide döngü ve işlemsel gürültü D3D'de saniyelerce derlenir; gürültü `rTex` dokusundan okunur.
+- Görünen nokta ışık sayısı değişirse bütün malzemeler yeniden derlenir; `rPadLights` sayıyı 4'ün katında tutar.
+- `fFindPlot` pahalı; toplu yerleşimde `rFree` kullan.
+- Testler: `GAME.testQ/R/S.selfCheck()`, `GAME.testS.fan()`, `GAME.testS.ring('anne')`.

@@ -23,25 +23,27 @@
   rWP = (modelMatrix * rP).xyz; rWN = mat3(modelMatrix) * rN;`);
   L.fragmentShader = L.fragmentShader.replace('void main() {', `varying vec3 rWP;varying vec3 rWN;
 #ifdef R_DETAIL
-uniform vec4 rParks[16];
-float rH(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-float rNo(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rH(i),rH(i+vec2(1,0)),f.x),mix(rH(i+vec2(0,1)),rH(i+vec2(1,1)),f.x),f.y);}
+uniform sampler2D rTex; // işlemsel gürültü yerine tek doku: D3D'de derleme saniyeler sürüyordu
+#define rNo(p) texture2D(rTex, (p) * .015625).r
+#define rH(p) texture2D(rTex, (floor(p) + .5) * .00390625, -12.).g
 float rLine(float v,float w,float aa){float d=abs(fract(v-.5)-.5);return 1.-smoothstep(w,w+aa,d);}
 #endif
 void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
 #ifdef R_DETAIL
   { vec3 n = normalize(rWN); vec3 base = diffuseColor.rgb; float dist = length(vViewPosition), nearK = 1. - smoothstep(18., 70., dist);
     float lum = dot(base, vec3(.3,.59,.11)); float green = step(base.r * 1.06, base.g) * step(base.b * 1.1, base.g); float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
-    #ifdef R_GRASS
+    #if defined(R_GRASS) || defined(R_PARK)
       green = 1.; base = vec3(.075, .135, .05);
     #endif
     if (n.y > .75) {
       if (green > .5 && rWP.y < .4) { vec2 c = rWP.xz; bool city = (c.x > -520. && c.x < -160. && c.y > -240. && c.y < 310.) || (c.x > -138. && c.x < -20. && abs(c.y) < 140.) || (c.x > 20. && c.x < 138. && abs(c.y) < 140.) || (abs(c.x) < 58. && c.y > 148. && c.y < 298.) || (c.x > 1450. && c.x < 2230. && abs(c.y) < 330.);
-        if (city) { float park = 0., path = 0.; for (int i = 0; i < 16; i++) { vec2 q = abs(c - rParks[i].xy); if (q.x < rParks[i].z && q.y < rParks[i].w) { park = 1.; path = max(step(q.x, 1.3), step(q.y, 1.3)); } }
-          if (park < .5) { green = 0.; float zone = rNo(floor(c / 24.) * 3.7); base = mix(vec3(.30, .285, .26), vec3(.25, .255, .26), zone); lum = .3; } else if (path > .5) { green = 0.; base = vec3(.42, .33, .22); lum = 0.; } } }
+        #ifndef R_PARK
+        if (city) { green = 0.; base = mix(vec3(.30, .285, .26), vec3(.25, .255, .26), rNo(c * .11)); lum = .3; }
+        #endif
+      }
       vec2 p = rWP.xz; float big = rNo(p * .07), mid = rNo(p * .6), fine = rNo(p * 7.);
       if (green > .5) { base *= .72 + big * .42 + (mid - .5) * .25; base = mix(base, base * vec3(1.35, 1.18, .7), smoothstep(.55, .85, big) * .4); base *= 1. + (rNo(p * vec2(19., 23.)) - .5) * .55 * nearK; }
-      else { base *= .82 + big * .2 + mid * .1 + (fine - .5) * .16 * nearK; base *= 1. - smoothstep(.66, .9, rNo(p * .23 + 40.)) * .16;
+      else { base *= mix(1., .6, smoothstep(.35, .8, lum)); base *= .82 + big * .2 + mid * .1 + (fine - .5) * .16 * nearK; base *= 1. - smoothstep(.66, .9, rNo(p * .23 + 40.)) * .16;
         if (lum > .12) { float aa = clamp(dist * .0022, .004, .2); float j = max(rLine(p.x / 1.5, .008, aa), rLine(p.y / 1.5, .008, aa)); base *= 1. - j * .34 * (1. - smoothstep(12., 55., dist)); base *= .95 + .1 * rH(floor(p / 1.5 + .5)) ; } }
     } else if (abs(n.y) < .5) {
       vec2 p = vec2(abs(n.x) > abs(n.z) ? rWP.z : rWP.x, rWP.y); float st = rNo(vec2(p.x * 1.6, p.y * .16)), pl = rNo(p * 2.7);
@@ -11545,7 +11547,7 @@ body.tema-acik .toast-anim{background:#fbf6eaf2!important;color:#12303a!importan
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
 <script>
 // ===== [R] PROMPT 4: GÖRÜNÜŞ, ŞEHİR DOKUSU, PARKLAR, EVLER, TEMA =====
-const R = GAME.R = { ready: false, theme: null, parks: [], houses: [], mats: new Map(), uniforms: { rParks: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) } } };
+const R = GAME.R = { ready: false, theme: null, parks: [], houses: [], mats: new Map(), uniforms: { rTex: { value: null } } };
 
 // ---------- Açık / koyu tema ----------
 function rSetTheme(t, save = true) { R.theme = t === 'acik' ? 'acik' : 'koyu'; document.body.classList.toggle('tema-acik', R.theme === 'acik'); if (save) saveSetting('bogaz2028-tema', R.theme); const b = document.getElementById('r-tema-btn'); if (b) b.textContent = R.theme === 'acik' ? 'Koyu temaya geç' : 'Açık temaya geç'; return R.theme; }
@@ -11563,7 +11565,7 @@ function rDetail(m, grass) {
   if (R.mats.has(m)) return R.mats.get(m);
   const c = materialCache && [...materialCache.values()].includes(m) ? m.clone() : m; c.userData = { ...m.userData, rDetail: true }; c.defines = { ...(c.defines || {}), R_DETAIL: 1 };
   if (grass) { c.defines.R_GRASS = 1; c.map = null; c.bumpMap = null; }
-  c.onBeforeCompile = s => { s.uniforms.rParks = R.uniforms.rParks; }; c.needsUpdate = true; R.mats.set(m, c); R.mats.set(c, c); return c;
+  c.onBeforeCompile = s => { s.uniforms.rTex = R.uniforms.rTex; }; c.needsUpdate = true; R.mats.set(m, c); R.mats.set(c, c); return c;
 }
 function rApplyDetail() {
   const batch = new Set(B.batches.map(b => b.group)); let n = 0;
@@ -11573,6 +11575,13 @@ function rApplyDetail() {
     const grass = !!(o.material.map && o.material.bumpMap && o.geometry.attributes.color.getX(0) > .85); if (o.material.map && !grass) return;
     o.material = rDetail(o.material, grass); o.receiveShadow = true; n++;
   }); R.detailed = n;
+}
+
+function rNoise() {
+  // R: yumuşak gürültü (4 piksel = 1 birim, kenarları döner), G: beyaz gürültü
+  const n = 256, c = 64, g = Array.from({ length: c * c }, Math.random), d = new Uint8Array(n * n * 4), f = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / 4, v = y / 4, i = Math.floor(u), j = Math.floor(v), a = f(u - i), b = f(v - j), q = (k, l) => g[(k % c) + (l % c) * c], o = (y * n + x) * 4; d[o] = 255 * ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b); d[o + 1] = Math.random() * 255; d[o + 3] = 255; }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; R.uniforms.rTex.value = t;
 }
 
 // ---------- Boş yer arama: yol, bina, etkileşim ve görev noktalarına değmez ----------
@@ -11593,7 +11602,9 @@ const R_PARKS = [['Üsküdar Çınar Parkı', -105, 55, 30, 26], ['Kartal Sahil 
 function rParks() {
   R_PARKS.forEach(([name, x, z, w, d], i) => {
     let p = null; for (const k of [1, .8, .62]) { p = rFree(x, z, w * k, d * k, 85); if (p) { w *= k; d *= k; break; } } if (!p) { (R.notes ||= []).push('park yeri yok: ' + name); return; }
-    ({ x, z } = p); const b = bBatch('R park ' + name, x, z, 260); fRegisterPlot({ name, x, z, w, d }); R.uniforms.rParks.value[R.parks.length].set(x, z, w / 2, d / 2);
+    ({ x, z } = p); const b = bBatch('R park ' + name, x, z, 260); fRegisterPlot({ name, x, z, w, d }); 
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })); g.rotation.x = -Math.PI / 2; g.position.set(x, .035, z); g.receiveShadow = true; g.userData.dynamic = true; rDetail(g.material).defines.R_PARK = 1; b.group.add(g);
+    bBox(b, x, .035, z, 2.4, .05, d, 0xc2ab82); bBox(b, x, .035, z, w, .05, 2.4, 0xc2ab82);
     for (const s of [-1, 1]) for (const t of [-1, 1]) { bBox(b, x + s * (w / 4 + .9), .1, z + t * d / 2, w / 2 - 1.8, .2, .25, 0xb9b3a4); bBox(b, x + t * w / 2, .1, z + s * (d / 4 + .9), .25, .2, d / 2 - 1.8, 0xb9b3a4); }
     // Ortada çini kakmalı süs havuzu ya da çocuk oyun alanı
     if (i % 2 === 0) { bCyl(b, x, .25, z, 2.5, .5, 0xd8d0bd); bCyl(b, x, .47, z, 2.15, .1, 0x1b9aaa); bCyl(b, x, .9, z, .3, 1.2, 0xe8e0cc); bCyl(b, x, 1.5, z, .9, .14, 0x1d4e89, 1); addBoxCollider(x - 2.1, x + 2.1, z - 2.1, z + 2.1, 0, .6, { qSolid: true }); }
@@ -11659,17 +11670,215 @@ function rLight() {
   if (GAME.sun) GAME.sun.intensity = (.42 * night + (1 - night) * (.6 + day * 1.25)) * rain; renderer.toneMappingExposure = .92 + night * .28;
   const env = night > .6 ? R.envNight : R.envDay; if (scene.environment !== env) scene.environment = env;
 }
+// Görünen nokta ışık sayısı değişince r128 bütün malzemeleri yeniden derler (saniyelerce donma).
+// Boş ışıklarla sayı hep 4'ün katına tamamlanır; lamba yanması artık derleme başlatmaz.
+function rPadLights() {
+  if (!R.lights) { R.lights = []; scene.traverse(o => { if (o.isPointLight) R.lights.push(o); }); R.pad = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0, 0, 1); l.position.set(0, -500, 0); l.visible = false; scene.add(l); return l; }); }
+  let c = 0; for (const l of R.lights) { let v = true; for (let o = l; o; o = o.parent) { if (!o.visible) { v = false; break; } if (o === scene) break; } if (v) c++; } const need = c ? (4 - c % 4) % 4 : 4; R.pad.forEach((l, i) => l.visible = i < need); R.lightCount = c + need;
+}
 function rInit() {
   if (R.ready) return; if (!Q.ready || !E.ready || !G.ready) return setTimeout(rInit, 200); R.ready = true;
   R.moonC = new THREE.Color(0x7f9fdc); R.gN = new THREE.Color(0x2c3850); R.gD = new THREE.Color(0x6d6555);
   R.placeList = Object.values(B.places); const step = (n, f) => { const t0 = performance.now(); try { f(); (R.ms ||= {})[n] = Math.round(performance.now() - t0); } catch (e) { console.error('[R] ' + n, e); } };
-  step('park', rParks); step('ev', rHouses); step('sokak', rStreet); step('doku', rApplyDetail); step('ışık', rDayEnv); Physics.count = -1; Physics.rebuild();
-  const oldE = eFrame; eFrame = function (dt) { const r = oldE(dt); rLight(); return r; };
+  step('gürültü', rNoise); step('park', rParks); step('ev', rHouses); step('sokak', rStreet); step('doku', rApplyDetail); step('ışık', rDayEnv); Physics.count = -1; Physics.rebuild();
+  const oldE = eFrame; eFrame = function (dt) { const r = oldE(dt); rLight(); rPadLights(); return r; };
+  // Menü açıkken bütün gölgelendiriciler arka planda derlenir; ilk karede donma olmaz.
+  step('derleme', () => { rPadLights(); renderer.compile(scene, camera); setTimeout(() => { if (gameState.phase !== 'playing') renderer.render(scene, camera); }, 1200); });
   const set = document.querySelector('#settings-modal .space-y-5'); if (set) { const b = document.createElement('button'); b.id = 'r-tema-btn'; b.onclick = () => rSetTheme(R.theme === 'acik' ? 'koyu' : 'acik'); set.prepend(b); if (R.theme) rSetTheme(R.theme, false); else b.textContent = 'Açık temaya geç'; }
   GAME.testR = { theme: rSetTheme, ask: rAskTheme, state: () => ({ parks: R.parks.length, houses: R.houses.length, detailed: R.detailed, pits: R.pits, signs: B.signs.length, ms: R.ms }),
     selfCheck: () => ({ parks: R.parks.length >= 6, houses: R.houses.length >= 55, detailed: R.detailed > 60, themeButton: !!document.getElementById('r-tema-btn'), housesOffRoad: R.houses.every(h => !fRoadOverlap(h.x, h.z, h.w, h.d)), noOverlap: R.houses.every((a, i) => R.houses.every((b, j) => j <= i || Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.z - b.z) >= (a.d + b.d) / 2)) }) };
 }
 rInit();
+</script>
+<style>
+/* ===== [S] ARAMA KARTI, HAYRAN SORUSU, KAYIT EKRANI, DOSYALAR ===== */
+#s-call,#s-fan,#s-rec{position:fixed;z-index:46;background:var(--r-z);color:var(--r-y);border:1px solid var(--r-c);border-radius:6px 18px 6px 18px;box-shadow:0 10px 28px #0007;font-size:14px;line-height:1.4}
+#s-call{right:16px;bottom:120px;width:min(330px,calc(100vw - 32px));padding:12px 14px}#s-call[hidden],#s-fan[hidden],#s-rec[hidden]{display:none}
+#s-call .kim{display:flex;gap:10px;align-items:center;font-weight:800}#s-call .yuz{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--r-t);color:var(--r-z);font-weight:800}#s-call small{display:block;font-weight:400;color:var(--r-y2)}
+#s-call p{margin:9px 0;min-height:40px}#s-call p.ben{color:var(--r-t);font-style:italic}
+#s-call button,#s-fan button,#s-rec button{display:flex;gap:8px;align-items:center;min-height:42px;padding:8px 12px;border-radius:5px 13px 5px 13px;border:1px solid var(--r-c);background:var(--r-z2);color:var(--r-y);font:inherit;font-weight:700;cursor:pointer;text-align:left}
+#s-call button{width:100%;margin-top:6px}#s-call .iki{display:flex;gap:8px}#s-call .iki button{justify-content:center}
+:is(#s-call,#s-fan,#s-rec) .evet{background:#0b7f77;color:#fff;border-color:#0b7f77}:is(#s-call,#s-fan,#s-rec) .hayir{background:#b93c25;color:#fff;border-color:#b93c25}
+:is(#s-call,#s-fan,#s-rec) kbd{min-width:22px;text-align:center;border:1px solid currentColor;border-radius:4px;font:700 12px/18px inherit;padding:0 4px}
+#s-fan{left:50%;bottom:112px;transform:translateX(-50%);width:min(400px,calc(100vw - 32px));padding:14px;text-align:center}#s-fan b{display:block;font-size:19px;margin-bottom:2px}#s-fan div{display:flex;gap:10px;justify-content:center;margin-top:11px}#s-fan button{flex:1;justify-content:center;min-height:48px}
+#s-rec{left:50%;top:70px;transform:translateX(-50%);padding:10px 14px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px)}#s-rec i{width:12px;height:12px;border-radius:50%;background:#e2553a;animation:sRec 1s steps(2) infinite}@keyframes sRec{50%{opacity:.15}}#s-rec .bar{width:110px;height:8px;border-radius:4px;background:var(--r-c);overflow:hidden}#s-rec .bar span{display:block;height:100%;background:var(--r-s)}
+.s-os{display:grid;grid-template-columns:150px 1fr;gap:16px}.s-os nav{display:flex;flex-direction:column;gap:6px}#c-dialog .s-os nav button{text-align:left;width:100%;margin:0}#c-dialog .s-os nav button[aria-current]{outline:2px solid var(--r-m)}
+.s-dosya{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.s-dosya article{padding:10px;border-radius:5px 14px 5px 14px;overflow-wrap:anywhere}.s-dosya img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:4px}.s-dosya .ikon{font-size:30px;line-height:1.2}.s-dosya small{color:var(--r-y2)}
+.s-oynat{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}.s-oynat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:sKare var(--n) infinite}@keyframes sKare{0%,30%{opacity:1;transform:scale(1)}36%,100%{opacity:0;transform:scale(1.07)}}
+.s-belge{white-space:pre-line;background:var(--r-z2);padding:14px;border-radius:6px;line-height:1.55}
+@media(max-width:700px){.s-os{grid-template-columns:1fr}.s-os nav{flex-direction:row;flex-wrap:wrap}#c-dialog .s-os nav button{width:auto}#s-call{bottom:auto;top:92px;right:8px}#s-fan{bottom:auto;top:38%}}
+.touch-device :is(#s-call,#s-fan) kbd{display:none}
+@media(prefers-reduced-motion:reduce){#s-rec i{animation:none}}
+</style>
+<script>
+// ===== [S] PROMPT 4: DOSYALAR, VİDEO VE ÜN, "ABİ FOTO", DOĞAL ARAMALAR =====
+const S = GAME.S = { ready: false, rec: null, fan: null, call: null, fanTimer: 25, viewTimer: 5, folder: 'foto', recent: [] };
+function sFame() { const l = gameState.life; l.fame ||= {}; const f = l.fame; f.videos ||= []; f.notes ||= []; f.trash ||= []; f.next ||= 1; f.shots ||= 0; return f; }
+const S_LEVELS = [[0, 'Yeni kanal'], [100, 'Mahallede tanınıyor'], [500, 'İlçenin ünlüsü'], [2000, 'Şehrin ünlüsü'], [10000, 'Türkiye’nin ünlüsü']];
+const sLevel = () => S_LEVELS.reduce((a, [n], i) => (gameState.life?.followers || 0) >= n ? i : a, 0);
+const sGirl = () => (gameState.activeChar === 'osman' ? gameState.life?.profile?.gender : getActiveChar?.()?.profile?.gender) === 'female';
+const sAbi = () => sGirl() ? 'Abla' : 'Abi', sEvlat = () => sGirl() ? 'kızım' : 'oğlum';
+const sNum = n => Math.round(n).toLocaleString('tr-TR');
+function sFollow(n) { const l = gameState.life, a = sLevel(); l.followers = Math.max(0, Math.round((l.followers || 0) + n)); const b = sLevel(); if (b > a) { showToast('Yeni ün seviyesi: ' + S_LEVELS[b][1], 'emerald'); tone(660, .12, .06, 'sine'); tone(880, .2, .06, 'sine', 'effects', .13); } }
+function sShot(w = 280) { renderer.render(scene, camera); const c = document.createElement('canvas'), e = renderer.domElement; c.width = w; c.height = Math.round(w * 9 / 16); const k = Math.min(e.width / 16, e.height / 9); c.getContext('2d').drawImage(e, (e.width - k * 16) / 2, (e.height - k * 9) / 2, k * 16, k * 9, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .6); }
+function sBox(id) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.hidden = true; document.body.appendChild(e); } return e; }
+
+// ---------- Dosyalar ----------
+const S_FOLDERS = { foto: ['🖼️', 'Fotoğraflar'], video: ['🎬', 'Videolar'], belge: ['📄', 'Belgeler'], not: ['📝', 'Notlar'], cop: ['🗑️', 'Çöp kutusu'] };
+const S_DOCS = {
+  kimlik: ['Kimlik.txt', () => { const l = gameState.life; return `Ad: ${l.profile.name}\nYaş: ${l.age}\nBoy: ${l.profile.height} cm\nKilo: ${l.weight.toFixed(1)} kg\nEğitim: ${l.education}`; }],
+  banka: ['Banka özeti.txt', () => `Cüzdan: ₺${sNum(gameState.money)}\nBanka: ₺${sNum(gameState.bank)}\nToplam: ₺${sNum(gameState.money + gameState.bank)}`],
+  kanal: ['Kanal raporu.txt', () => { const f = sFame(); return `Takipçi: ${sNum(gameState.life.followers)}\nSeviye: ${S_LEVELS[sLevel()][1]}\nVideo: ${f.videos.length}\nToplam izlenme: ${sNum(f.videos.reduce((a, v) => a + (v.views || 0), 0))}\nHayranla çekilen foto: ${f.shots}`; }],
+  kilavuz: ['Kısa yollar.txt', () => 'B: sürün\nG: siper al, sonra A / D: köşeden eğil\nArt arda zıpla: biraz daha hızlı koş\nT: telefon\nY / N: hayrana evet / hayır\n1-2-3: telefonda cevap seç']
+};
+function sFiles(folder = S.folder, q = '') {
+  S.folder = folder; const l = gameState.life, f = sFame(), hit = t => !q || t.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')); let html = '';
+  if (folder === 'foto') html = l.photos.filter(p => hit(p.name || 'Fotoğraf ' + p.id)).map(p => `<article><img src="${p.data}" alt=""><p>${cEsc(p.name || 'Fotoğraf ' + p.id)}<br><small>Gün ${p.day + 1}</small></p>${cBtn('Aç', 's-foto:' + p.id)}${cBtn('Çöpe at', 's-sil:foto-' + p.id)}</article>`).join('') || '<p>Henüz fotoğraf yok. Telefondaki kamerayla çek, buraya düşer.</p>';
+  if (folder === 'video') html = f.videos.filter(v => hit(v.title)).map(v => `<article><img src="${v.frames[0]}" alt=""><p>${cEsc(v.title)}<br><small>${v.up ? sNum(v.views) + ' izlenme' : 'Yayınlanmadı'} · ${v.sec} sn</small></p>${cBtn('Oynat', 's-oynat:' + v.id)}${v.up ? '' : cBtn('Kurgula ve yükle', 's-kurgu:' + v.id)}${cBtn('Çöpe at', 's-sil:video-' + v.id)}</article>`).join('') || '<p>Henüz video yok. Video stüdyosundan ilk videonu çek.</p>';
+  if (folder === 'belge') html = Object.entries(S_DOCS).filter(([, d]) => hit(d[0])).map(([k, d]) => `<article><div class="ikon">📄</div><p>${d[0]}</p>${cBtn('Aç', 's-belge:' + k)}</article>`).join('');
+  if (folder === 'not') html = f.notes.filter(n => hit(n.text)).map(n => `<article><div class="ikon">📝</div><p>${cEsc(n.text.slice(0, 60))}</p>${cBtn('Düzenle', 's-not:' + n.id)}${cBtn('Çöpe at', 's-sil:not-' + n.id)}</article>`).join('') + `<article><div class="ikon">➕</div><p>Yeni not</p>${cBtn('Not yaz', 's-not:0')}</article>`;
+  if (folder === 'cop') html = f.trash.map((t, i) => `<article><div class="ikon">${S_FOLDERS[t.k][0]}</div><p>${cEsc(t.item.title || t.item.name || t.item.text?.slice(0, 40) || 'Fotoğraf ' + t.item.id)}</p>${cBtn('Geri al', 's-geri:' + i)}</article>`).join('') + (f.trash.length ? `<article><div class="ikon">🧹</div><p>Kalıcı olarak sil</p>${cBtn('Çöpü boşalt', 's-bosalt')}</article>` : '<p>Çöp kutusu boş.</p>');
+  cPanel('Dosyalar • ' + S_FOLDERS[folder][1], `<div class="s-os"><nav>${Object.entries(S_FOLDERS).map(([k, [i, n]]) => cBtn(i + ' ' + n, 's-dosya:' + k).replace('<button', k === folder ? '<button aria-current="true"' : '<button')).join('')}${cBtn('← Masaüstü', 'desktop')}</nav><div>${folder !== 'cop' ? `<label>Ara<input id="s-ara" value="${cEsc(q)}" placeholder="Dosya adı" maxlength="30"></label>` : ''}<div class="s-dosya">${html}</div></div></div>`, 's-files');
+  const a = document.getElementById('s-ara'); if (a) a.onchange = () => sFiles(folder, a.value.trim()); return true;
+}
+function sTrash(arg) { const [k, id] = arg.split('-'), l = gameState.life, f = sFame(), list = k === 'foto' ? l.photos : k === 'video' ? f.videos : f.notes, i = list.findIndex(x => x.id === +id); if (i < 0) return; f.trash.push({ k, item: list.splice(i, 1)[0] }); f.trash = f.trash.slice(-8); cSave(); sFiles(k); }
+function sRestore(i) { const f = sFame(), t = f.trash.splice(+i, 1)[0]; if (t) (t.k === 'foto' ? gameState.life.photos : t.k === 'video' ? f.videos : f.notes).push(t.item); cSave(); sFiles('cop'); }
+
+// ---------- Video stüdyosu ----------
+const S_KINDS = { gezi: ['Şehir gezisi', 'Yürü ve farklı yerlere uğra.'], parkur: ['Parkur', 'Koşarken art arda zıpla.'], araba: ['Araba turu', 'Direksiyona geç, kurallı ve akıcı sür.'], gunluk: ['Günlük', 'Mahallede dolaş, insanların yanından geç.'] };
+function sStudio() {
+  if (!gameState.life.laptop) return cPanel('Video stüdyosu', '<p>Video kurgulamak için laptop gerekiyor. AVM Elektronik’te ₺3.500.</p>' + cBtn('← Masaüstü', 'desktop')); const lv = sLevel(), nx = S_LEVELS[lv + 1];
+  cPanel('Video stüdyosu • ' + sNum(gameState.life.followers) + ' takipçi', `<p><b>${S_LEVELS[lv][1]}</b>${nx ? ` · ${nx[1]} için ${sNum(nx[0] - gameState.life.followers)} takipçi daha` : ''}</p><h3>Ne çekelim?</h3><div class="c-grid">${Object.entries(S_KINDS).map(([k, [n, t]]) => `<article><h3>${n}</h3><p>${t}</p>${cBtn('Kayda başla', 's-cek:' + k)}</article>`).join('')}</div>${cBtn('🎬 Videolarım', 's-dosya:video')}`);
+}
+function sRecStart(kind) {
+  if (S.rec || !gameState.life.laptop) return false; cClose(); document.getElementById('phone-ui').classList.add('hidden');
+  S.rec = { kind, t: 0, score: 0, frames: [], places: new Set(), last: { ...osmanPos }, hops: 0, air: false, wanted: gameState.wanted }; const e = sBox('s-rec'); e.innerHTML = `<i></i><b id="s-rec-t"></b><span>${S_KINDS[kind][1]}</span><div class="bar"><span id="s-rec-b"></span></div><button class="hayir" onclick="GAME.S.stop()"><kbd>Enter</kbd> Bitir</button>`; e.hidden = false; tone(740, .1, .05, 'sine'); return true;
+}
+function sRecTick(dt) {
+  const r = S.rec; if (!r) return; if (gameState.isDead || gameState.inPrison) { S.rec = null; sBox('s-rec').hidden = true; return; } if (modalOpen()) return;
+  r.t += dt; const p = gameState.inVehicle ? gameState.inVehicle.mesh.position : osmanPos, d = Math.min(3, Math.hypot(p.x - r.last.x, p.z - r.last.z)); r.last = { x: p.x, z: p.z }; const k = r.kind;
+  r.score += d * (k === 'araba' ? (gameState.inVehicle ? .16 : .02) : gameState.inVehicle ? .02 : k === 'gezi' ? .3 : .22);
+  if (!isGrounded && !r.air) { r.air = true; r.hops++; r.score += k === 'parkur' ? 3.2 : .4; } else if (isGrounded) r.air = false;
+  for (const q of R.placeList) if (!r.places.has(q) && Math.hypot(q.x - p.x, q.z - p.z) < 14) { r.places.add(q); r.score += k === 'gezi' ? 11 : 4; }
+  if (k === 'gunluk') r.score += Math.min(3, npcs.filter(n => n.mesh.visible && Math.hypot(n.mesh.position.x - p.x, n.mesh.position.z - p.z) < 7).length) * dt * 1.6;
+  if (gameState.wanted > r.wanted) { r.wanted = gameState.wanted; r.score *= .4; showToast('Kavga ve suç videoyu düşürür. Sakin çek.', 'rose'); }
+  r.score = Math.min(100, r.score); if (r.frames.length < 3 && r.t > 2 + r.frames.length * 8) r.frames.push(sShot());
+  document.getElementById('s-rec-t').textContent = `KAYIT ${Math.floor(r.t)} / 30 sn`; document.getElementById('s-rec-b').style.width = r.score + '%'; if (r.t >= 30) sRecStop();
+}
+function sRecStop() {
+  const r = S.rec; if (!r) return; if (r.t < 5) { showToast('En az 5 saniye çek.', 'amber'); return; } S.rec = null; sBox('s-rec').hidden = true; while (r.frames.length < 3) r.frames.push(r.frames[0] && r.frames.length > 1 ? r.frames[0] : sShot());
+  const f = sFame(), v = { id: f.next++, kind: r.kind, title: S_KINDS[r.kind][0] + ' ' + (f.videos.length + 1), sec: Math.round(r.t), score: Math.round(r.score), frames: r.frames, up: false, views: 0, goal: 0, day: gameState.life.day }; f.videos.push(v); f.videos = f.videos.slice(-10); cSave(); sEdit(v.id);
+}
+S.stop = sRecStop;
+const sVid = id => sFame().videos.find(v => v.id === +id);
+function sPlay(id) { const v = sVid(id); if (!v) return; cPanel(v.title, `<div class="s-oynat" style="--n:4.5s">${v.frames.map((f, i) => `<img src="${f}" alt="" style="animation-delay:${-4.5 + i * 1.5}s">`).join('')}</div><p>${v.up ? `${sNum(v.views)} izlenme · ♥ ${sNum(v.views * .11)}` : 'Henüz yayınlanmadı.'}</p>${v.up ? `<p>${(v.com || []).map(cEsc).join('<br>')}</p>` : cBtn('Kurgula ve yükle', 's-kurgu:' + v.id)}${cBtn('← Videolar', 's-dosya:video')}`); }
+function sEdit(id) {
+  const v = sVid(id); if (!v || v.up) return; cPanel('Kurgu • ' + v.title, `<div class="s-oynat" style="--n:4.5s">${v.frames.map((f, i) => `<img src="${f}" alt="" style="animation-delay:${-4.5 + i * 1.5}s">`).join('')}</div><p>Çekim puanı: <b>${v.score}/100</b></p><label>Başlık<input id="s-baslik" maxlength="50" value="${cEsc(v.title)}"></label><label>Kurgu temposu<select id="s-tempo"><option value="sakin">Sakin</option><option value="hizli">Hızlı</option></select></label><label>Kapak<select id="s-kapak"><option value="0">1. kare</option><option value="1">2. kare</option><option value="2">3. kare</option></select></label>${cBtn('Yayınla', 's-yayin:' + v.id)}${cBtn('Sonra', 's-dosya:video')}`);
+}
+function sPublish(id) {
+  const v = sVid(id); if (!v || v.up) return; v.title = (document.getElementById('s-baslik')?.value.trim() || v.title).slice(0, 50); const tempo = document.getElementById('s-tempo')?.value, fit = (tempo === 'hizli') === ['parkur', 'araba'].includes(v.kind) ? 1.25 : .9, c = +(document.getElementById('s-kapak')?.value || 0); if (c) v.frames = [v.frames[c], ...v.frames.filter((_, i) => i !== c)];
+  const same = sFame().videos.filter(o => o.up).slice(-2).filter(o => o.kind === v.kind).length; v.up = true; v.goal = Math.round((60 + v.score * 9 + gameState.life.followers * (.5 + v.score / 90)) * fit * (1 - same * .22) * (.85 + Math.random() * .4)); v.views = 0;
+  v.com = v.score > 65 ? [sAbi() + ' efsane olmuş!', 'Devamı gelsin.'] : v.score > 30 ? ['Güzel video.', 'Biraz daha uzun olsun.'] : ['Daha hareketli çeksen?', 'İlk videolar hep böyle, devam et.'];
+  cSave(); cClose(); showToast('“' + v.title + '” yayında. İzlenmeler geliyor.', 'emerald'); S.viewTimer = 2;
+}
+function sViews(dt) {
+  if ((S.viewTimer -= dt) > 0) return; S.viewTimer = 4; let gain = 0; for (const v of gameState.life?.fame?.videos || []) if (v.up && v.views < v.goal) { const add = Math.max(1, Math.ceil((v.goal - v.views) * .16)); v.views += add; gain += add * .17; } if (gain) { S.part = (S.part || 0) + gain; const n = Math.floor(S.part); S.part -= n; if (n) sFollow(n); if (Math.random() < .3) cSave(); }
+}
+
+// ---------- "Abi foto!" ----------
+const S_KIDS = ['Elif', 'Yusuf', 'Zeynep', 'Kerem', 'Defne', 'Ömer', 'Asya', 'Emir'];
+function sFanSpawn(force) {
+  if (S.fan || !canPlay() || modalOpen()) return false; if (!force && (gameState.life.followers < 100 || gameState.inVehicle || gameState.wanted > 0 || gameState.inPrison || GAME.cut || GAME.flight || I.flight || I.jetActive || D.parachute || I.mission || gameState.activeJob || S.rec || S.call || M.ring || Q.prone || I.cover || osmanPos.y > 1.5 || J.year !== 2028 || gameState.swimming || H.dialogue)) return false;
+  const h = gameState.timeMinutes / 60; if (!force && (h < 8 || h > 21)) return false; const n = 1 + Math.min(2, Math.floor(Math.random() * (1 + sLevel()))), kids = []; let base = null;
+  for (let i = 0; i < 24 && !base; i++) { const a = gameState.yaw + (Math.random() - .5) * 2.4, r = 9 + Math.random() * 5, x = osmanPos.x - Math.sin(a) * r, z = osmanPos.z - Math.cos(a) * r; if (isOnWalkableLand(x, z) && !qBlocked(x, 1, z) && !wallInRay(qEye(), new THREE.Vector3(x - osmanPos.x, 0, z - osmanPos.z).normalize(), r)) base = { x, z }; } if (!base) return false;
+  for (let i = 0; i < n; i++) { const c = spawnNPC({ x: base.x + i * .9, z: base.z + i * .5, name: S_KIDS[Math.floor(Math.random() * S_KIDS.length)], role: 'friend', shirtColor: [0xe2553a, 0x1b9aaa, 0xf2b84b, 0x7a5cc4][Math.floor(Math.random() * 4)], pantsColor: 0x27364a }); c.dStationary = c.dProtected = c.sFan = true; c.mesh.scale.setScalar(.7); c.sx = c.mesh.position.x; c.sz = c.mesh.position.z; kids.push(c); }
+  S.fan = { kids, st: 'gel', t: 0, w: 0 }; mSpeak(sAbi() + ' foto!', { pitch: 1.7, rate: 1.1 }); sSay(kids[0], sAbi() + ' foto!'); return true;
+}
+function sSay(n, text) { if (n.sBub) { n.mesh.remove(n.sBub); n.sBub.material.map.dispose(); n.sBub.material.dispose(); } n.sBub = hLabel(text, 640, 170); n.sBub.scale.set(2.6, .7, 1); n.sBub.position.set(0, 2.75, 0); n.mesh.add(n.sBub); }
+function sFanAnswer(yes) {
+  const f = S.fan; if (!f || f.st !== 'sor') return; sBox('s-fan').hidden = true; f.t = 0; const k = f.kids[0];
+  if (yes) { f.st = 'poz'; Input.clear(); f.cam = gameState.cameraMode; f.yaw = gameState.yaw; sSay(k, 'Yaşasın!'); mSpeak('Yaşasın!', { pitch: 1.7 }); }
+  else { f.st = 'git'; sSay(k, 'Peki, sonra çekeriz.'); mSpeak('Peki, sonra çekeriz.', { pitch: 1.6 }); const loss = Math.max(1, Math.round(gameState.life.followers * .01)); sFollow(-loss); showToast('Fotoğrafı reddettin: ' + loss + ' takipçi gitti.', 'amber'); }
+}
+S.fanAnswer = sFanAnswer;
+function sFanEnd() { const f = S.fan; if (!f) return; S.fan = null; sBox('s-fan').hidden = true; if (f.cam) gameState.cameraMode = f.cam; for (const k of f.kids) { for (const list of [npcs, GAME.humans]) { const i = list ? list.indexOf(list === npcs ? k : k.mesh) : -1; if (i >= 0) list.splice(i, 1); } disposeObject(k.mesh); } }
+function sFanTick(dt) {
+  const f = S.fan; if (!f) { if ((S.fanTimer -= dt) < 0) { S.fanTimer = sFanSpawn() ? 75 - sLevel() * 11 + Math.random() * 25 : 6; } return; }
+  if (gameState.isDead || gameState.inVehicle || gameState.inPrison || gameState.wanted > 0) return sFanEnd(); f.t += dt; f.w += dt * 11; const R1 = { x: Math.cos(gameState.yaw), z: -Math.sin(gameState.yaw) }, F1 = { x: -Math.sin(gameState.yaw), z: -Math.cos(gameState.yaw) }; let near = true;
+  f.kids.forEach((k, i) => {
+    let tx, tz; if (f.st === 'git') { const a = Math.atan2(k.sx - osmanPos.x, k.sz - osmanPos.z); tx = k.sx + Math.sin(a) * 14; tz = k.sz + Math.cos(a) * 14; } else if (f.st === 'poz') { const s = [1, -1, 2][i] * .72; tx = osmanPos.x + R1.x * s + F1.x * .12; tz = osmanPos.z + R1.z * s + F1.z * .12; } else { const s = (i - (f.kids.length - 1) / 2) * .85; tx = osmanPos.x + F1.x * 2.1 + R1.x * s; tz = osmanPos.z + F1.z * 2.1 + R1.z * s; }
+    const dx = tx - k.sx, dz = tz - k.sz, d = Math.hypot(dx, dz), v = Math.min(d, (f.st === 'git' ? 3.4 : 5.2) * dt), mv = d > .12; if (mv) { const nx = k.sx + dx / d * v, nz = k.sz + dz / d * v; if (!qBlocked(nx, 1, nz) || f.st === 'git') { k.sx = nx; k.sz = nz; } } if (d > .7) near = false;
+    const m = k.mesh, u = m.userData, w = mv && d > .2 ? Math.sin(f.w + i) : 0; m.visible = true; m.position.set(k.sx, groundHeight(k.sx, k.sz) + (f.st === 'gel' ? Math.abs(w) * .06 : 0), k.sz); k.homeX = k.sx; k.homeZ = k.sz; const face = f.st === 'poz' && !w ? gameState.yaw + Math.PI : w ? Math.atan2(dx, dz) : Math.atan2(osmanPos.x - k.sx, osmanPos.z - k.sz); m.rotation.set(0, face, 0);
+    if (u.leftLeg) { u.leftLeg.rotation.x = w * .8; u.rightLeg.rotation.x = -w * .8; u.leftArm.rotation.x = f.st === 'poz' && !w ? -2.7 : -w * .7; u.rightArm.rotation.x = f.st === 'sor' ? -2.5 + Math.sin(f.t * 8) * .25 : w * .7; }
+  });
+  if (f.st === 'gel' && (near || f.t > 9)) {
+    if (!near) return sFanEnd(); f.st = 'sor'; f.t = 0; const k = f.kids[0], ask = `${sAbi()}, videolarını izliyoruz! Bir fotoğraf çekilebilir miyiz?`; sSay(k, sAbi() + ' foto!'); mSpeak(ask, { pitch: 1.65 }); const e = sBox('s-fan'); e.innerHTML = `<b>“${sAbi()} foto!”</b>${f.kids.map(q => q.name).join(', ')} seninle fotoğraf çekilmek istiyor.<div><button class="evet" onclick="GAME.S.fanAnswer(true)"><kbd>Y</kbd> Kabul et</button><button class="hayir" onclick="GAME.S.fanAnswer(false)"><kbd>N</kbd> Reddet</button></div>`; e.hidden = false; if (document.pointerLockElement && document.body.classList.contains('touch-device')) document.exitPointerLock();
+  } else if (f.st === 'sor' && (f.t > 15 || Math.hypot(f.kids[0].sx - osmanPos.x, f.kids[0].sz - osmanPos.z) > 12)) { f.st = 'git'; f.t = 0; sBox('s-fan').hidden = true; sSay(f.kids[0], 'Acelesi var galiba.'); }
+  else if (f.st === 'poz') {
+    gameState.cameraMode = 'second'; osmanVel.x = osmanVel.z = 0; const b = getActiveMesh()?.userData; if (b?.rightArm) { b.rightArm.rotation.x = -2.6; }
+    if (f.t > 2.3 && !f.shot) { f.shot = true; f.kids.forEach(k => { if (k.sBub) k.sBub.visible = false; }); const l = gameState.life, fm = sFame(); l.photos.push({ id: l.nextPhoto++, data: sShot(320), day: l.day, name: 'Hayranlarla: ' + f.kids.map(k => k.name).join(', ') }); l.photos = l.photos.slice(-20); fm.shots++; if (C.flash) { C.flash.style.opacity = '.85'; C.flashTime = .15; } cSound('shutter'); const g = Math.round((4 + gameState.life.followers * .012) * f.kids.length); sFollow(g); cSave(); showToast(`Fotoğraf Dosyalar’a kaydedildi. +${g} takipçi`, 'emerald'); }
+    if (f.t > 3.6) { f.st = 'git'; f.t = 0; gameState.cameraMode = f.cam; f.cam = null; f.kids.forEach(k => { if (k.sBub) k.sBub.visible = true; }); sSay(f.kids[0], `Teşekkürler ${sAbi().toLocaleLowerCase('tr')}!`); mSpeak(`Teşekkürler ${sAbi()}!`, { pitch: 1.65 }); }
+  } else if (f.st === 'git' && f.t > 5) sFanEnd();
+}
+
+// ---------- Doğal telefon konuşmaları ----------
+const sHi = () => { const h = gameState.timeMinutes / 60; return h < 11 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar'; };
+const sPlace = far => { const ps = R.placeList.filter(p => !p.internal && nDistrictAt(p.x, p.z) === nDistrictAt(osmanPos.x, osmanPos.z) && Math.hypot(p.x - osmanPos.x, p.z - osmanPos.z) > far && Math.hypot(p.x - osmanPos.x, p.z - osmanPos.z) < 260); return ps[Math.floor(Math.random() * ps.length)]; };
+const S_TALK = {
+  anne: () => { const hungry = gameState.life.hunger < 45, hurt = gameState.hp < 50; return { a: [`${sGirl() ? 'Kızım' : 'Oğlum'}, nasılsın? Sesini duyayım dedim.`, hurt ? 'Sesin yorgun geliyor, bir şey mi oldu?' : hungry ? 'Yemek yedin mi bugün?' : 'Hava serinledi, üstüne bir şey aldın mı?'], o: [['İyiyim anne, merak etme.', 'İyi, içim rahatladı. Akşam mercimek çorbası var, gel.'], ['Biraz yoruldum anne.', 'O zaman bir yere otur, su iç. İşler kaçmaz ' + sEvlat() + '.', () => { gameState.stamina = 100; gameState.thirst = Math.min(100, gameState.thirst + 10); }], ['Şimdi konuşamam, sonra ararım.', 'Tamam, unutma ama. Öptüm.']] }; },
+  selin: () => ({ a: [`${sHi()}, Selin ben. Rahatsız etmiyorum, değil mi?`, 'Elimde yeni bir iş var, aklıma ilk sen geldin.'], o: [['Anlat bakalım.', 'Uzun iş değil. Telefonunda Görev sekmesine yazdım, oradan başlatırsın.'], ['Parası iyi mi?', 'Senin bütçeni düşünerek söylüyorum, fena değil. Görev sekmesine bak.'], ['Bu ara çok yoğunum.', 'Anladım, zorlamayayım. Fikrin değişirse ara.']] }),
+  furkan: () => { const p = sPlace(60); return { a: ['Kanka ne yapıyorsun, müsait misin?', p ? `${p.name} var ya, tam oranın önündeyim. Gelsene.` : 'Canım sıkıldı, bir sesini duyayım dedim.'], o: [['Geliyorum, konum at.', 'Attım, haritana düşmüştür. Acele etme, buradayım.', () => { if (p) { mSetWaypoint(p.x, p.z, p.name); showToast('Furkan konum gönderdi: ' + p.name, 'blue'); } }], ['Bugün olmaz kanka.', 'Tamamdır, haftaya artık. Kaçma ama!'], ['Sen ne yapıyorsun orada?', 'Hiç, simit yiyorum. Hadi görüşürüz.']] }; },
+  banka: () => ({ a: [`${sHi()}, Boğaz Bankası’ndan arıyorum.`, 'Düzenli müşterilerimize 250 lira hediye tanımlıyoruz. Onaylıyor musunuz?'], o: [['Onaylıyorum, teşekkürler.', 'Hesabınıza geçti. Şifrenizi kimseye söylemeyin, biz de sormayız. İyi günler.', () => { gameState.bank += 250; showToast('Hesabına ₺250 yattı.', 'emerald'); }], ['Gerçekten banka mısınız?', 'Sormanız çok doğru. Şüphelenirseniz kapatıp bankanın kendi numarasını arayın. İyi günler.'], ['İstemiyorum.', 'Peki efendim, iyi günler dilerim.']] }),
+  huseyin: () => ({ a: ['Alo, evladım? Hüseyin amcan.', gameState.money + gameState.bank > 20000 ? 'Duydum, işler yolundaymış. Kirayı unutmazsın, değil mi?' : 'Kira günü geliyor, hatırlatayım dedim. Sıkışırsan söyle, konuşuruz.'], o: [['Unutmadım Hüseyin amca.', 'Aferin. Gelince bir çayımı iç.'], ['Biraz zaman verir misin?', 'Veririm tabii, dara düşmeyen mi var. Haberleşiriz.'], ['Musluk damlatıyor, bakar mısın?', 'Allah Allah, yine mi? Yarın ustayı yollarım.']] }),
+  bilinmeyen: () => ({ a: ['…', 'Beni tanımazsın. Tebrikler, büyük ödülü kazandınız! Kart numaranızı söyler misiniz?'], o: [['Söylemem, bu dolandırıcılık.', '…Neyse, yanlış numara. (Kapattı.)', () => { sFollow(1); showToast('Doğru yaptın: kart bilgisi telefonda söylenmez.', 'emerald'); }], ['Kimsiniz siz?', 'Şey… Müdürüm çağırıyor. (Kapattı.)'], ['Polisi arıyorum.', 'Yok yok, gerek yok! (Kapattı.)']] }),
+  ahmet: () => ({ a: ['Komiser Ahmet. Nerede olduğunu biliyoruz.', 'Uzatma, gel teslim ol. Kaçtıkça ceza büyüyor.'], o: [['Geliyorum komiserim.', 'Doğrusunu yapıyorsun. Karakola gel, bekliyorum.', () => { const p = R.placeList.find(q => /karakol|polis/i.test(q.name)); if (p) mSetWaypoint(p.x, p.z, p.name); }], ['Yanlış kişiyi arıyorsunuz.', 'Onu karakolda konuşuruz.']] }),
+  muhabir: () => ({ a: [`${sHi()}, Boğaz Haber’den Aslı ben.`, `${sNum(gameState.life.followers)} takipçiyi geçmişsiniz. Bir cümle alabilir miyim?`], o: [['Çok çalışın, vazgeçmeyin.', 'Harika, akşam bültenine koyuyorum. Teşekkürler!', () => sFollow(40)], ['Takipçilerime teşekkür ederim.', 'Çok zarif. Bunu manşete yazarım.', () => sFollow(30)], ['Şu an müsait değilim.', 'Tabii, başka zaman ararım.']] })
+};
+function sCallBox(body) { const c = (S.call || M.ring).caller, e = sBox('s-call'); e.innerHTML = `<div class="kim"><span class="yuz">${cEsc(c.name[0])}</span><span>${cEsc(c.name)}<small id="s-call-d">${S.call ? '00:00' : 'arıyor…'}</small></span></div>${body}`; e.hidden = false; }
+function sTalkBtn(o) { return o.map(([t], i) => `<button onclick="GAME.S.pick(${i})"><kbd>${i + 1}</kbd> ${cEsc(t)}</button>`).join(''); }
+function sLine(text, me, next) { const c = S.call; c.me = me; c.next = next; c.wait = Math.max(1.3, text.length * .066) + .55; sCallBox(`<p class="${me ? 'ben' : ''}">${me ? 'Sen: ' : ''}${cEsc(text)}</p><button class="hayir" onclick="mHangUp()">Kapat</button>`); if (text !== '…') mSpeak(text, { pitch: me ? (sGirl() ? 1.15 : .95) : c.caller.pitch }); }
+S.pick = i => { const c = S.call; if (!c?.opts || !c.opts[i]) return; const [say, rep, fx] = c.opts[i]; c.opts = null; c.picked = i; sLine(say, true, () => sLine(rep, false, () => { try { fx?.(); } catch (e) { console.error('[S]', e); } mHangUp(true); })); };
+function sMissed(caller, busy) { const t = { anne: 'Aradım, açmadın. Müsait olunca bir ara, merak ettim.', selin: 'Müsait değilsin galiba. İş için yazdım, bakarsın.', furkan: 'Kanka açsana telefonu ya.', huseyin: 'Evladım aradım, ulaşamadım. Önemli değil.', banka: 'Size ulaşamadık. Dilerseniz şubemize uğrayın.', muhabir: 'Röportaj için aramıştım, uygun olunca dönebilir misiniz?' }[caller.id]; gameState.smsList?.unshift({ sender: caller.name, time: mClockText(), text: t || 'Cevapsız arama.' }); if (!busy && t) { S.back = { caller, t: 9 }; const e = sBox('s-call'); e.innerHTML = `<div class="kim"><span class="yuz">${cEsc(caller.name[0])}</span><span>${cEsc(caller.name)}<small>Cevapsız arama</small></span></div><button class="evet" onclick="GAME.S.callBack()"><kbd>1</kbd> Geri ara</button>`; e.hidden = false; } }
+S.callBack = () => { const b = S.back; if (!b || S.call) return; S.back = null; M.ring = { caller: b.caller, t: 0, beep: 9 }; mAnswer(true); };
+function sTalkInstall() {
+  for (const c of M_CALLERS) c.lines ||= []; if (!M_CALLERS.some(c => c.id === 'muhabir')) M_CALLERS.push({ id: 'muhabir', name: 'Boğaz Haber', lines: ['Röportaj'], pitch: 1.2, when: () => gameState.life.followers >= 500 });
+  mRing = function (caller) { if (M.ring || M.call || S.call) return false; M.ring = { caller, t: 0, beep: 0 }; S.back = null; sCallBox('<div class="iki"><button class="evet" onclick="mAnswer(true)"><kbd>T</kbd> Aç</button><button class="hayir" onclick="mAnswer(false)">Reddet</button></div>'); return true; };
+  mAnswer = function (yes, timeout) {
+    const r = M.ring; if (!r) return; M.ring = null; sBox('s-call').hidden = true; if (!yes) return sMissed(r.caller, !timeout); if (!fUsePhone(.3)) return;
+    const talk = (S_TALK[r.caller.id] || (() => ({ a: r.caller.lines, o: [['Tamam.', 'Görüşürüz.']] })))(); S.call = { caller: r.caller, dur: 0, wait: 1, opts: null }; M.call = S.call; S.recent = [r.caller.id, ...S.recent].slice(0, 3); tone(420, .06, .04, 'sine');
+    sLine(r.caller.id === 'anne' ? 'Efendim anne?' : r.caller.id === 'furkan' ? 'Alo, söyle kanka.' : 'Alo, buyurun?', true, () => sLine(talk.a[0], false, () => sLine(talk.a[1], false, () => { const c = S.call; c.opts = talk.o; c.wait = 14; c.next = () => { c.opts = null; sLine('Alo? Ses gelmiyor… Sonra ararım.', false, () => mHangUp(true)); }; sCallBox(`<p>${cEsc(talk.a[1])}</p>${sTalkBtn(talk.o)}`); })));
+  };
+  mHangUp = window.mHangUp = function () { S.call = null; M.call = null; try { speechSynthesis.cancel(); } catch { } sBox('s-call').hidden = true; tone(300, .09, .04, 'sine'); }; window.mAnswer = mAnswer;
+  mCallsTick = function (dt) {
+    const c = S.call; if (S.back && (S.back.t -= dt) <= 0) { S.back = null; if (!M.ring && !c) sBox('s-call').hidden = true; }
+    if (M.ring) { M.ring.t += dt; M.ring.beep -= dt; if (M.ring.beep <= 0) { M.ring.beep = 2.4;[659, 784, 988, 784].forEach((f, i) => tone(f, .15, .045, 'triangle', 'effects', i * .15)); } if (M.ring.t > 15) mAnswer(false, true); }
+    if (c) { if (gameState.isDead || gameState.inPrison) return mHangUp(); c.dur += dt; const d = document.getElementById('s-call-d'); if (d) d.textContent = '00:' + String(Math.floor(c.dur) % 60).padStart(2, '0'); if (!modalOpen() && (c.wait -= dt) <= 0) { const n = c.next; c.next = null; n?.(); } return; }
+    // Kavga, görev, sinematik ve gece yarısı aranmaz; aynı kişi art arda aramaz.
+    const h = gameState.timeMinutes / 60; if (!canPlay() || GAME.cut || GAME.flight || I.flight || gameState.inPrison || J?.year !== 2028 || modalOpen() || S.rec || S.fan || H.dialogue || I.mission || gameState.attackCooldown > 0 || I.cover || Q.prone || (gameState.inVehicle && gameState.inVehicle.velocity?.length?.() > 22)) return;
+    M.callTimer -= dt; if (M.callTimer > 0) return; M.callTimer = 110 + Math.random() * 90; const pool = M_CALLERS.filter(q => (gameState.wanted > 0 ? q.id === 'ahmet' : q.id !== 'ahmet') && (!q.when || q.when()) && !S.recent.includes(q.id) && ((h > 8 && h < 22.5) || ['furkan', 'ahmet'].includes(q.id))); if (pool.length) mRing(pool[Math.floor(Math.random() * pool.length)]);
+  };
+}
+// Konuşurken sağ el kulakta
+function sPhonePose() { const u = getActiveMesh()?.userData; if (!S.call || !u?.rightArm || gameState.inVehicle || lIsGun() || Q.prone || S.fan?.st === 'poz') { if (S.posed && u?.rightArm) { u.rightArm.rotation.z = 0; S.posed = false; } return; } u.rightArm.rotation.x = -1.15; u.rightArm.rotation.z = -.28; if (u.rightFore) u.rightFore.rotation.x = -2.15; S.posed = true; }
+
+function sInit() {
+  if (S.ready) return; if (!R.ready || !C.dialog || !M.ready) return setTimeout(sInit, 200); S.ready = true; sTalkInstall();
+  const oldD = cDesktop; cDesktop = function () { const r = oldD(); const g = J.year === 2028 && C.dialog.querySelector('.c-grid'); if (g) g.insertAdjacentHTML('afterbegin', cBtn('📁 Dosyalar', 's-dosya:foto') + cBtn('🎬 Video stüdyosu', 's-studyo')); return r; };
+  const act = { 's-dosya': a => sFiles(a), 's-studyo': sStudio, 's-cek': sRecStart, 's-oynat': sPlay, 's-kurgu': sEdit, 's-yayin': sPublish, 's-sil': sTrash, 's-geri': sRestore, 's-bosalt': () => { sFame().trash = []; cSave(); sFiles('cop'); },
+    's-foto': id => { const p = gameState.life.photos.find(q => q.id === +id); if (p) cPanel(p.name || 'Fotoğraf ' + p.id, `<img src="${p.data}" alt="" style="width:100%;border-radius:6px">${cBtn('← Fotoğraflar', 's-dosya:foto')}`); }, 's-belge': k => { const d = S_DOCS[k]; if (d) cPanel(d[0], `<div class="s-belge">${cEsc(d[1]())}</div>${cBtn('← Belgeler', 's-dosya:belge')}`); },
+    's-not': id => { const n = sFame().notes.find(q => q.id === +id); cPanel(n ? 'Notu düzenle' : 'Yeni not', `<label>Not<textarea id="s-not-t" rows="6" maxlength="400" style="width:100%">${cEsc(n?.text || '')}</textarea></label>${cBtn('Kaydet', 's-notk:' + (n?.id || 0))}${cBtn('Vazgeç', 's-dosya:not')}`); setTimeout(() => document.getElementById('s-not-t')?.focus(), 30); }, 's-notk': id => { const f = sFame(), t = document.getElementById('s-not-t').value.trim(), n = f.notes.find(q => q.id === +id); if (t) { if (n) n.text = t; else f.notes.push({ id: f.next++, text: t }); f.notes = f.notes.slice(-20); cSave(); } sFiles('not'); } };
+  const oldA = cAction; cAction = function (a) { const i = String(a).indexOf(':'), k = i < 0 ? a : a.slice(0, i); if (act[k]) { if (J.year !== 2028) return showToast('Bu özellik 2028’de var.', 'amber'); return act[k](i < 0 ? '' : a.slice(i + 1)); } return oldA(a); };
+  addEventListener('keydown', e => {
+    if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName) || modalOpen()) return; const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (S.fan?.st === 'sor' && (e.code === 'KeyY' || e.code === 'KeyN')) { eat(); return sFanAnswer(e.code === 'KeyY'); } if (S.rec && e.code === 'Enter') { eat(); return sRecStop(); }
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code]; if (n !== undefined && S.call?.opts) { eat(); return S.pick(n); } if (n === 0 && S.back) { eat(); S.callBack(); }
+  }, true);
+  const oldJ = jFrame; jFrame = function (dt) { const r = oldJ(dt); try { if (canPlay()) { sRecTick(dt); sViews(dt); if (!modalOpen()) sFanTick(dt); sPhonePose(); } else if (S.fan) sFanEnd(); } catch (e) { if (!S.err) { S.err = 1; console.error('[S]', e); } } return r; };
+  GAME.resetters.push(() => { sFanEnd(); S.rec = null; S.back = null; S.call = null; M.ring = null; M.call = null; for (const id of ['s-call', 's-fan', 's-rec']) sBox(id).hidden = true; });
+  GAME.testS = { fan: () => sFanSpawn(true), ring: id => { M.ring = M.call = S.call = null; return mRing(M_CALLERS.find(c => c.id === id)); }, rec: sRecStart, stop: sRecStop, files: sFiles, followers: n => { gameState.life.followers = n; return sLevel(); },
+    selfCheck: () => ({ talks: M_CALLERS.every(c => { const t = S_TALK[c.id]?.(); return t && t.a.length === 2 && t.o.length >= 2; }), actions: Object.keys(act).length === 13, levels: S_LEVELS.length === 5, docs: Object.values(S_DOCS).every(d => d[1]().length > 5), boxes: !!sBox('s-fan') && !!sBox('s-call') }) };
+}
+sInit();
 </script>
 </body>
 </html>
