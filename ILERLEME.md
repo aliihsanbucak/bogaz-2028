@@ -95,5 +95,5 @@ Teşhisler: hapiste E paneli açıyor, açık panelde E ilk düğmeye ("Bir ceza
 
 Aşamalar:
 - [x] Q — Düzeltme ve hareket: hapishane, seri zıplama, sürünme (B), yana eğilme, drift parasız, uçaktan kara, fizik, Mert'in kapısı
-- [ ] R — Görünüş: ışık/renk, özgün cepheler, açık/koyu tema seçimi, az tabela, çok ev, beton + park
+- [x] R — Görünüş: ışık/renk, özgün cepheler, açık/koyu tema seçimi, az tabela, çok ev, beton + park
 - [ ] S — Yaşam: bilgisayarda dosyalar, doğal aramalar, video çekip ünlü olma, "Abi foto" (kabul/ret)
