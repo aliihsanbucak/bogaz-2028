@@ -4793,6 +4793,7 @@ function renderFallback2D() {
 
 let lastTime = performance.now();
 
+var tNpcAdim = (n, dt) => dt; // motor/performans.js değiştirir
 function simulateWorld(dt, now) {
 
   if (gameState.attackCooldown > 0) gameState.attackCooldown = Math.max(0, gameState.attackCooldown - dt);
@@ -5152,11 +5153,13 @@ function simulateWorld(dt, now) {
   }
 
   for (const npc of npcs) {
-    if(dNpcTick(npc,dt,now))continue;
+    // [T] Uzaktaki insan üç karede bir, üç kat adımla ilerler; hızı değişmez.
+    const dtN = tNpcAdim(npc, dt); if (!dtN) continue;
+    if(dNpcTick(npc,dtN,now))continue;
     if (gameState.life?.family.spouse === String(npcs.indexOf(npc))) continue;
     if (Math.hypot(npc.mesh.position.x-osmanPos.x,npc.mesh.position.z-osmanPos.z) > 100) continue;
     if (npc.knockedDown) {
-      npc.knockdownTimer -= dt;
+      npc.knockdownTimer -= dtN;
       if (npc.knockdownTimer <= 0) {
         npc.knockedDown = false;
         npc.hp = npc.maxHp;
@@ -5173,29 +5176,29 @@ function simulateWorld(dt, now) {
     const canAggro = gameState.spawnShieldTimer <= 0 && !gameState.isDead;
 
     if (npc.role === 'police' && gameState.wanted > 0 && !gameState.inPrison && canAggro && dOsman < 65 && dOsman > 0.01) {
-      const nx = npc.mesh.position.x + (dx / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dt;
-      const nz = npc.mesh.position.z + (dz / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dt;
+      const nx = npc.mesh.position.x + (dx / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dtN;
+      const nz = npc.mesh.position.z + (dz / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dtN;
       if (isOnWalkableLand(nx, nz)) {
         npc.mesh.position.x = nx;
         npc.mesh.position.z = nz;
       }
       npc.mesh.rotation.y = Math.atan2(dx, dz);
       npcMoving = true;
-      npc.attackCooldown -= dt;
-      if (dOsman < 1.85 && !gameState.inVehicle) lCuffTick(dt);
+      npc.attackCooldown -= dtN;
+      if (dOsman < 1.85 && !gameState.inVehicle) lCuffTick(dtN);
       else if (lPoliceMayShoot() && dOsman < 18 && npc.attackCooldown <= 0) {
         npc.attackCooldown = 1.8;
         hitPlayerFrom(npc, "Polis müdahalesinde ağır yaralandın.");
       }
     } else if (npc.role === 'keko' && canAggro && dOsman < 7.5 && dOsman > 0.01) {
-      npc.tauntCooldown -= dt;
+      npc.tauntCooldown -= dtN;
       if (npc.tauntCooldown <= 0 && dOsman > 4.0) {
         npc.tauntCooldown = 10;
         showToast(`🗣️ ${npc.name}: "Hayırdır birader, buralar bizim!"`, "amber");
       }
       if (dOsman < 4.2 && dOsman > 1.15) {
-        const nx = npc.mesh.position.x + (dx / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dt;
-        const nz = npc.mesh.position.z + (dz / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dt;
+        const nx = npc.mesh.position.x + (dx / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dtN;
+        const nz = npc.mesh.position.z + (dz / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dtN;
         if (isOnWalkableLand(nx, nz)) {
           npc.mesh.position.x = nx;
           npc.mesh.position.z = nz;
@@ -5203,7 +5206,7 @@ function simulateWorld(dt, now) {
         npc.mesh.rotation.y = Math.atan2(dx, dz);
         npcMoving = true;
       }
-      npc.attackCooldown -= dt;
+      npc.attackCooldown -= dtN;
       if (dOsman < 1.75 && npc.attackCooldown <= 0) {
         npc.attackCooldown = 1.5;
         hitPlayerFrom(npc, `${npc.name} ile sokak kavgasında yaralandın.`);
@@ -5211,20 +5214,20 @@ function simulateWorld(dt, now) {
       }
     } else if (npc.role === 'prison_rival' && gameState.inPrison && canAggro && dOsman < 14 && dOsman > 0.01) {
       if (dOsman > 1.15) {
-        npc.mesh.position.x += (dx / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dt;
-        npc.mesh.position.z += (dz / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dt;
+        npc.mesh.position.x += (dx / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dtN;
+        npc.mesh.position.z += (dz / dOsman) * npc.speed * (npc.limpTimer > 0 ? .45 : 1) * dtN;
         npc.mesh.rotation.y = Math.atan2(dx, dz);
         npcMoving = true;
       }
-      npc.attackCooldown -= dt;
+      npc.attackCooldown -= dtN;
       if (dOsman < 1.75 && npc.attackCooldown <= 0) {
         npc.attackCooldown = 1.5;
         hitPlayerFrom(npc, "Cezaevi kavgasında ağır yaralandın.");
       }
     } else {
-      npc.wanderAngle += (Math.random() - 0.5) * 1.4 * dt;
-      const nx = npc.mesh.position.x + Math.sin(npc.wanderAngle) * 1.2 * dt;
-      const nz = npc.mesh.position.z + Math.cos(npc.wanderAngle) * 1.2 * dt;
+      npc.wanderAngle += (Math.random() - 0.5) * 1.4 * dtN;
+      const nx = npc.mesh.position.x + Math.sin(npc.wanderAngle) * 1.2 * dtN;
+      const nz = npc.mesh.position.z + Math.cos(npc.wanderAngle) * 1.2 * dtN;
       if (isOnWalkableLand(nx, nz) && Math.hypot(nx - npc.homeX, nz - npc.homeZ) < 14) {
         npc.mesh.position.x = nx;
         npc.mesh.position.z = nz;
@@ -5236,7 +5239,7 @@ function simulateWorld(dt, now) {
     }
 
     resolveHumanCollisions(npc.mesh.position, 0.45, npc);
-    animateHumanBody(npc.mesh, dt, npcMoving, now);
+    animateHumanBody(npc.mesh, dtN, npcMoving, now);
   }
 
   if (ambulance && ambulance.targetPedestrian) {
@@ -7863,7 +7866,7 @@ function buildBParkour() {
   bClimb('Kordon Plaza yangın merdiveni',105,-24,0,13.9,105,-27);addFloorSlab(88,108,-43,-25,13.9);
 }
 function updateBParkour(dt){
-  for(const c of B.courses)c.rings.forEach((r,i)=>{r.visible=Math.hypot(osmanPos.x-r.position.x,osmanPos.z-r.position.z)<100;r.material= cachedMaterial({color:B.activeCourse?.course===c&&B.activeCourse.index===i?0x4ade80:0xfacc15,emissive:0x665500,emissiveIntensity:.3});});
+  for(const c of B.courses)c.rings.forEach((r,i)=>{r.visible=Math.hypot(osmanPos.x-r.position.x,osmanPos.z-r.position.z)<100;r.material=B.activeCourse?.course===c&&B.activeCourse.index===i?(B.tYesil||=cachedMaterial({color:0x4ade80,emissive:0x665500,emissiveIntensity:.3})):(B.tSari||=cachedMaterial({color:0xfacc15,emissive:0x665500,emissiveIntensity:.3}));});
   const run=B.activeCourse;if(!run)return;run.time+=dt;
   const p=run.course.points[run.index+1];
   if(Math.hypot(osmanPos.x-p[0],osmanPos.z-p[2])<1.8&&Math.abs(osmanPos.y-p[1])<1.6){
@@ -9298,7 +9301,7 @@ function fInstallTests(){GAME.testF={
   state:()=>({heat:gameState.heat,stars:gameState.wanted,battery:fPhoneCharge(),controls:F.controls,mouse:gameState.sensitivity,touch:gameState.touchSensitivity,seaDistance:fCoastDistance(osmanPos.x,osmanPos.z),seaSeconds:F.seaTime,charging:!!F.charging,saveVersion:gameState.life.version}),
   crime:type=>{if(!(type in F.crimes))throw Error('GAME.testF.help() ile suç türlerini gör.');return addWanted(type);},heat:fSetHeat,cool:(seconds,seen=false)=>{fCoolHeat(cClamp(Number(seconds)||0,0,600),!!seen);return {heat:gameState.heat,stars:gameState.wanted};},
   controls:fSetControls,battery:value=>gameState.life.phoneBattery=cClamp(Number(value)||0,0,100),drain:seconds=>{fBatteryTick(cClamp(Number(seconds)||0,0,600));return fPhoneCharge();},powerbank:fPowerbank,charge:fCharge,layout:()=>fLayoutReport(),ocean:(x=osmanPos.x,z=osmanPos.z)=>({distance:fCoastDistance(x,z),swimmable:isSwimmable(x,z)}),sea:seconds=>{fSeaTick(cClamp(Number(seconds)||0,0,60));return {seconds:F.seaTime,dead:gameState.isDead};},save:fManualSave,reload:cLoad,snapshot:fSnapshot,
-  lod:()=>{const body=npcs[0]?.mesh;if(!body)return null;buildHumanLOD(body);return {drawCalls:1,mesh:body.userData.lod.isMesh,vertices:body.userData.lod.geometry.attributes.position.count,parts:'Yuvarlak kafa, omuz, gövde, iki kol ve iki bacak'};},
+  lod:()=>{const body=npcs[0]?.mesh;if(!body)return null;buildHumanLOD(body);return {drawCalls:1,mesh:!!body.userData.lod,vertices:GAME.T?.kalabalik?.m.geometry.attributes.position.count,parts:'Yuvarlak kafa, omuz, gövde, iki kol ve iki bacak'};},
   budget:()=>({quality:GAME.quality,calls:renderer.info.render.calls,limit:450,withinBudget:GAME.quality!=='low'||renderer.info.render.calls<=450}),
   selfCheck:()=>({thresholds:JSON.stringify(F.thresholds)==='[0,20,60,120,200,300]',layout:fLayoutReport(false).roadOverlaps.length===0,saveVersion:gameState.life.version===2,battery:fPhoneCharge()>=0&&fPhoneCharge()<=100,controls:['touch','keyboard'].includes(F.controls),oldHelpers:['places','teleport','testC','testD','give','skipDays'].every(k=>!!GAME[k]),singleMeshLOD:!!GAME.testF.lod()?.mesh})
 };}
@@ -9508,7 +9511,7 @@ function gFrame(dt){G.clock+=dt;const p=gameState.phase==='menu'?camera.position
   for(const t of G.traffic){const u=(G.clock*.025+t.phase)%1,x=t.town.x-85+u*170,z=t.town.z+(t.kind==='taksi'?2.8:-2.8);t.group.position.set(x,groundHeight(x,z),z);t.group.rotation.y=Math.PI/2;t.group.visible=Math.hypot(x-p.x,z-p.z)<260;}
   for(const d of G.docks){d.boat.visible=!!(G.trip?.from===d)||Math.hypot(d.x-p.x,d.z-p.z)<600;if(G.trip?.from!==d)d.boat.position.y=-.1+Math.sin(G.clock*1.3)*.07;}
   G.heli.position.set(330+Math.sin(G.clock*.035)*310,95,Math.cos(G.clock*.035)*310-300);G.heli.rotation.y=G.clock*.035+Math.PI/2;G.heli.visible=G.heli.position.distanceTo(new THREE.Vector3(p.x,p.y||0,p.z))<900;if(G.mainRotor)G.mainRotor.rotation.y+=dt*29;if(G.tailRotor)G.tailRotor.rotation.x+=dt*39;G.fallbackRotor.rotation.y+=dt*29;
-  for(const n of npcs)if(!n.knockedDown&&!n.ragdoll)n.mesh.position.y=getGroundHeightAt(n.mesh.position.x,n.mesh.position.z,n.mesh.position.y);
+  for(const n of npcs)if(n.mesh.visible&&!n.knockedDown&&!n.ragdoll)n.mesh.position.y=getGroundHeightAt(n.mesh.position.x,n.mesh.position.z,n.mesh.position.y);
   for(const pet of friendlyPets)pet.mesh.position.y=groundHeight(pet.mesh.position.x,pet.mesh.position.z);
   if(GAME.flight){const f=GAME.flight,g=f.pl.group,h=groundHeight(g.position.x,g.position.z)+.5;if(f.y<h){f.y=h;f.vy=Math.max(0,f.vy);g.position.y=h;osmanPos.y=h;}}
   if(!G.trip&&gameState.phase==='playing'&&gameState.inVehicle){osmanPos.y=gameState.inVehicle.mesh.position.y;}
