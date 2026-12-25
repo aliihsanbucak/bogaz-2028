@@ -4,66 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Boğaz 2028</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-// ===== [R] RENK YÖNETİMİ VE YÜZEY DOKUSU (tüm gölgelendiriciler derlenmeden önce) =====
-// r128 onaltılık renkleri doğrusal sayar; sRGB çıkışla birleşince her şey beyaza kayıyordu.
-(() => {
-  const C = THREE.ShaderChunk, L = THREE.ShaderLib.physical; // r128 standart malzemeyi de 'physical' ile derler
-  C.color_fragment += `
-#ifndef R_LINEAR
-  diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.)), vec3(2.05));
-#endif`;
-  L.vertexShader = L.vertexShader.replace('void main() {', 'varying vec3 rWP;varying vec3 rWN;\nvoid main() {').replace('#include <fog_vertex>', `#include <fog_vertex>
-  vec4 rP = vec4(transformed, 1.); vec3 rN = objectNormal;
-  #ifdef USE_INSTANCING
-    rP = instanceMatrix * rP; rN = mat3(instanceMatrix) * rN;
-  #endif
-  rWP = (modelMatrix * rP).xyz; rWN = mat3(modelMatrix) * rN;`);
-  L.fragmentShader = L.fragmentShader.replace('void main() {', `varying vec3 rWP;varying vec3 rWN;
-#ifdef R_DETAIL
-uniform sampler2D rTex; // işlemsel gürültü yerine tek doku: D3D'de derleme saniyeler sürüyordu
-#define rNo(p) texture2D(rTex, (p) * .015625).r
-#define rH(p) texture2D(rTex, (floor(p) + .5) * .00390625, -12.).g
-float rLine(float v,float w,float aa){float d=abs(fract(v-.5)-.5);return 1.-smoothstep(w,w+aa,d);}
-#endif
-void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
-#ifdef R_DETAIL
-  { vec3 n = normalize(rWN); vec3 base = diffuseColor.rgb; float dist = length(vViewPosition), nearK = 1. - smoothstep(18., 70., dist);
-    float lum = dot(base, vec3(.3,.59,.11)); float green = step(base.r * 1.06, base.g) * step(base.b * 1.1, base.g); float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
-    #if defined(R_GRASS) || defined(R_PARK)
-      green = 1.; base = vec3(.075, .135, .05);
-    #endif
-    if (n.y > .75) {
-      if (green > .5 && rWP.y < .4) { vec2 c = rWP.xz; bool city = (c.x > -520. && c.x < -160. && c.y > -240. && c.y < 310.) || (c.x > -138. && c.x < -20. && abs(c.y) < 140.) || (c.x > 20. && c.x < 138. && abs(c.y) < 140.) || (abs(c.x) < 58. && c.y > 148. && c.y < 298.) || (c.x > 1450. && c.x < 2230. && abs(c.y) < 330.);
-        #ifndef R_PARK
-        if (city) { green = 0.; base = mix(vec3(.30, .285, .26), vec3(.25, .255, .26), rNo(c * .11)); lum = .3; }
-        #endif
-      }
-      vec2 p = rWP.xz; float big = rNo(p * .07), mid = rNo(p * .6), fine = rNo(p * 7.);
-      if (green > .5) { base *= .72 + big * .42 + (mid - .5) * .25; base = mix(base, base * vec3(1.35, 1.18, .7), smoothstep(.55, .85, big) * .4); base *= 1. + (rNo(p * vec2(19., 23.)) - .5) * .55 * nearK; }
-      else { base *= mix(1., .6, smoothstep(.35, .8, lum)); base *= .82 + big * .2 + mid * .1 + (fine - .5) * .16 * nearK; base *= 1. - smoothstep(.66, .9, rNo(p * .23 + 40.)) * .16;
-        if (lum > .12) { float aa = clamp(dist * .0022, .004, .2); float j = max(rLine(p.x / 1.5, .008, aa), rLine(p.y / 1.5, .008, aa)); base *= 1. - j * .34 * (1. - smoothstep(12., 55., dist)); base *= .95 + .1 * rH(floor(p / 1.5 + .5)) ; } }
-    } else if (abs(n.y) < .5) {
-      vec2 p = vec2(abs(n.x) > abs(n.z) ? rWP.z : rWP.x, rWP.y); float st = rNo(vec2(p.x * 1.6, p.y * .16)), pl = rNo(p * 2.7);
-      base *= .86 + pl * .14 + (st - .5) * .18; base *= mix(.68, 1., smoothstep(-.1, 1.5, rWP.y));
-      if (base.r > base.b * 1.75 && base.r > base.g * 1.35 && base.r > .3 && base.g > base.r * .2) { float row = floor(p.y / .16); float aa = clamp(dist * .02, .05, .5); float br = max(rLine(p.y / .16, .05, aa), rLine(p.x / .42 + .5 * mod(row, 2.), .025, aa)); base *= .9 + .2 * rH(vec2(floor(p.x / .42 + .5 * mod(row, 2.)), row)); base = mix(base, vec3(.36, .33, .29), br * .5 * nearK); }
-    }
-    diffuseColor.rgb = base; }
-#endif`);
-})();
-</script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="modeller/arabalar.js"></script>
-<!-- ===== [G] K1 paketleri; insan modelleri H aşamasında ===== -->
-<script src="modeller/tasitlar.js"></script>
-<script src="modeller/binalar.js"></script>
-<script src="modeller/agaclar.js"></script>
-<!-- ===== [H] Eklem pivotlu insan paketi; hata durumunda geometrik yedek ===== -->
-<script src="modeller/insan.js"></script>
+  <link rel="stylesheet" href="kutuphane/tailwind.css"><link rel="stylesheet" href="kutuphane/yazi.css">
+  <script src="motor/yukleme.js"></script>
+  <style id="t-yukleme-stil">
+#t-yukleme{position:fixed;inset:0;z-index:200;background:#0b1f2c;color:#f3ede0;font-family:"Bricolage Grotesque",system-ui,sans-serif;display:grid;align-content:end;padding:clamp(20px,6vw,64px);padding-bottom:max(28px,calc(env(safe-area-inset-bottom) + 20px));transition:opacity .4s ease-out;overflow:hidden}
+#t-yukleme.t-bitti{opacity:0;pointer-events:none}
+#t-yukleme svg{position:absolute;inset:0;width:100%;height:100%}
+#t-yukleme h1{position:relative;font-size:clamp(44px,11vw,104px);line-height:.92;font-weight:800;letter-spacing:-.03em;margin:0}
+#t-yukleme p{position:relative;margin:14px 0 10px;font-size:15px;min-height:1.4em}
+#t-yukleme .t-cubuk{position:relative;height:6px;max-width:520px;background:#ffffff26;border-radius:3px;overflow:hidden}
+#t-yukleme .t-cubuk i{display:block;height:100%;background:#f2b84b;transform:scaleX(.02);transform-origin:left;transition:transform .25s ease-out}
+  </style>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body, html {
       margin: 0; padding: 0; width: 100%; height: 100%;
@@ -235,6 +187,67 @@ body.touch-device #l-police-eta{top:50px!important}
 </style>
 </head>
 <body class="menu-open">
+<div id="t-yukleme" role="status">
+  <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="1200" height="600" fill="#0b1f2c"/><circle cx="905" cy="235" r="74" fill="#e2553a"/><path d="M0 330h1200v270H0z" fill="#11384a"/><path d="M0 330l70-18 60 4 40-34 34 34 90-8 60 22h846v14H0z" fill="#081722"/><path d="M640 330l46-10 70 2 18-30 26-6 6-34 6 34 26 6 18 30 90-6 254 14z" fill="#081722"/><g stroke="#f3ede0" stroke-width="3" fill="none" opacity=".85"><path d="M120 322h960"/><path d="M330 322V190M870 322V190"/><path d="M120 316Q240 300 330 194Q600 400 870 194Q960 300 1080 316"/></g><g stroke="#f3ede0" stroke-width="1.2" opacity=".4"><path d="M390 322v-72M450 322v-42M510 322v-26M570 322v-20M630 322v-20M690 322v-26M750 322v-42M810 322v-72"/></g><path d="M790 372h230M835 396h140M860 420h90" stroke="#e2553a" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg>
+  <h1>Boğaz<br>2028</h1><p class="t-adim">Şehir uyanıyor</p><div class="t-cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+</div>
+  <script src="kutuphane/three.min.js"></script>
+<script>
+// ===== [R] RENK YÖNETİMİ VE YÜZEY DOKUSU (tüm gölgelendiriciler derlenmeden önce) =====
+// r128 onaltılık renkleri doğrusal sayar; sRGB çıkışla birleşince her şey beyaza kayıyordu.
+(() => {
+  const C = THREE.ShaderChunk, L = THREE.ShaderLib.physical; // r128 standart malzemeyi de 'physical' ile derler
+  C.color_fragment += `
+#ifndef R_LINEAR
+  diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.)), vec3(2.05));
+#endif`;
+  L.vertexShader = L.vertexShader.replace('void main() {', 'varying vec3 rWP;varying vec3 rWN;\nvoid main() {').replace('#include <fog_vertex>', `#include <fog_vertex>
+  vec4 rP = vec4(transformed, 1.); vec3 rN = objectNormal;
+  #ifdef USE_INSTANCING
+    rP = instanceMatrix * rP; rN = mat3(instanceMatrix) * rN;
+  #endif
+  rWP = (modelMatrix * rP).xyz; rWN = mat3(modelMatrix) * rN;`);
+  L.fragmentShader = L.fragmentShader.replace('void main() {', `varying vec3 rWP;varying vec3 rWN;
+#ifdef R_DETAIL
+uniform sampler2D rTex; // işlemsel gürültü yerine tek doku: D3D'de derleme saniyeler sürüyordu
+#define rNo(p) texture2D(rTex, (p) * .015625).r
+#define rH(p) texture2D(rTex, (floor(p) + .5) * .00390625, -12.).g
+float rLine(float v,float w,float aa){float d=abs(fract(v-.5)-.5);return 1.-smoothstep(w,w+aa,d);}
+#endif
+void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+#ifdef R_DETAIL
+  { vec3 n = normalize(rWN); vec3 base = diffuseColor.rgb; float dist = length(vViewPosition), nearK = 1. - smoothstep(18., 70., dist);
+    float lum = dot(base, vec3(.3,.59,.11)); float green = step(base.r * 1.06, base.g) * step(base.b * 1.1, base.g); float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
+    #if defined(R_GRASS) || defined(R_PARK)
+      green = 1.; base = vec3(.075, .135, .05);
+    #endif
+    if (n.y > .75) {
+      if (green > .5 && rWP.y < .4) { vec2 c = rWP.xz; bool city = (c.x > -520. && c.x < -160. && c.y > -240. && c.y < 310.) || (c.x > -138. && c.x < -20. && abs(c.y) < 140.) || (c.x > 20. && c.x < 138. && abs(c.y) < 140.) || (abs(c.x) < 58. && c.y > 148. && c.y < 298.) || (c.x > 1450. && c.x < 2230. && abs(c.y) < 330.);
+        #ifndef R_PARK
+        if (city) { green = 0.; base = mix(vec3(.30, .285, .26), vec3(.25, .255, .26), rNo(c * .11)); lum = .3; }
+        #endif
+      }
+      vec2 p = rWP.xz; float big = rNo(p * .07), mid = rNo(p * .6), fine = rNo(p * 7.);
+      if (green > .5) { base *= .72 + big * .42 + (mid - .5) * .25; base = mix(base, base * vec3(1.35, 1.18, .7), smoothstep(.55, .85, big) * .4); base *= 1. + (rNo(p * vec2(19., 23.)) - .5) * .55 * nearK; }
+      else { base *= mix(1., .6, smoothstep(.35, .8, lum)); base *= .82 + big * .2 + mid * .1 + (fine - .5) * .16 * nearK; base *= 1. - smoothstep(.66, .9, rNo(p * .23 + 40.)) * .16;
+        if (lum > .12) { float aa = clamp(dist * .0022, .004, .2); float j = max(rLine(p.x / 1.5, .008, aa), rLine(p.y / 1.5, .008, aa)); base *= 1. - j * .34 * (1. - smoothstep(12., 55., dist)); base *= .95 + .1 * rH(floor(p / 1.5 + .5)) ; } }
+    } else if (abs(n.y) < .5) {
+      vec2 p = vec2(abs(n.x) > abs(n.z) ? rWP.z : rWP.x, rWP.y); float st = rNo(vec2(p.x * 1.6, p.y * .16)), pl = rNo(p * 2.7);
+      base *= .86 + pl * .14 + (st - .5) * .18; base *= mix(.68, 1., smoothstep(-.1, 1.5, rWP.y));
+      if (base.r > base.b * 1.75 && base.r > base.g * 1.35 && base.r > .3 && base.g > base.r * .2) { float row = floor(p.y / .16); float aa = clamp(dist * .02, .05, .5); float br = max(rLine(p.y / .16, .05, aa), rLine(p.x / .42 + .5 * mod(row, 2.), .025, aa)); base *= .9 + .2 * rH(vec2(floor(p.x / .42 + .5 * mod(row, 2.)), row)); base = mix(base, vec3(.36, .33, .29), br * .5 * nearK); }
+    }
+    diffuseColor.rgb = base; }
+#endif`);
+})();
+</script>
+<script src="kutuphane/GLTFLoader.js"></script>
+<script src="modeller/arabalar.js"></script>
+<!-- ===== [G] K1 paketleri; insan modelleri H aşamasında ===== -->
+<script src="modeller/tasitlar.js"></script>
+<script src="modeller/binalar.js"></script>
+<script src="modeller/agaclar.js"></script>
+<!-- ===== [H] Eklem pivotlu insan paketi; hata durumunda geometrik yedek ===== -->
+<script src="modeller/insan.js"></script>
 
 <canvas id="game-canvas"></canvas>
 <div id="crosshair"></div>
@@ -6504,8 +6517,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     try { buildTrabzon(); } catch (e) { console.error(e); }
     finishStageAWorld();
   }
-  if (document.readyState === 'complete') setTimeout(buildWorld, 400);
-  else window.addEventListener('load', () => setTimeout(buildWorld, 400));
+  if (document.readyState === 'complete') setTimeout(buildWorld, 20);
+  else window.addEventListener('load', () => setTimeout(buildWorld, 20));
 
   // ---- Ana ekstra döngü ----
   function extra(dt) {
@@ -6959,7 +6972,7 @@ function survivalTick(dt) {
 function stepSimulation(now) {
   // ===== [B] GEÇİCİ ÇİZİM BÜTÇESİ GİZLEMELERİNİ GERİ AL =====
   if (GAME.B) restoreBBudget();
-  const elapsed=Math.max(.001,(now-lastTime)/1000),realDt=Math.min(.05,elapsed);lastTime=now;
+  const elapsed=Math.max(.001,(now-lastTime)/1000),realDt=Math.min(.09,elapsed);lastTime=now;
   audioTick();
   if(gameState.phase==='menu') {
     const t=now*.000045;camera.position.set(Math.cos(t)*145,72,Math.sin(t)*130);camera.lookAt(0,8,0);GAME.updateBackdrop?.(realDt);
@@ -7349,11 +7362,11 @@ function optimizeFrame(dt) {
     const sphere=batch.geometry.boundingSphere;batch.visible=sphere.center.distanceTo(new THREE.Vector3(p.x,p.y||0,p.z))<sphere.radius+360;
   }
 }
-function finishStageAWorld() {
+async function finishStageAWorld() {
   if(GAME.ready)return;
   installWaterPoints();buildEffectPools();
   // ===== [B] DÜNYAYI A BİRLEŞTİRMESİNDEN ÖNCE KUR =====
-  buildStageB();buildStageC();buildStageD();buildStageE();buildStageF();buildStageG();buildStageH();buildStageI();buildStageJ();
+  for(const [ad,kur]of [['İlçeler kuruluyor',buildStageB],['Evler döşeniyor',buildStageC],['Araçlar park ediyor',buildStageD],['Sokak lambaları takılıyor',buildStageE],['Yollar çiziliyor',buildStageF],['Dağlar yükseliyor',buildStageG],['Esnaf dükkânını açıyor',buildStageH],['Helikopterler hazırlanıyor',buildStageI],['Tramvay rayları döşeniyor',buildStageJ]]){await TY.nefes(ad,TY.oran+.045);kur();}await TY.nefes('Şehir birleştiriliyor',.56);
   GAME.humans=[];scene.traverse(o=>{if(o.userData.headGroup)GAME.humans.push(o);});
   gSanitizeProps();batchStaticWorld();GAME.refreshWetMaterials?.();
   GAME.cullPoint=new THREE.Vector3();
@@ -9061,15 +9074,20 @@ function eFrame(dt){
 const F=GAME.F={ready:false,controls:'keyboard',thresholds:[0,20,60,120,200,300],crimes:{assault:8,shooting:12,police:25,theft:15,murder:35,bank:60},crimeTimes:new Map(),plots:[],moves:[],removed:0,capturing:false,seaTime:0,seaWarned:false,charging:null,lowBattery:false,pendingResume:false};
 gameState.heat=0;
 const F_LAND=[[-520,-160,-240,310],[-138,-20,-140,140],[20,138,-140,140],[-58,58,148,298],[1450,2230,-330,330]];
-function fRoads(){return [
+// [T] Yollar sabittir; dizi bir kez kurulur (aramalar on binlerce kez çağırıyor).
+let F_ROADS=null;
+function fRoads(){return F_ROADS||(F_ROADS=[
   [-134.6,134.6,-8.1,8.1],[-86.1,-69.9,-121.6,121.6],[69.9,86.1,-121.6,121.6],[-132.6,-23.4,46.9,61.1],[23.4,132.6,-61.1,-46.9],[-8.6,8.6,156.4,289.6],[-46.6,46.6,172.9,187.1],[-46.6,46.6,252.9,267.1],
   ...[-135,0,110,205,290].map(z=>[-518,-162,z-10,z+10]),...[-495,-380,-290,-180].map(x=>[x-10,x+10,-232.5,302.5]),[-167,-131,-10,10],
-  [-46.5,-31.5,133,155],[31.5,46.5,133,155],[1448,2152,-10,10],...[1620,1800,1980].map(x=>[x-10,x+10,-282,282])];}
+  [-46.5,-31.5,133,155],[31.5,46.5,133,155],[1448,2152,-10,10],...[1620,1800,1980].map(x=>[x-10,x+10,-282,282])]);}
 function fRoadOverlap(x,z,w,d){return fRoads().some(q=>x+w/2>q[0]&&x-w/2<q[1]&&z+d/2>q[2]&&z-d/2<q[3])||gRoadOverlap(x,z,w,d);}
 function fRegisterPlot(p){F.plots.push(p);return p;}
 function fFindPlot(x,z,w,d){
   const land=F_LAND.filter(q=>x>=q[0]&&x<=q[1]&&z>=q[2]&&z<=q[3]);
-  const fits=(px,pz)=>!fRoadOverlap(px,pz,w,d)&&land.some(q=>px-w/2>=q[0]&&px+w/2<=q[1]&&pz-d/2>=q[2]&&pz+d/2<=q[3])&&!F.plots.some(p=>Math.abs(px-p.x)<(w+p.w)/2+.5&&Math.abs(pz-p.z)<(d+p.d)/2+.5)&&!colliders.some(c=>c.minY<2&&c.maxY>1&&px+w/2>c.minX&&px-w/2<c.maxX&&pz+d/2>c.minZ&&pz-d/2<c.maxZ);
+  // [T] Ucuz elemeler önce, yalnız 100 m içindeki parsel ve çarpışma kutuları; sonuç eskisiyle aynıdır.
+  const yp=F.plots.filter(p=>Math.abs(p.x-x)<101+(w+p.w)/2&&Math.abs(p.z-z)<101+(d+p.d)/2),yc=colliders.filter(c=>c.minY<2&&c.maxY>1&&c.maxX>x-101-w/2&&c.minX<x+101+w/2&&c.maxZ>z-101-d/2&&c.minZ<z+101+d/2);
+  const fits=(px,pz)=>{let ok=false;for(const q of land)if(px-w/2>=q[0]&&px+w/2<=q[1]&&pz-d/2>=q[2]&&pz+d/2<=q[3]){ok=true;break;}if(!ok)return false;
+    for(const p of yp)if(Math.abs(px-p.x)<(w+p.w)/2+.5&&Math.abs(pz-p.z)<(d+p.d)/2+.5)return false;for(const c of yc)if(px+w/2>c.minX&&px-w/2<c.maxX&&pz+d/2>c.minZ&&pz-d/2<c.maxZ)return false;return !fRoadOverlap(px,pz,w,d);};
   // Exact road/plot edge candidates find the nearest axis-aligned free position,
   // with a bounded grid as a fallback for irregular collider arrangements.
   const xs=new Set([x]),zs=new Set([z]);
@@ -9077,9 +9095,9 @@ function fFindPlot(x,z,w,d){
   for(const p of F.plots){xs.add(p.x-(p.w+w)/2-.6);xs.add(p.x+(p.w+w)/2+.6);zs.add(p.z-(p.d+d)/2-.6);zs.add(p.z+(p.d+d)/2+.6);}
   for(const c of colliders)if(c.minY<2&&c.maxY>1&&Math.abs((c.minX+c.maxX)/2-x)<100+w/2&&Math.abs((c.minZ+c.maxZ)/2-z)<100+d/2){xs.add(c.minX-w/2-.1);xs.add(c.maxX+w/2+.1);zs.add(c.minZ-d/2-.1);zs.add(c.maxZ+d/2+.1);}
   for(const q of land){xs.add(q[0]+w/2+.1);xs.add(q[1]-w/2-.1);zs.add(q[2]+d/2+.1);zs.add(q[3]-d/2-.1);}
-  const candidates=[];for(const px of xs)for(const pz of zs)if(Math.hypot(px-x,pz-z)<=100)candidates.push({x:px,z:pz});
-  candidates.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
-  for(const p of candidates)if(fits(p.x,p.z)){if(Math.hypot(p.x-x,p.z-z)>.01)F.moves.push({from:{x,z},to:{...p},w,d});return p;}
+  const candidates=[];for(const px of xs)for(const pz of zs){const u=Math.hypot(px-x,pz-z);if(u<=100)candidates.push({x:px,z:pz,u});}
+  candidates.sort((a,b)=>a.u-b.u);
+  for(const k of candidates)if(fits(k.x,k.z)){const p={x:k.x,z:k.z};if(Math.hypot(p.x-x,p.z-z)>.01)F.moves.push({from:{x,z},to:{...p},w,d});return p;}
   return null;
 }
 
@@ -9297,7 +9315,10 @@ function gSmooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
 function gRectDistance(x,z,q){return Math.hypot(Math.max(q[0]-x,0,x-q[1]),Math.max(q[2]-z,0,z-q[3]));}
 function gNoise(x,z){const hash=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n);},ix=Math.floor(x),iz=Math.floor(z),u=gSmooth(x-ix),v=gSmooth(z-iz);return (hash(ix,iz)*(1-u)+hash(ix+1,iz)*u)*(1-v)+(hash(ix,iz+1)*(1-u)+hash(ix+1,iz+1)*u)*v;}
 function gSegment(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return {d:Math.hypot(x-a.x-t*dx,z-a.z-t*dz),t};}
-function gRoadOverlap(x,z,w=0,d=0){const radius=Math.hypot(w,d)/2;return G.roads.some(q=>x+w/2>q[0]&&x-w/2<q[1]&&z+d/2>q[2]&&z-d/2<q[3])||G.curves.some(c=>c.points.slice(1).some((b,i)=>gSegment(x,z,c.points[i],b).d<c.width/2+2+radius));}
+// [T] Eğri yollar: önce kutu, sonra kareli uzaklık.
+function gRoadOverlap(x,z,w=0,d=0){const hw=w/2,hd=d/2;for(const q of G.roads)if(x+hw>q[0]&&x-hw<q[1]&&z+hd>q[2]&&z-hd<q[3])return true;const radius=Math.hypot(w,d)/2;
+  for(const c of G.curves){const P=c.points,n=P.length,e=c.width/2+2+radius;if(c.tN!==n){c.tN=n;c.tK=[Infinity,-Infinity,Infinity,-Infinity];for(const p of P){c.tK[0]=Math.min(c.tK[0],p.x);c.tK[1]=Math.max(c.tK[1],p.x);c.tK[2]=Math.min(c.tK[2],p.z);c.tK[3]=Math.max(c.tK[3],p.z);}}const k=c.tK;if(x<k[0]-e||x>k[1]+e||z<k[2]-e||z>k[3]+e)continue;
+    for(let i=1;i<n;i++){const a=P[i-1],b=P[i];if((a.x<b.x?a.x:b.x)-e>x||(a.x>b.x?a.x:b.x)+e<x||(a.z<b.z?a.z:b.z)-e>z||(a.z>b.z?a.z:b.z)+e<z)continue;if(gSegment(x,z,a,b).d<e)return true;}}return false;}
 function gRawHeight(x,z){
   if(!gLandAt(x,z))return 0;
   let h=0;for(const p of G.peaks){const d=Math.hypot(x-p.x,z-p.z)/p.r;if(d<1.6)h+=p.h*Math.pow(Math.max(0,1-d/1.6),1.5)*(0.88+.24*gNoise(x/65,z/65));}
@@ -10512,7 +10533,7 @@ function mPhonePose(charGroup) {
 
 // ---------- Kurulum ----------
 function mInit() {
-  if (M.ready || !window.GAME?.ready) return setTimeout(mInit, 400);
+  if (M.ready || !window.GAME?.ready) return setTimeout(mInit, 25);
   M.ready = true;
   try { F.crimes.hack = 22; } catch (e) { }
   // Tuşlar: M = tam ekran harita, radyo N'ye geçti.
@@ -10754,7 +10775,7 @@ function nGradeTick() {
   try { if (scene.fog) scene.fog.color.setHex(want === 'trabzon' ? 0x9fd8ff : want === 'istanbul' ? 0x6f6a60 : scene.fog.color.getHex()); } catch (e) { }
 }
 function nInit() {
-  if (N.ready) return; if (!window.GAME?.ready || typeof B === 'undefined' || !B.places || typeof G === 'undefined' || !G.ready) return setTimeout(nInit, 500);
+  if (N.ready) return; if (!window.GAME?.ready || typeof B === 'undefined' || !B.places || typeof G === 'undefined' || !G.ready) return setTimeout(nInit, 25);
   N.ready = true;
   try { nBuildAll(); } catch (e) { console.error('[N] bina kiti', e); }
   // Yakalandığın ilçenin cezaevi: hücre ortak, giriş/çıkış kapısı ilçeye göre.
@@ -10952,7 +10973,7 @@ window.oAccShop = oAccShop;
 
 // ---------- Kurulum ----------
 function oInit() {
-  if (O.ready) return; if (!window.GAME?.ready || !GAME.H || typeof H === 'undefined' || !H.ready || typeof M === 'undefined' || !M.ready || typeof N === 'undefined' || !N.ready) return setTimeout(oInit, 500);
+  if (O.ready) return; if (!window.GAME?.ready || !GAME.H || typeof H === 'undefined' || !H.ready || typeof M === 'undefined' || !M.ready || typeof N === 'undefined' || !N.ready) return setTimeout(oInit, 25);
   O.ready = true;
   O.voice = readSetting?.('bogaz2028-voice', true) !== false;
   // 2 tuşu: kısa bas = sıradaki karakter, basılı tut = çark.
@@ -11282,7 +11303,7 @@ function pGrappleFrame(dt) {
 
 // ---------- Kurulum ----------
 function pInit() {
-  if (P.ready) return; if (!window.GAME?.ready || typeof O === 'undefined' || !O.ready || !I.ready || !D.ready) return setTimeout(pInit, 500);
+  if (P.ready) return; if (!window.GAME?.ready || typeof O === 'undefined' || !O.ready || !I.ready || !D.ready) return setTimeout(pInit, 25);
   P.ready = true;
   pSpawnMotos();
   DEFAULT_KEYBINDS.grapple = { label: 'Güreş / Tut ve yere vur', code: 'KeyC' }; keybinds.grapple ||= { ...DEFAULT_KEYBINDS.grapple };
@@ -11466,7 +11487,7 @@ function qMertHome() {
 }
 
 function qInit() {
-  if (Q.ready) return; if (!P.ready || !N.ready || !GAME.ready) return setTimeout(qInit, 300);
+  if (Q.ready) return; if (!P.ready || !N.ready || !GAME.ready) return setTimeout(qInit, 25);
   Q.ready = true;
   if (gameState.cameraMode === 'first' && readSetting('bogaz2028-q-cam', null) === null) gameState.cameraMode = 'third';
   DEFAULT_KEYBINDS.prone = { label: 'Sürün / ayağa kalk', code: 'KeyB' }; keybinds.prone ||= { ...DEFAULT_KEYBINDS.prone };
@@ -11544,7 +11565,7 @@ body.tema-acik .toast-anim{background:#fbf6eaf2!important;color:#12303a!importan
 #r-tema p{margin:18px auto 0;background:#12303a;color:#fbf6ea;display:inline-block;padding:6px 14px;border-radius:12px;font-size:13px}
 #r-tema-btn{width:100%;margin-top:10px;padding:12px;border-radius:6px 14px 6px 14px;background:var(--r-t);color:var(--r-z);font-weight:800;cursor:pointer;border:0}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+
 <script>
 // ===== [R] PROMPT 4: GÖRÜNÜŞ, ŞEHİR DOKUSU, PARKLAR, EVLER, TEMA =====
 const R = GAME.R = { ready: false, theme: null, parks: [], houses: [], mats: new Map(), uniforms: { rTex: { value: null } } };
@@ -11677,13 +11698,13 @@ function rPadLights() {
   let c = 0; for (const l of R.lights) { let v = true; for (let o = l; o; o = o.parent) { if (!o.visible) { v = false; break; } if (o === scene) break; } if (v) c++; } const need = c ? (4 - c % 4) % 4 : 4; R.pad.forEach((l, i) => l.visible = i < need); R.lightCount = c + need;
 }
 function rInit() {
-  if (R.ready) return; if (!Q.ready || !E.ready || !G.ready) return setTimeout(rInit, 200); R.ready = true;
+  if (R.ready) return; if (!Q.ready || !E.ready || !G.ready) return setTimeout(rInit, 25); R.ready = true;
   R.moonC = new THREE.Color(0x7f9fdc); R.gN = new THREE.Color(0x2c3850); R.gD = new THREE.Color(0x6d6555);
   R.placeList = Object.values(B.places); const step = (n, f) => { const t0 = performance.now(); try { f(); (R.ms ||= {})[n] = Math.round(performance.now() - t0); } catch (e) { console.error('[R] ' + n, e); } };
   step('gürültü', rNoise); step('park', rParks); step('ev', rHouses); step('sokak', rStreet); step('doku', rApplyDetail); step('ışık', rDayEnv); Physics.count = -1; Physics.rebuild();
   const oldE = eFrame; eFrame = function (dt) { const r = oldE(dt); rLight(); rPadLights(); return r; };
   // Menü açıkken bütün gölgelendiriciler arka planda derlenir; ilk karede donma olmaz.
-  step('derleme', () => { rPadLights(); renderer.compile(scene, camera); setTimeout(() => { if (gameState.phase !== 'playing') renderer.render(scene, camera); }, 1200); });
+  // [T] Derleme yükleme ekranında, tek tek yapılır (motor/performans.js).
   const set = document.querySelector('#settings-modal .space-y-5'); if (set) { const b = document.createElement('button'); b.id = 'r-tema-btn'; b.onclick = () => rSetTheme(R.theme === 'acik' ? 'koyu' : 'acik'); set.prepend(b); if (R.theme) rSetTheme(R.theme, false); else b.textContent = 'Açık temaya geç'; }
   GAME.testR = { theme: rSetTheme, ask: rAskTheme, state: () => ({ parks: R.parks.length, houses: R.houses.length, detailed: R.detailed, pits: R.pits, signs: B.signs.length, ms: R.ms }),
     selfCheck: () => ({ parks: R.parks.length >= 6, houses: R.houses.length >= 55, detailed: R.detailed > 60, themeButton: !!document.getElementById('r-tema-btn'), housesOffRoad: R.houses.every(h => !fRoadOverlap(h.x, h.z, h.w, h.d)), noOverlap: R.houses.every((a, i) => R.houses.every((b, j) => j <= i || Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.z - b.z) >= (a.d + b.d) / 2)) }) };
@@ -11862,7 +11883,7 @@ function sTalkInstall() {
 function sPhonePose() { const u = getActiveMesh()?.userData; if (!S.call || !u?.rightArm || gameState.inVehicle || lIsGun() || Q.prone || S.fan?.st === 'poz') { if (S.posed && u?.rightArm) { u.rightArm.rotation.z = 0; S.posed = false; } return; } u.rightArm.rotation.x = -1.15; u.rightArm.rotation.z = -.28; if (u.rightFore) u.rightFore.rotation.x = -2.15; S.posed = true; }
 
 function sInit() {
-  if (S.ready) return; if (!R.ready || !C.dialog || !M.ready) return setTimeout(sInit, 200); S.ready = true; sTalkInstall();
+  if (S.ready) return; if (!R.ready || !C.dialog || !M.ready) return setTimeout(sInit, 25); S.ready = true; sTalkInstall();
   const oldD = cDesktop; cDesktop = function () { const r = oldD(); const g = J.year === 2028 && C.dialog.querySelector('.c-grid'); if (g) g.insertAdjacentHTML('afterbegin', cBtn('📁 Dosyalar', 's-dosya:foto') + cBtn('🎬 Video stüdyosu', 's-studyo')); return r; };
   const act = { 's-dosya': a => sFiles(a), 's-studyo': sStudio, 's-cek': sRecStart, 's-oynat': sPlay, 's-kurgu': sEdit, 's-yayin': sPublish, 's-sil': sTrash, 's-geri': sRestore, 's-bosalt': () => { sFame().trash = []; cSave(); sFiles('cop'); },
     's-foto': id => { const p = gameState.life.photos.find(q => q.id === +id); if (p) cPanel(p.name || 'Fotoğraf ' + p.id, `<img src="${p.data}" alt="" style="width:100%;border-radius:6px">${cBtn('← Fotoğraflar', 's-dosya:foto')}`); }, 's-belge': k => { const d = S_DOCS[k]; if (d) cPanel(d[0], `<div class="s-belge">${cEsc(d[1]())}</div>${cBtn('← Belgeler', 's-dosya:belge')}`); },
@@ -11880,5 +11901,6 @@ function sInit() {
 }
 sInit();
 </script>
+<script src="motor/performans.js"></script>
 </body>
 </html>
