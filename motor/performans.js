@@ -144,7 +144,8 @@ function tKucukGizle() {
 }
 
 // ---------- 7. Işık: görünen nokta ışık sayısı hep aynı; gölgelendirici bir daha derlenmez ----------
-rPadLights = function () {
+// Işık sayısı çizimden hemen önce sabitlenir; arada sönen bir lamba bütün malzemeleri yeniden derletiyordu.
+const tIsikSabitle = function () {
   if (!R.lights || (T.isikT = (T.isikT || 0) + 1) % 240 === 0) { const eski = R.pad || []; R.lights = []; scene.traverse(o => { if (o.isPointLight && !eski.includes(o)) R.lights.push(o); }); }
   if (!R.pad || R.pad.length < 6) { R.pad = Array.from({ length: 6 }, () => { const l = new THREE.PointLight(0, 0, 1); l.position.set(0, -500, 0); l.visible = false; l.matrixAutoUpdate = false; l.updateMatrix(); scene.add(l); return l; }); }
   const en = tAyar().isik, p = camera.position, A = [];
@@ -152,10 +153,12 @@ rPadLights = function () {
   A.sort((a, b) => a.tD - b.tD); const c = Math.min(en, A.length); for (let i = 0; i < c; i++) A[i].layers.mask = 1; R.pad.forEach((l, i) => l.visible = i < en - c); R.lightCount = en;
 };
 
+rPadLights = function () { if (!T.ready) tIsikSabitle(); };
+
 // ---------- 8. Kare öncesi: bütçe gizlemesi yerine tek geçiş ----------
 restoreBBudget = function () {};
 enforceBBudget = function () {
-  tMatris(scene, false); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); tFr.setFromProjectionMatrix(tM4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); tKalabalik(T.dt || .016); tAgac();
+  window.tKareOnce?.(); tIsikSabitle(); tMatris(scene, false); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); tFr.setFromProjectionMatrix(tM4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); tKalabalik(T.dt || .016); tAgac();
   if (B.renderBudget) B.renderBudget.hidden = 0; else B.renderBudget = { estimatedCalls: 0, reserve: 0, hidden: 0, limit: 0 };
 };
 
@@ -203,7 +206,7 @@ function tDunyaToparla() {
   // Aynı bölgedeki dokusuz sabit kümeler tek malzemede toplanır.
   const kume = new Map(); for (const m of GAME.staticBatches) { const t = m.material; if (t.map || t.bumpMap || t.normalMap || t.emissiveMap || t.transparent || t.emissive?.getHex() || t.type !== 'MeshStandardMaterial') continue; const c = m.geometry.boundingSphere.center, k = [Math.floor(c.x / 240), Math.floor(c.z / 240), t.side, JSON.stringify(t.defines || 0), (t.metalness || 0) > .4].join(); if (!kume.has(k)) kume.set(k, []); kume.get(k).push(m); }
   let az = 0; const kimlik = new THREE.Matrix4(); for (const l of kume.values()) { if (l.length < 2) continue; l.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count); const y = new THREE.Mesh(mergeParts(l.map(m => ({ geometry: m.geometry, matrix: kimlik, color: m.material.color }))), l[0].material); y.castShadow = l.some(m => m.castShadow); y.receiveShadow = true; y.userData.staticBatch = true; scene.add(y); for (const m of l) { scene.remove(m); m.geometry.dispose(); } const s = new Set(l); GAME.staticBatches = GAME.staticBatches.filter(m => !s.has(m)); GAME.staticBatches.push(y); az += l.length - 1; }
-  T.azalan = az;
+  T.azalan = az; window.tYuzey?.();
 }
 
 // ---------- 10. Gölgelendiriciler yükleme ekranında tek tek derlenir ----------

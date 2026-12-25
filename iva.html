@@ -215,6 +215,7 @@ body.touch-device #l-police-eta{top:50px!important}
   rWP = (modelMatrix * rP).xyz; rWN = mat3(modelMatrix) * rN;`);
   L.fragmentShader = L.fragmentShader.replace('void main() {', `varying vec3 rWP;varying vec3 rWN;
 #ifdef R_DETAIL
+uniform sampler2D rDoku; // [T] R asfalt, G kaldırım, B sıva; .5 = değişiklik yok
 uniform sampler2D rTex; // işlemsel gürültü yerine tek doku: D3D'de derleme saniyeler sürüyordu
 #define rNo(p) texture2D(rTex, (p) * .015625).r
 #define rH(p) texture2D(rTex, (floor(p) + .5) * .00390625, -12.).g
@@ -234,16 +235,25 @@ void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
         #endif
       }
       vec2 p = rWP.xz; float big = rNo(p * .07), mid = rNo(p * .6), fine = rNo(p * 7.);
+      // [T] Lacivert yol asfalta, mavi-gri kaldırım sıcak taşa döner.
+      float mavi = (1. - green) * step(base.r * 1.45, base.b) * step(base.b, base.r * 5.); float yol = mavi * (1. - step(.1, lum)), tas = mavi * step(.1, lum) * (1. - step(.34, lum));
+      base = mix(base, vec3(.088, .087, .085), yol); base = mix(base, vec3(.27, .25, .22), tas); lum = dot(base, vec3(.3,.59,.11)); vec3 dk = texture2D(rDoku, p * (yol > .5 || lum < .12 ? .25 : .28)).rgb * 2.;
       if (green > .5) { base *= .72 + big * .42 + (mid - .5) * .25; base = mix(base, base * vec3(1.35, 1.18, .7), smoothstep(.55, .85, big) * .4); base *= 1. + (rNo(p * vec2(19., 23.)) - .5) * .55 * nearK; }
       else { base *= mix(1., .6, smoothstep(.35, .8, lum)); base *= .82 + big * .2 + mid * .1 + (fine - .5) * .16 * nearK; base *= 1. - smoothstep(.66, .9, rNo(p * .23 + 40.)) * .16;
-        if (lum > .12) { float aa = clamp(dist * .0022, .004, .2); float j = max(rLine(p.x / 1.5, .008, aa), rLine(p.y / 1.5, .008, aa)); base *= 1. - j * .34 * (1. - smoothstep(12., 55., dist)); base *= .95 + .1 * rH(floor(p / 1.5 + .5)) ; } }
+        if (lum > .12) { base *= mix(1., dk.g, .85); } else base *= mix(1., dk.r, .9); }
     } else if (abs(n.y) < .5) {
       vec2 p = vec2(abs(n.x) > abs(n.z) ? rWP.z : rWP.x, rWP.y); float st = rNo(vec2(p.x * 1.6, p.y * .16)), pl = rNo(p * 2.7);
-      base *= .86 + pl * .14 + (st - .5) * .18; base *= mix(.68, 1., smoothstep(-.1, 1.5, rWP.y));
+      base *= .86 + pl * .14 + (st - .5) * .1; base *= mix(1., texture2D(rDoku, p * .3).b * 2., .8);
+      { float su = smoothstep(.62, .6, rWP.y) * step(-.3, rWP.y); base = mix(base, vec3(.3, .28, .25) * (.6 + .4 * dot(base, vec3(.333))), su * .7); } base *= mix(.68, 1., smoothstep(-.1, 1.5, rWP.y));
       if (base.r > base.b * 1.75 && base.r > base.g * 1.35 && base.r > .3 && base.g > base.r * .2) { float row = floor(p.y / .16); float aa = clamp(dist * .02, .05, .5); float br = max(rLine(p.y / .16, .05, aa), rLine(p.x / .42 + .5 * mod(row, 2.), .025, aa)); base *= .9 + .2 * rH(vec2(floor(p.x / .42 + .5 * mod(row, 2.)), row)); base = mix(base, vec3(.36, .33, .29), br * .5 * nearK); }
     }
     diffuseColor.rgb = base; }
 #endif`);
+  // [T] Renk derecesi: ton eşlemenin soldurduğu doygunluk ve karşıtlık geri gelir; ek geçiş yok.
+  C.tonemapping_fragment += `
+#ifdef TONE_MAPPING
+  { vec3 tc = gl_FragColor.rgb; float tl = dot(tc, vec3(.2126, .7152, .0722)); tc = max(mix(vec3(tl), tc, 1.22), 0.); gl_FragColor.rgb = mix(tc, tc * tc * (3. - 2. * tc), .22); }
+#endif`;
 })();
 </script>
 <script src="kutuphane/GLTFLoader.js"></script>
@@ -252,6 +262,7 @@ void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
 <script src="modeller/tasitlar.js"></script>
 <script src="modeller/binalar.js"></script>
 <script src="modeller/agaclar.js"></script>
+<script src="modeller/doku.js"></script>
 <!-- ===== [H] Eklem pivotlu insan paketi; hata durumunda geometrik yedek ===== -->
 <script src="modeller/insan.js"></script>
 
@@ -9533,7 +9544,7 @@ function gInstallTests(){GAME.testG={
   propsOnRoad:()=>G.props.filter(p=>fRoadOverlap(p.x,p.z,p.w,p.d)).length,props:()=>G.props.map(({mesh,...p})=>({...p})),layout:()=>fLayoutReport(false),
   shops:()=>G.shops.map(({door,...s})=>({...s})),shop:gShopPanel,buy:gBuy,equipment:()=>JSON.parse(JSON.stringify(gEquipment())),docks:()=>G.docks.map(d=>({id:d.id,name:d.name,x:d.x,z:d.z})),ticket:gTicket,travel:gTravel,teleport:id=>GAME.teleport(id),
   models:()=>({ready:!!G.modelsReady,status:{...G.modelStatus},trees:G.trees.length,instancedCells:G.modelObjects.filter(o=>o.mesh.isInstancedMesh).length,buildings:G.buildingSpecs.length,minibus:G.traffic.filter(t=>t.kind==='minibus').map(t=>({metres:t.model?t.model.userData.gLength:t.length,loaded:!!t.model})),humanLoaded:!!window.INSAN_GLB}),budget:()=>({quality:GAME.quality,calls:renderer.info.render.calls,limit:450,ok:GAME.quality!=='low'||renderer.info.render.calls<=450}),
-  selfCheck:()=>({props:GAME.testG.propsOnRoad()===0,buildings:fLayoutReport(false).roadOverlaps.length===0,peaks:G.peaks.every(p=>groundHeight(p.x,p.z)>50),flatCenter:groundHeight(0,220)===0&&groundHeight(-380,0)===0,shops:['pendik',...G.towns.map(t=>t.id)].every(id=>G_SHOPS.every(([type])=>G.shops.some(s=>s.id===id+'_'+type))),docks:G.docks.length===4,models:!!G.modelsReady,trees:G.modelObjects.some(o=>o.mesh.isInstancedMesh),runBoost:gRunFactor()===(gEquipment().shoe==='spor'?1.08:1),oldHelpers:['testB','testC','testD','testF','teleport','places'].every(k=>!!GAME[k]),budget:GAME.testG.budget().ok})
+  selfCheck:()=>({props:GAME.testG.propsOnRoad()===0,buildings:fLayoutReport(false).roadOverlaps.length===0,peaks:G.peaks.every(p=>groundHeight(p.x,p.z)>50),flatCenter:groundHeight(0,220)===0&&groundHeight(-380,0)===0,shops:['pendik',...G.towns.map(t=>t.id)].every(id=>G_SHOPS.every(([type])=>G.shops.some(s=>s.id===id+'_'+type))),docks:G.docks.length===4,models:!!G.modelsReady,trees:!!GAME.T?.agac?.length||G.modelObjects.some(o=>o.mesh.isInstancedMesh),runBoost:gRunFactor()===(gEquipment().shoe==='spor'?1.08:1),oldHelpers:['testB','testC','testD','testF','teleport','places'].every(k=>!!GAME[k]),budget:GAME.testG.budget().ok})
 };}
 
 // ===== [H] DÜNYA İÇİ SEÇİMLER VE KONUŞAN ESNAF =====
@@ -11597,7 +11608,7 @@ function rDetail(m, grass) {
   if (R.mats.has(m)) return R.mats.get(m);
   const c = materialCache && [...materialCache.values()].includes(m) ? m.clone() : m; c.userData = { ...m.userData, rDetail: true }; c.defines = { ...(c.defines || {}), R_DETAIL: 1 };
   if (grass) { c.defines.R_GRASS = 1; c.map = null; c.bumpMap = null; }
-  c.onBeforeCompile = s => { s.uniforms.rTex = R.uniforms.rTex; }; c.needsUpdate = true; R.mats.set(m, c); R.mats.set(c, c); return c;
+  c.onBeforeCompile = s => { s.uniforms.rTex = R.uniforms.rTex; s.uniforms.rDoku = R.uniforms.rDoku || (R.uniforms.rDoku = { value: R.uniforms.rTex.value }); }; c.needsUpdate = true; R.mats.set(m, c); R.mats.set(c, c); return c;
 }
 function rApplyDetail() {
   const batch = new Set(B.batches.map(b => b.group)); let n = 0;
@@ -11913,6 +11924,7 @@ function sInit() {
 sInit();
 </script>
 <script src="motor/performans.js"></script>
+<script src="motor/gorunum.js"></script>
 <link rel="stylesheet" href="motor/mobil.css">
 <script src="motor/mobil.js"></script>
 </body>
