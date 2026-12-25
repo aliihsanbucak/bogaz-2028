@@ -3747,7 +3747,7 @@ function weaponWheelRender() {
     b.querySelector('[data-n]').textContent = w.name.split(' ')[0] + amm;
   });
   const w = gameState.weapons[WHEEL.sel];
-  WHEEL.center.innerHTML = '<div style="font-size:15px">' + w.name + '</div><div style="font-size:11px;color:' + (w.owned ? '#86efac' : '#fca5a5') + '">' + (w.owned ? 'Kuşanmak için tuşu bırak' : 'Bu silaha sahip değilsin') + '</div>';
+  WHEEL.center.innerHTML = '<div style="font-size:15px">' + w.name + '</div><div style="font-size:11px;color:' + (w.owned ? '#86efac' : '#fca5a5') + '">' + (w.owned ? F.controls === 'touch' ? 'Kuşanmak için dokun' : 'Kuşanmak için tuşu bırak' : 'Bu silaha sahip değilsin') + '</div>';
 }
 function weaponWheelOpen() {
   if (gameState.isDead || WHEEL.open) return;
@@ -6291,8 +6291,8 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         o.connect(g); g.connect(AudioSystem.effects); o.start(t); o.stop(t + 0.75); }); } catch (error) { console.error('[Boğaz 2028]', error); }
   }
   function banner(txt, col, sub) {
-    gmPass.innerHTML = `<div style="font:900 italic 54px Impact,'Arial Black',sans-serif;color:${col};text-shadow:0 0 14px #000,4px 4px 0 #000;letter-spacing:2px">${txt}</div><div style="margin-top:8px;font:800 20px system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px #000">${sub}</div>`;
-    gmPass.style.opacity = 1; GM.passT = 4.8;
+    gmPass.innerHTML = `<div style="font:900 italic clamp(24px,8.5vh,54px) Impact,'Arial Black',sans-serif;color:${col};text-shadow:0 0 14px #000,4px 4px 0 #000;letter-spacing:2px">${txt}</div><div style="margin-top:8px;font:800 20px system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px #000">${sub}</div>`;
+    gmPass.style.opacity = 1; GM.passT = F.controls === 'touch' ? 2.6 : 4.8;
   }
 
   // İşaretler
@@ -9870,7 +9870,7 @@ function iClearBlocks(){if(gameState.wanted<5){for(const n of D.units.filter(n=>
 
 // ===== [I] JETPACK, YAKIT, GÜVENLİ TAVAN VE PARAŞÜT =====
 function iJetToggle(){const e=iEquipment();if(!canPlay()||gameState.inPrison||gameState.inVehicle||GAME.flight||I.flight||D.parachute||H.transition||G.trip||GAME.voyage||C.animation)return false;if(!e.jet)return iNotify('Jetpack için Pendik heliportuna git • ₺4500.');
-  if(I.jetActive){const high=osmanPos.y-iFloor(osmanPos.x,osmanPos.z,osmanPos.y)>4;if(high)iFall(e.chute);else{I.jetActive=false;osmanVel.y=0;B.motion.apex=osmanPos.y;}return true;}if(e.fuel<=0)return iNotify('Yakıt bitti. Heliportta doldur • ₺250.');I.jetActive=true;I.jetVy=0;I.crouch=false;I.cover=null;gameState.isSitting=false;gameState.cameraMode='third';isGrounded=false;B.motion.jumpRequested=false;iNotify('Jetpack: K aç/kapat • WASD yön • Boşluk yüksel • Shift alçal • Boşta süzül');return true;
+  if(I.jetActive){const high=osmanPos.y-iFloor(osmanPos.x,osmanPos.z,osmanPos.y)>4;if(high)iFall(e.chute);else{I.jetActive=false;osmanVel.y=0;B.motion.apex=osmanPos.y;}return true;}if(e.fuel<=0)return iNotify('Yakıt bitti. Heliportta doldur • ₺250.');I.jetActive=true;I.jetVy=0;I.crouch=false;I.cover=null;gameState.isSitting=false;gameState.cameraMode='third';isGrounded=false;B.motion.jumpRequested=false;iNotify(F.controls==='touch'?'Jetpack açık. Yüksel ve Alçal düğmelerini kullan.':'Jetpack: K aç/kapat • WASD yön • Boşluk yüksel • Shift alçal • Boşta süzül');return true;
 }
 function iJetTick(dt){if(!I.jetActive)return false;const e=iEquipment(),a=Input.actions,p=osmanPos,old={...p},up=!!a.jump,down=!!a.sprint;
   const front=(a.forward?1:0)-(a.backward?1:0),side=(a.right?1:0)-(a.left?1:0),dx=-Math.sin(gameState.yaw)*front+Math.cos(gameState.yaw)*side,dz=-Math.cos(gameState.yaw)*front-Math.sin(gameState.yaw)*side,len=Math.max(1,Math.hypot(dx,dz));p.x+=dx/len*13*dt;p.z+=dz/len*13*dt;iSafeXZ(p,old);
@@ -11036,7 +11036,7 @@ function oInit() {
     help: () => 'GAME.testO.wheel() • .switchTo(id) • .kadir() • .acc(itemId) • .selfCheck()',
     wheel: () => (oOpenWheel(), O.wheelOpen), switchTo: id => switchActiveCharacter(id), kadir: () => oKadirStart(true), endKadir: w => oKadirEnd(!!w),
     acc: itemId => { const it = oAccItem(itemId); if (!it) return false; const st = oAccState(); if (!st.owned.includes(itemId)) st.owned.push(itemId); st.worn[it.slot] = itemId; oApplyAcc(gameState.activeChar); return (getActiveMesh().userData.oAccParts || []).length; },
-    selfCheck: () => ({ ready: O.ready, threeHeroes: O_ORDER.every(id => CHARACTERS[id]?.mesh), allMale: Object.values(CHARACTERS).every(c => (c.profile?.gender || 'male') === 'male'), noDefneName: !Object.values(CHARACTERS).some(c => /Defne/.test(c.name)), key2: keybinds.character?.code === 'Digit2', kadirNpc: !!oKadirNpc(), accCatalog: Object.keys(O_ACC).length >= 6, heroesSaved: Object.keys(hSnapshot()?.heroes || {}).length === 3 })
+    selfCheck: () => ({ ready: O.ready, threeHeroes: O_ORDER.every(id => CHARACTERS[id]?.mesh), allMale: Object.values(CHARACTERS).every(c => c.profile?.gender !== 'female'), noDefneName: !Object.values(CHARACTERS).some(c => /Defne/.test(c.name)), key2: keybinds.character?.code === 'Digit2', kadirNpc: !!oKadirNpc(), accCatalog: Object.keys(O_ACC).length >= 6, heroesSaved: Object.keys(hSnapshot()?.heroes || {}).length === 3 })
   };
 }
 oInit();

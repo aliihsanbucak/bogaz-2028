@@ -106,3 +106,21 @@ Tuzaklar:
 - Görünen nokta ışık sayısı değişirse bütün malzemeler yeniden derlenir; `rPadLights` sayıyı 4'ün katında tutar.
 - `fFindPlot` pahalı; toplu yerleşimde `rFree` kullan.
 - Testler: `GAME.testQ/R/S.selfCheck()`, `GAME.testS.fan()`, `GAME.testS.ring('anne')`.
+
+## Prompt 5 (T) — 25 Aralık 2026: hız, telefon, görüntü
+
+Karar: three.js kalır, modeller Blender'dan gelir. Unreal seçilmedi; tarayıcı çıktısı yok, oyun linkle telefonda açılmazdı.
+
+- [x] Hız — `motor/performans.js`: açılış 18,6 → ~5 sn, çizim 440 → ~190, tema sonrası donma yok. AMD 610M'de 46–63 → 60 FPS; işlemci 4 kat yavaşlatılınca 28–47 FPS (makine o sırada %100 yüklüydü). Gerçek telefonda ölçülmedi.
+- [x] Telefon — `motor/mobil.js`, `motor/mobil.css`: serbest hareket çubuğu (sonuna itince koşar), bağlama göre düğme, "⋯" çekmecesi, araç ve uçuş için ayrı düzen, tek başlangıç ekranı (yaş + dönem + tema), yan çevir uyarısı.
+- [x] Görüntü — `motor/gorunum.js`: yeni gökyüzü, saatle dönen güneş, Poly Haven (CC0) asfalt/kaldırım/sıva dokusu (`modeller/doku.js`), renk derecesi. Yeni hayat 16.20'de başlar.
+- [x] Yükleme — `kutuphane/` (three, GLTFLoader, Tailwind, yazı tipi) yerelde; `manifest.webmanifest` + `sw.js` ile ana ekrana eklenir, bir kez açılınca internetsiz çalışır.
+
+Tuzaklar:
+- Yeni Tailwind sınıfı eklenirse `kutuphane/tailwind.css` yeniden derlenmeli (3.4.17).
+- `modeller/` veya `kutuphane/` değişirse `sw.js` içindeki `AD` sürümünü artır; yoksa eski dosya bellekten gelir.
+- Işık sayısı yalnız `tIsikSabitle` ile, çizimden hemen önce ayarlanır.
+- Işık, sis ve gökyüzü rengi `tKareOnce` içinde son kez yazılır; eski E/R değerleri gündüz ezilir.
+- Sabit parçalar açılış sonunda birleşir; sonradan gizlenecek nesneye `userData.dynamic = true` ver.
+- Dokunmatik düğme eklerken `#t-hud` içine `data-th` (basılı tut) ya da `data-tp` (tek dokunuş) yaz.
+- Testler: `GAME.testT.durum()`.

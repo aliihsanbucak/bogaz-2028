@@ -31,4 +31,4 @@ window.tKareOnce = function () {
   g.intensity = (gunduz ? .35 + Math.min(1, d * 1.7) * 1.45 : .42) * (yagmur ? .4 : 1); if (gunduz) g.color.copy(tRenk([[5, 0xffa070], [7, 0xffd9b0], [9, 0xfff3e0], [15, 0xfff1dc], [17, 0xffd29a], [18.6, 0xff9a62], [19, 0xff8a5a]], h));
   for (const l of E.hemi) if (gunduz) { l.intensity = .3 + d * .22 + yagmur * .2; l.color.setHex(0xbcd8f2); l.groundColor.setHex(0x8a7a62); } renderer.toneMappingExposure = .94 + gece * .22;
 };
-window.tGorselHazir = async function () { await T.doku; tGokKur(); };
+window.tGorselHazir = async function () { await T.doku; tGokKur(); if (gameState.phase === 'menu') gameState.timeMinutes = 17 * 60 + 10; };

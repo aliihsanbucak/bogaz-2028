@@ -100,3 +100,9 @@ body.tema-acik #main-menu .a-stack button:not(#play-button,#f-resume){background
 body.touch-device:has(#menu-drawer:not(.hidden)) :is(.t-sagalt,#t-baglam),body.t-cark :is(.t-sagalt,#t-baglam){visibility:hidden}
 body.touch-device #menu-drawer{right:calc(12px + var(--t-r))!important;bottom:calc(12px + var(--t-a))!important;max-height:calc(100dvh - 76px)!important;overflow:auto}
 @media(max-height:480px) and (orientation:landscape){#main-menu .a-panel>:not(h1,p:first-of-type,.a-stack,small){display:none!important}#main-menu .a-panel{margin:0!important}}
+/* ara sahne: yalnız altyazı ve geç düğmesi */
+body.touch-device:has(#skip-cut:not(.hidden)) :is(#t-hud,#toast-container){display:none!important}
+body.touch-device #skip-cut{left:auto;right:calc(14px + var(--t-r));bottom:auto;top:calc(12px + var(--t-u));transform:none;min-height:44px;border:0;background:#0b1f2ccc;color:var(--t-krem);font:600 14px "Bricolage Grotesque",system-ui,sans-serif}
+#main-menu #f-save-summary{letter-spacing:0!important;font-size:13px;color:inherit;opacity:.85}
+body.touch-device #i-flight-controls{display:none!important}
+body.touch-device #i-hud{top:auto!important;bottom:calc(12px + var(--t-a));max-width:30vw;background:#0b1f2cb8;color:var(--t-krem);font:600 12px "Bricolage Grotesque",system-ui,sans-serif;border-radius:12px;z-index:33}
