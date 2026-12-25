@@ -2,7 +2,13 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1f2c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="ikon-192.png">
   <title>Boğaz 2028</title>
   <link rel="stylesheet" href="kutuphane/tailwind.css"><link rel="stylesheet" href="kutuphane/yazi.css">
   <script src="motor/yukleme.js"></script>
@@ -4793,6 +4799,7 @@ function renderFallback2D() {
 
 let lastTime = performance.now();
 
+var tAnalog = () => null; // motor/mobil.js değiştirir
 var tNpcAdim = (n, dt) => dt; // motor/performans.js değiştirir
 function simulateWorld(dt, now) {
 
@@ -7919,10 +7926,11 @@ function stepBPlayer(dt){
     p.x=m.from.x+(m.to.x-m.from.x)*e;p.z=m.from.z+(m.to.z-m.from.z)*e;p.y=m.from.y+(m.to.y-m.from.y)*e+Math.sin(t*Math.PI)*.4;
     if(t===1){m.mode='walk';isGrounded=true;osmanVel.y=0;m.apex=p.y;m.land=.15;}return true;
   }
-  let mx=(Input.actions.forward?fx:0)-(Input.actions.backward?fx:0)+(Input.actions.right?Math.cos(gameState.yaw):0)-(Input.actions.left?Math.cos(gameState.yaw):0);
-  let mz=(Input.actions.forward?fz:0)-(Input.actions.backward?fz:0)+(Input.actions.right?-Math.sin(gameState.yaw):0)-(Input.actions.left?-Math.sin(gameState.yaw):0);
+  const tj=tAnalog(); // [T] çubuk açısı ve itme miktarı
+  let mx=tj?-tj.y*fx+tj.x*Math.cos(gameState.yaw):(Input.actions.forward?fx:0)-(Input.actions.backward?fx:0)+(Input.actions.right?Math.cos(gameState.yaw):0)-(Input.actions.left?Math.cos(gameState.yaw):0);
+  let mz=tj?-tj.y*fz-tj.x*Math.sin(gameState.yaw):(Input.actions.forward?fz:0)-(Input.actions.backward?fz:0)+(Input.actions.right?-Math.sin(gameState.yaw):0)-(Input.actions.left?-Math.sin(gameState.yaw):0);
   const len=Math.hypot(mx,mz);if(len){mx/=len;mz/=len;m.dx=mx;m.dz=mz;}
-  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor()*gRunFactor():1)*(GAME.D?.bag?.65:1)*(gameState.activeChar==='defne'?1.12:1)*(1+(Q.prone?-.45:Q.hop));
+  const target=(len?gameState.isBlocking?2.4:sprint?8.4:4.9:0)*(gameState.limpTimer>0?.48:1)*(sprint?cRunFactor()*gRunFactor():1)*(GAME.D?.bag?.65:1)*(gameState.activeChar==='defne'?1.12:1)*(1+(Q.prone?-.45:Q.hop))*(tj&&!sprint?Math.max(.4,Math.min(1,tj.g*1.15)):1);
   m.speed+=(target-m.speed)*(1-Math.exp(-dt*10));
   if(m.jumpRequested){
     m.jumpRequested=false;const c=bFacingClimb();
@@ -8618,7 +8626,7 @@ function dVehiclesTick(dt,now){if(!D.ready)return;
   for(const v of vehicles){if(v.jUnavailable||dDistance(v.mesh.position)>150&&v!==gameState.inVehicle)continue;dCarSetup(v);v.hitCooldown=Math.max(0,v.hitCooldown-dt);
     if(v.exploded){v.velocity.set(0,0,0);v.respawnTimer-=dt;if(v.respawnTimer<=0&&v!==gameState.ownedCar){v.exploded=false;v.damage=0;v.chassis.material.color.setHex(v.color);v.smokeMesh.material.opacity=0;}continue;}
     const player=v===gameState.inVehicle,u=v.upgrades;let gas=0,steer=0,brake=false;
-    if(player){gas=(Input.actions.forward?1:0)-(Input.actions.backward?1:0);steer=(Input.actions.left?1:0)-(Input.actions.right?1:0);brake=!!Input.actions.jump;if(v.bicycle){if(gameState.life.energy<=1)gas=0;if(gas){gameState.life.energy=Math.max(0,gameState.life.energy-dt*.65);gameState.life.strength=Math.min(100,gameState.life.strength+dt*.025);}}}
+    if(player){gas=(Input.actions.forward?1:0)-(Input.actions.backward?1:0);steer=tAnalog()?-tAnalog().x*(.35+.65*Math.abs(tAnalog().x)):(Input.actions.left?1:0)-(Input.actions.right?1:0);brake=!!Input.actions.jump;if(v.bicycle){if(gameState.life.energy<=1)gas=0;if(gas){gameState.life.energy=Math.max(0,gameState.life.energy-dt*.65);gameState.life.strength=Math.min(100,gameState.life.strength+dt*.025);}}}
     // ===== [I] GÖREV KONVOYU / KAÇAN ARAÇ İÇİN AYNI ARAÇ FİZİĞİ =====
     else if(v.iRoute){const t=v.iRoute[Math.min(v.iRouteIndex||0,v.iRoute.length-1)];if(dDistance(v.mesh.position,t)<7){v.iRouteIndex=(v.iRouteIndex||0)+1;if(v.iRouteIndex>=v.iRoute.length){v.iArrived=true;v.iRouteIndex=v.iRoute.length-1;}}const desired=Math.atan2(t.x-v.mesh.position.x,t.z-v.mesh.position.z),angle=Math.atan2(Math.sin(desired-v.heading),Math.cos(desired-v.heading));steer=dClamp(angle*2,-1,1);gas=v.damage>=65||v.iArrived?0:.48;brake=v.damage>=65||v.iArrived||Math.abs(angle)>1.2;}
     else if((v.isPolice||v.dAgent)&&gameState.wanted>0&&!gameState.inPrison){v.routeTimer=(v.routeTimer||0)-dt;const target=lCarTarget(v);if(!v.route||v.routeTimer<=0){v.route=dRoadRoute(v.mesh.position,target);v.routeTimer=4;}while(v.route.length>1&&dDistance(v.route[0],v.mesh.position)<7)v.route.shift();const t=v.route[0]||target,desired=Math.atan2(t.x-v.mesh.position.x,t.z-v.mesh.position.z),angle=Math.atan2(Math.sin(desired-v.heading),Math.cos(desired-v.heading));steer=dClamp(angle*2,-1,1);gas=dDistance(target,v.mesh.position)>7?.55:0;brake=Math.abs(angle)>1.2||dDistance(target,v.mesh.position)<6;if(v.sirenLight)v.sirenLight.material.color.setHex(Math.floor(now/150)%2?0x3b82f6:0xef4444);}
@@ -11582,7 +11590,7 @@ function rAskTheme() {
   el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'ArrowLeft') el.querySelector('.a').focus(); if (e.key === 'ArrowRight') el.querySelector('.k').focus(); });
 }
 document.body.classList.add('r-on');
-{ const t = readSetting('bogaz2028-tema', null); if (t) rSetTheme(t, false); else rAskTheme(); }
+{ const t = readSetting('bogaz2028-tema', null); rSetTheme(t || 'koyu', false); } // tema başlangıç ekranında sorulur
 
 // ---------- Yüzey dokusu: şehirde çimen yerine kaldırım, parklarda çim ----------
 function rDetail(m, grass) {
@@ -11905,5 +11913,7 @@ function sInit() {
 sInit();
 </script>
 <script src="motor/performans.js"></script>
+<link rel="stylesheet" href="motor/mobil.css">
+<script src="motor/mobil.js"></script>
 </body>
 </html>
